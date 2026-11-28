@@ -299,7 +299,7 @@
     const soccer = kind === "soccer", mma = kind === "mma";
     const mv = (moveOf(g) || {}).book;
     const abbr = t => t.abbr || t.short || "";
-    const ln = (main, sub) => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}</span>`;
+    const ln = (main, sub, open = "") => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`;
     const cell = (rows, na) => (!rows || !rows.length
       ? `<span class="bk3-c na-oc${na}">—</span>`
       : `<span class="bk3-c${na}">${rows.join("")}</span>`);
@@ -310,9 +310,14 @@
     }).join("");
     const markets = [];
     if (!soccer && !mma) markets.push(["Spread", b => {
+      const tracked = !!(mv && b === postedBook(g, mv));
       const rows = [];
-      if (isNum(b.awaySpread)) rows.push(ln(`${esc(abbr(g.away))} ${line(b.awaySpread)}${b === postedBook(g, mv) ? spreadArrow(g, "away") : ""}`, am(b.awaySpreadOdds)));
-      if (isNum(b.homeSpread)) rows.push(ln(`${esc(abbr(g.home))} ${line(b.homeSpread)}${b === postedBook(g, mv) ? spreadArrow(g, "home") : ""}`, am(b.homeSpreadOdds)));
+      const side = (which, spread, price) => {
+        if (!isNum(spread)) return;
+        rows.push(ln(`${esc(abbr(g[which]))} ${line(spread)}${tracked ? spreadArrow(g, which) : ""}`, am(price), tracked ? openHtml(g, which) : ""));
+      };
+      side("away", b.awaySpread, b.awaySpreadOdds);
+      side("home", b.homeSpread, b.homeSpreadOdds);
       return rows;
     }]);
     markets.push([soccer ? "1X2" : "Money", b => {

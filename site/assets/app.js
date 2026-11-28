@@ -226,19 +226,23 @@
   const chip = (main, sub, extra = "", open = "") => (main === null || main === undefined
     ? `<span class="oc na-oc" aria-label="not available">—</span>`
     : `<span class="oc${open ? " has-open" : ""}"><b>${main}${extra}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`);
-  // Home spread we first recorded. move.first is that snapshot. A one-point history has no separate
-  // first field on older builds: move.spread.cur is that only point, while move.spread.open can still be ESPN's.
-  function firstHomeSpread(g) {
+  // Recorded line-history open (move.spread.open). Never the current line, and never a missing field.
+  function recordedHomeOpen(g) {
     const m = moveOf(g);
-    if (!m) return null;
-    if (m.first && isNum(m.first.spread)) return +m.first.spread;
-    if (m.points === 1 && m.spread && isNum(m.spread.cur)) return +m.spread.cur;
-    return null;
+    const o = m && m.spread && m.spread.open;
+    return isNum(o) ? +o : null;
   }
+  // Negative spreads on these cards use a true minus (U+2212), not a hyphen.
+  const cardSpread = v => {
+    if (!isNum(v)) return null;
+    const n = +v;
+    if (n === 0) return "PK";
+    return (n > 0 ? "+" : "\u2212") + String(Math.abs(n));
+  };
   const openHtml = (g, side) => {
-    const hs = firstHomeSpread(g);
+    const hs = recordedHomeOpen(g);
     if (!isNum(hs)) return "";
-    return `<span class="oc-open">Open ${esc(line(side === "home" ? hs : -hs))}</span>`;
+    return `<span class="oc-open">Open ${esc(cardSpread(side === "home" ? hs : -hs))}</span>`;
   };
   const spreadLabelOf = kind => (kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread");
 
@@ -300,9 +304,12 @@
     const mv = (moveOf(g) || {}).book;
     const abbr = t => t.abbr || t.short || "";
     const ln = (main, sub, open = "") => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`;
-    const cell = (rows, na) => (!rows || !rows.length
-      ? `<span class="bk3-c na-oc${na}">—</span>`
-      : `<span class="bk3-c${na}">${rows.join("")}</span>`);
+    const cell = (rows, na, spread) => {
+      const cls = `${spread ? " bk3-sp" : ""}${na}`;
+      return !rows || !rows.length
+        ? `<span class="bk3-c na-oc${cls}">—</span>`
+        : `<span class="bk3-c${cls}">${rows.join("")}</span>`;
+    };
     const head = order.map(bk => {
       const naTxt = bookAvail(bk.key) ? "" : (GEO() ? GEO().naLabel(bk.key) : "");
       const na = naTxt ? " is-na" : "";
@@ -314,7 +321,7 @@
       const rows = [];
       const side = (which, spread, price) => {
         if (!isNum(spread)) return;
-        rows.push(ln(`${esc(abbr(g[which]))} ${line(spread)}${tracked ? spreadArrow(g, which) : ""}`, am(price), tracked ? openHtml(g, which) : ""));
+        rows.push(ln(`${esc(abbr(g[which]))} ${cardSpread(spread)}${tracked ? spreadArrow(g, which) : ""}`, am(price), tracked ? openHtml(g, which) : ""));
       };
       side("away", b.awaySpread, b.awaySpreadOdds);
       side("home", b.homeSpread, b.homeSpreadOdds);
@@ -335,7 +342,7 @@
     const body = markets.map(([lab, fn]) => `<div class="bk3-r"><span class="bk3-lab">${esc(lab)}</span>${order.map(bk => {
       const b = postedBook(g, bk.key);
       const na = bookAvail(bk.key) ? "" : " is-na";
-      return cell(b ? fn(b) : [], na);
+      return cell(b ? fn(b) : [], na, lab === "Spread");
     }).join("")}</div>`).join("");
     return `<div class="bk3" role="group" aria-label="Hard Rock Bet, DraftKings and FanDuel"><div class="bk3-h"><span></span>${head}</div>${body}</div>`;
   }

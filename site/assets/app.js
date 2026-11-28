@@ -337,7 +337,7 @@
   function gameTile(g, key, kind, home = false) {
     TILES[`${key}/${g.id}`] = { g, kind, home: !!home }; g = liveG(key, g);
     const soccer = kind === "soccer";
-    const priced = !!(o || CARD_BOOKS.some(b => postedBook(g, b.key)));
+    const priced = !!(g.odds || CARD_BOOKS.some(b => postedBook(g, b.key)));
     const mv = moveOf(g), hasMv = mv && (mv.spread || mv.total);
     const wx = window.LSWeather && g.state !== "post" ? window.LSWeather.chip(g) : "";
     const extra = `${sparks(g)}${hasMv ? `<span class="hint"><i class="mv up" aria-hidden="true"></i><i class="mv dn" aria-hidden="true"></i> move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;

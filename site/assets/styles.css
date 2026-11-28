@@ -2638,7 +2638,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
    From 1360px the column grows to min(100% − 2·clamp(20px, 3vw, 48px), 1600px) so 1440 is about
    1354px and 1920 is 1600px, with the empty space split evenly. Text pages stay a 980px measure.
    Home and league cards go to 3 columns only once that 1600px column can hold them.
-   Prop rows inside a card at least 1160px wide put the hit rate, L10 and season in one band, with Track and Alert side by side.
+   Prop rows inside a card at least 1160px wide (that is a 1280px window, and every wider one) put the hit rate, L10 and season in one band, with Track and Alert side by side.
    The free Hot props strip (.hc-card.hc-prop) is not restyled.
    =================================================================================================== */
 @media (min-width:1360px){
@@ -2673,8 +2673,8 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   }
   .pp-row:not(.sx-prop) .pp-sum{display:contents}
   .pp-row:not(.sx-prop) .pp-mk{min-width:0}
-  .pp-row:not(.sx-prop) .pp-lab{font-size:12.5px;font-weight:600;color:var(--mute)}
-  .pp-row:not(.sx-prop) .pp-line{font-size:17px;font-weight:800}
+  .pp-row:not(.sx-prop) .pp-lab{font-size:12px;font-weight:600;color:var(--mute)}
+  .pp-row:not(.sx-prop) .pp-line{font-size:18px;font-weight:800}
   .pp-row:not(.sx-prop) .pp-mv{font-size:12px}
   .pp-row:not(.sx-prop) .pp-band{
     display:grid;
@@ -2692,8 +2692,8 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-row:not(.sx-prop) .pp-st em{display:block;font:600 11px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
   .pp-row:not(.sx-prop) .pp-full{display:none}
   .pp-row:not(.sx-prop) .pp-v{display:block}
-  .pp-row:not(.sx-prop) .pp-pct{display:block;font-size:12.5px;font-weight:500;line-height:1.2;color:var(--mute)}
-  .pp-row:not(.sx-prop) .pp-st b{font-size:17px;font-weight:800;line-height:1}
+  .pp-row:not(.sx-prop) .pp-pct{display:block;font-size:12px;font-weight:500;line-height:1.2;color:var(--mute)}
+  .pp-row:not(.sx-prop) .pp-st b{font-size:18px;font-weight:800;line-height:1}
   .pp-row:not(.sx-prop) .pp-acts{flex-direction:row;gap:8px;justify-content:flex-end;justify-self:end;align-items:center;align-self:center;min-width:176px}
   .pp-row:not(.sx-prop) .pp-acts .pp-trk,
   .pp-row:not(.sx-prop) .pp-acts .pp-al{

@@ -1316,7 +1316,9 @@
     const staleBooks = books.filter(bk => B[bk.key] && B[bk.key].asOf && oddsOlderThan(B[bk.key].asOf));
     const staleBanner = staleBooks.length ? `<div class="stale-note" role="status"><b>Odds are stale.</b> ${staleBooks.map(bk => `${esc(bk.name)} as of ${esc(fullET(B[bk.key].asOf))}`).join("; ")}. These are the last successful pulls, not a live board.</div>` : "";
     const ev = GEO() ? GEO().current() : null, out = ev && ev.state ? books.map(b => b.key).filter(k => !bookAvail(k)) : [];   // only books with a column here (BetMGM has no odds data)
-    const outNote = out.length ? ` ${out.map(k => BOOKNAME(k)).join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${esc(ev.stateName)}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.` : "";
+    const outNote = !out.length ? ""
+      : ev.state === "FL" ? " Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison only."
+      : ` ${out.map(k => BOOKNAME(k)).join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${esc(ev.stateName)}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.`;
     const nHave = books.filter(bk => B[bk.key]).length;
     const OA = META.oddsApi || {}, every = OA.gameInterval || (OA.cadence || {}).games || 30;
     const pace = OA.level === "stop" ? " Odds API pulls are paused for the rest of the billing month (credit budget reached); showing the last pull."

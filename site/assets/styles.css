@@ -1066,7 +1066,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 @keyframes ring-live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--loss) 70%,transparent)}70%,100%{box-shadow:0 0 0 6px transparent}}
 /* best price across books */
 .books td.best .px{position:relative;box-shadow:0 0 0 1px var(--best-line),0 0 18px -6px color-mix(in srgb,var(--best-hue) 70%,transparent)}
-.books td.best .px::after{content:"BEST";position:absolute;top:-7px;right:-5px;font-size:7.5px;font-weight:800;letter-spacing:.1em;line-height:1;padding:2px 4px;border-radius:4px;background:var(--best-hue);color:var(--bg)}
+.books td.best .px::after{content:"BEST";position:absolute;top:-9px;right:-5px;font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1;padding:2px 6px;border-radius:4px;background:var(--best-hue);color:var(--bg)}
 .books .px{font-variant-numeric:tabular-nums}
 .books td{padding-top:12px}
 
@@ -1368,7 +1368,7 @@ table.books a.trk::before{content:none}
 table.books a.trk:hover,table.books a.trk:focus-visible{background:color-mix(in srgb,var(--accent) 10%,transparent);opacity:1}
 table.books .lv{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;margin-top:4px;font-weight:500;white-space:normal}
 table.books .lv-e{font-weight:700}
-table.books td.best .px::after{font-size:9.5px}
+table.books td.best .px::after{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 6px;top:-9px;right:-5px}
 table.books .na-col{opacity:1}
 table.books td.na-col .px{background:transparent;border-style:dashed;color:var(--mute)}
 table.books th.na-col{color:var(--dim);font-weight:700}
@@ -2562,7 +2562,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
 /* odds grid: the best price reads at a glance (solid tint + firm edge, no blur) */
 .books .px{border-radius:var(--r-xs);transition:border-color .15s,background .15s}
 .books td.best .px{box-shadow:inset 0 0 0 1px var(--best-line);border-color:var(--best-line)}
-.books td.best .px::after{top:-7px;right:-6px;border-radius:4px;box-shadow:0 1px 2px color-mix(in srgb,var(--shade) 40%,transparent)}
+.books td.best .px::after{top:-9px;right:-5px;border-radius:4px;box-shadow:0 1px 2px color-mix(in srgb,var(--shade) 40%,transparent)}
 
 /* footer: a hairline accent on top, calmer type, clear link hover */
 .footer{position:relative;background:linear-gradient(180deg,var(--bg2),var(--bg));border-top-color:var(--line);line-height:1.55}

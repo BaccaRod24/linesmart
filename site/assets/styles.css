@@ -2637,16 +2637,20 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
 .fu-tbl .flat{color:var(--dim)}
 .fu-tbl td.fu-ref .px{color:var(--dim);font-weight:600}
 
-/* Hub, props, stats, and other page titles: 30px above 640px, 24px at 640 and under.
-   The home intro stays 24px at every width. */
-h1,.page-head h1,.phero h1,.legal h1,.pv-h1{
+/* Home intro is 24px at every width. Hub, props, and stats titles (.page-head h1) stay 30px,
+   including on a phone. Other H1s are 30px above 640px and 24px at 640 and under. */
+h1,.phero h1,.legal h1,.pv-h1{
+  font-size:var(--fs-2xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
+}
+.page-head h1{
   font-size:var(--fs-2xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
 .intro h1,html.ls-js .intro h1,.intro.js h1{
   font-size:var(--fs-xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
 @media (max-width:640px){
-  h1,.page-head h1,.phero h1,.legal h1,.pv-h1{font-size:var(--fs-xl)}
+  h1,.phero h1,.legal h1,.pv-h1{font-size:var(--fs-xl)}
+  .page-head h1{font-size:var(--fs-2xl)}
 }
 /* Active league chip: a flat ring instead of the soft blue glow. Blur stays on the sticky header and the bottom nav. */
 .tab.active{box-shadow:0 0 0 1px var(--accent)}

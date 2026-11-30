@@ -83,6 +83,30 @@ check(rows.home.includes('class="oc-open"') && rows.home.includes("Open \u22124.
 check(rows.home.includes("<b>\u22122.5") && rows.home.includes("\u2212140") && !rows.home.includes("<b>-2.5") && !rows.home.includes(">-140<") && rows.away.includes("<b>+2.5"), "FL Hard Rock chips use a true minus (" + text(rows.home).slice(0, 140) + ")");
 check(!rows.pa.includes("oc-open") && !rows.pa.includes("DraftKings"), "PA team row stays unlabeled; Open stays on the three-book grid");
 
+// Display text only: an ASCII hyphen before a digit is a price bug. Titles, aria labels, and hrefs are not checked.
+const hyphenDigit = s => /-\d/.test(s);
+const oddsText = await page.evaluate(() => {
+  const g = {
+    away: { abbr: "CAR", short: "Panthers", name: "Carolina Panthers" },
+    home: { abbr: "TB", short: "Buccaneers", name: "Tampa Bay Buccaneers" },
+    state: "pre",
+    odds: { provider: "DraftKings", awaySpread: 3.5, homeSpread: -3.5, awaySpreadOdds: -114, homeSpreadOdds: -105, awayML: 156, homeML: -186, total: 43.5, overOdds: -114, underOdds: -105 },
+    books: {
+      draftkings: { stale: false, awaySpread: 3.5, homeSpread: -3.5, awaySpreadOdds: -114, homeSpreadOdds: -105, awayML: 156, homeML: -186, total: 43.5, overOdds: -114, underOdds: -105 },
+      fanduel: { stale: false, source: "The Odds API", awaySpread: 3, homeSpread: -3, awaySpreadOdds: 100, homeSpreadOdds: -120, awayML: 150, homeML: -170, total: 44.5, overOdds: -108, underOdds: -112 },
+      hardrockbet: { stale: false, source: "The Odds API", awaySpread: 3.5, homeSpread: -3.5, awaySpreadOdds: -110, homeSpreadOdds: -110, awayML: 160, homeML: -190, total: 44, overOdds: -110, underOdds: -110 },
+    },
+  };
+  const textOf = (html, sel) => [...new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").querySelectorAll(sel)].map(e => e.textContent.replace(/\s+/g, " ").trim());
+  window.LSGeo.setState("PA");
+  const grid = textOf(window.LSApp.booksGrid(g, "football"), ".bk3-ln b, .bk3-ln small");
+  window.LSGeo.setState("FL");
+  const hero = textOf(window.LSApp.linesCard(g, "football"), "td.num");
+  return { grid, hero };
+});
+check(oddsText.grid.length > 0 && oddsText.grid.some(t => t.includes("\u2212")) && oddsText.grid.every(t => !hyphenDigit(t)), "PA booksGrid juice and prices use a true minus (" + oddsText.grid.slice(0, 4).join(" | ") + ")");
+check(oddsText.hero.length > 0 && oddsText.hero.some(t => t.includes("\u2212")) && oddsText.hero.every(t => !hyphenDigit(t)), "FL Current line numbers use a true minus (" + oddsText.hero.join(" | ") + ")");
+
 await browser.close();
 srv.close();
 console.log(`${fail ? "FAIL" : "PASS"} FL current line: ${pass}/${pass + fail}`);

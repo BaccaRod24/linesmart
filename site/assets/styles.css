@@ -91,7 +91,7 @@ button,input,select,textarea{font-family:inherit;font-weight:500}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:500;color:var(--mute);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px;background:var(--surface)}
 .chip b{color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg2)}
-.seg button,.seg a{background:transparent;color:var(--mute);border:0;border-radius:var(--r-ctl);min-height:34px;padding:0 13px;font:600 var(--fs-sm) var(--font);cursor:pointer;transition:background .15s,color .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.seg button,.seg a{background:transparent;color:var(--mute);border:0;border-radius:var(--r-ctl);min-height:40px;padding:0 13px;font:600 var(--fs-sm) var(--font);cursor:pointer;transition:background .15s,color .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .seg button:hover,.seg a:hover{color:var(--txt)}
 .seg button.on,.seg a.on{background:var(--elev);color:var(--txt);box-shadow:0 1px 2px color-mix(in srgb,var(--shade) 40%,transparent),0 0 0 1px var(--line2) inset}
 
@@ -333,7 +333,7 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
   .install-btn{height:34px;padding:0 13px}
   .page-head{margin:22px 0 14px}
   .page-head h1{font-size:var(--fs-2xl)}
-  .page-head .seg{width:100%}.page-head .seg button,.page-head .seg a{flex:1;min-height:38px}
+  .page-head .seg{width:100%}.page-head .seg button,.page-head .seg a{flex:1;min-height:40px}
   .page-head .seg.seg-3{flex-wrap:wrap}
   .page-head .seg.seg-3 button{flex:1 1 0;min-height:44px;padding:0 6px;font-size:var(--fs-sm);line-height:1.15;text-align:center;white-space:normal}
   .page-head .seg.seg-stand{width:100%}
@@ -552,7 +552,7 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 .bt-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:700 var(--fs-14) var(--font);cursor:pointer;white-space:nowrap}
 .bt-add:hover{filter:brightness(1.08)}
 .bt-tabs{display:flex;width:max-content;max-width:100%;margin-bottom:14px}
-.bt-tabs a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:var(--r-ctl);color:var(--mute);font-weight:600;font-size:var(--fs-14)}
+.bt-tabs a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--r-ctl);color:var(--mute);font-weight:600;font-size:var(--fs-14)}
 .bt-tabs a.on{background:var(--elev);color:var(--txt);box-shadow:0 0 0 1px var(--line2) inset}
 .bt-tabs a .na{font-size:var(--fs-xs)}
 .bt-demo{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-ctl);border:1px dashed var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);font-size:var(--fs-sm)}
@@ -1744,8 +1744,8 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .al-tile .ic,.al-bell .ic{width:15px;height:15px}
 .al-txt{min-height:30px;padding:0 12px;text-transform:none;letter-spacing:0}
 /* Game-page Alert and the props Alert pill keep their size. The hit area is 44px. */
-.al-txt,.pp-al,.pp-trk,.al-cta-btn{position:relative}
-.al-txt::after,.pp-al::after,.pp-trk::after,.al-cta-btn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.al-txt,.pp-al,.pp-trk,.al-cta-btn,.pp-h a,.pp-more,.ps-main,.lmlog>summary,.tlink,.of-change,.bt-add{position:relative}
+.al-txt::after,.pp-al::after,.pp-trk::after,.al-cta-btn::after,.pp-h a::after,.pp-more::after,.ps-main::after,.lmlog>summary::after,.tlink::after,.of-change::after,.bt-add::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
 .chip,.tab,.lgc,.pp-tabs button,.pp-chips button{position:relative}
 @media (max-width:760px){
   .chip::after,.tab::after,.lgc::after,.pp-tabs button::after,.pp-chips button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
@@ -3100,3 +3100,5 @@ body::after{
   .tab.active{background:var(--accent);color:var(--accent-ink)}
   .chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--bestTxt)}
 }
+.chip,.lgc{min-height:var(--h-chip);height:auto;padding:0 12px;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;border-color:var(--line2);border-radius:var(--r-pill);align-items:center}
+.tab{padding:0 12px;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;border-color:var(--line2);height:36px}

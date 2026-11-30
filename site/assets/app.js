@@ -1308,6 +1308,37 @@
       <div class="note">Source: ${esc(source)} — as reported by ${esc(fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "the listed book"))}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
   }
 
+  // Florida with no Hard Rock line: out-of-state prices stay, but not as a one-column book table.
+  function outOfStateSnapshot(g, kind, B) {
+    const MINUS = "\u2212";
+    const neg = s => (s == null || s === "" ? "" : String(s).replace(/-/g, MINUS));
+    const priced = v => (isNum(v) ? neg(v > 0 ? "+" + v : String(v)) : "");
+    const pair = (abbr, n, odds) => {
+      if (!isNum(n) && !isNum(odds)) return "N/A";
+      const main = isNum(n) ? neg(n > 0 ? "+" + n : n === 0 ? "PK" : String(n)) : "";
+      const o = isNum(odds) ? ` (${priced(odds)})` : "";
+      return `${esc(abbr)}${main ? " " + main : ""}${o}`;
+    };
+    const keys = ["draftkings", "fanduel"].filter(k => B[k] && bookHasLine(B[k]));
+    if (!keys.length) return "";
+    const spreadLabel = kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread";
+    const blocks = keys.map(k => {
+      const b = B[k], name = BOOKNAME(k);
+      const src = k === "draftkings" && b.source !== "The Odds API" ? `${name} · ESPN copy` : `${name} · ${b.source || "The Odds API"}`;
+      const rows = [];
+      if (kind !== "soccer" && kind !== "mma" && (isNum(b.awaySpread) || isNum(b.homeSpread)))
+        rows.push(`<li><span>${spreadLabel}</span><span>${pair(g.away.abbr, b.awaySpread, b.awaySpreadOdds)}</span><span>${pair(g.home.abbr, b.homeSpread, b.homeSpreadOdds)}</span></li>`);
+      if (isNum(b.awayML) || isNum(b.homeML))
+        rows.push(`<li><span>Moneyline</span><span>${esc(g.away.abbr)} ${priced(b.awayML) || "N/A"}</span><span>${esc(g.home.abbr)} ${priced(b.homeML) || "N/A"}</span></li>`);
+      if (kind === "soccer" && isNum(b.drawML))
+        rows.push(`<li><span>Draw</span><span>${priced(b.drawML)}</span><span></span></li>`);
+      if (isNum(b.total))
+        rows.push(`<li><span>${kind === "mma" ? "Total rounds" : "Total"}</span><span>O ${b.total}${isNum(b.overOdds) ? ` (${priced(b.overOdds)})` : ""}</span><span>U ${b.total}${isNum(b.underOdds) ? ` (${priced(b.underOdds)})` : ""}</span></li>`);
+      return `<div class="cmp-out"><p class="cmp-out-src">${esc(src)}</p><ul class="cmp-out-rows">${rows.join("")}</ul></div><p class="note">${esc(name)} is not a legal online sportsbook in Florida. These prices are a market reference only.</p>`;
+    }).join("");
+    return `<div class="card"><h3>Odds comparison</h3><div class="noline">No Hard Rock Bet line for this game.</div><p class="cmp-out-kicker">Out-of-state prices below are for comparison only. Not available in Florida.</p>${blocks}${affLine()}</div>`;
+  }
+
   function booksCard(g, kind, lg) {
     let books = META.targetBooks || [{ key: "draftkings", name: "DraftKings" }, { key: "hardrockbet", name: "Hard Rock Bet" }, { key: "fanduel", name: "FanDuel" }];
     const ord = sortByState(books.map(b => b.key));
@@ -1319,6 +1350,10 @@
     // some MLS lines) would render an all-"N/A" column. The footnote names the books left out.
     const allBooks = books;
     books = books.filter(bk => B[bk.key]);
+    if (visitorFlorida() && !postedBook(g, "hardrockbet")) {
+      const snap = outOfStateSnapshot(g, kind, B);
+      if (snap) return snap;
+    }
     const missing = allBooks.filter(bk => !B[bk.key]);
     const missNote = !books.length ? "" : missing.length ? ` No ${missing.map(bk => bk.name).join(" or ")} line for this game at the last pull, so ${missing.length > 1 ? "those columns are" : "that column is"} hidden.` : "";
     const markets = [];

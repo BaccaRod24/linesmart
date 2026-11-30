@@ -151,6 +151,12 @@ button{font-family:inherit}
 .pk-note.pk-detail::before{margin-top:5px}
 .pk-note.pk-detail b{color:var(--txt);font-weight:650}
 .noline{font-size:12.5px;color:var(--dim);margin-top:8px;padding:10px 12px;border:1px dashed var(--line2);border-radius:var(--r-sm);text-align:center}
+.cmp-out-kicker{font-size:12.5px;font-weight:650;color:var(--mute);margin:10px 0 8px;line-height:1.4}
+.cmp-out-src{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+.cmp-out-rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-sm)}
+.cmp-out-rows li{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:10px 12px;font-size:13px;border-top:1px solid var(--line)}
+.cmp-out-rows li:first-child{border-top:0}
+.cmp-out + .note + .cmp-out{margin-top:14px}
 .form{display:inline-flex;gap:3px;vertical-align:middle;margin-left:7px}
 .form i{width:7px;height:7px;border-radius:2px;display:inline-block}
 .f-W{background:var(--win)}.f-L{background:var(--loss)}.f-D,.f-T{background:var(--draw)}
@@ -1211,6 +1217,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .books .src{font-size:9px}
   .books .src-stale{font-size:12px}
 }
+table.books th,table.books .lv,table.books .lv-e,table.books .lv-fair-m,table.books .na-st,table.books .src{font-size:11px}
 .na-st-card h3{color:var(--mute)}
 .tfoot .bk.bk-na{opacity:1;font-weight:600;color:var(--mute)}
 .tfoot .bk.bk-na::before{background:var(--dim)}

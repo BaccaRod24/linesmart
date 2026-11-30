@@ -32,23 +32,37 @@ await ctx.addInitScript(() => localStorage.setItem("ls-state", "FL"));
 await ctx.route(/ipdata\.info|the-odds-api|api\.odds|espn|googleapis|cloudflareinsights/, r => r.abort());
 const page = await ctx.newPage();
 await page.goto(base, { waitUntil: "domcontentloaded" });
-await page.waitForFunction(() => window.LSApp && window.LSApp.linesCard && window.LSGeo && window.LSGeo.current && window.LSGeo.current().state === "FL", { timeout: 20000 });
+await page.waitForFunction(() => window.LSApp && window.LSApp.linesCard && window.LSApp.booksCard && window.LSApp.meta && window.LSApp.meta() && window.LSGeo && window.LSGeo.current && window.LSGeo.current().state === "FL", { timeout: 20000 });
 
-const html = await page.evaluate(({ dk, hr, sides }) => {
-  const card = g => window.LSApp.linesCard({ ...sides, odds: dk, oddsSource: "ESPN", books: g.books, state: "pre" }, "football");
-  const withHr = card({ books: { hardrockbet: hr, draftkings: { ...dk, stale: false } } });
-  const noHr = card({ books: { draftkings: { ...dk, stale: false } } });
-  const stale = card({ books: { hardrockbet: { ...hr, stale: true }, draftkings: { ...dk, stale: false } } });
+const fd = { provider: "FanDuel", source: "The Odds API", stale: false, homeSpread: -3, awaySpread: 3, homeSpreadOdds: -108, awaySpreadOdds: -112, homeML: -155, awayML: 135, total: 44, overOdds: -110, underOdds: -110 };
+const html = await page.evaluate(({ dk, hr, fd, sides }) => {
+  const game = books => ({ ...sides, odds: dk, oddsSource: "ESPN", books, state: "pre" });
+  const card = books => window.LSApp.linesCard(game(books), "football");
+  const cmp = books => window.LSApp.booksCard(game(books), "football", "nfl");
+  const withHr = card({ hardrockbet: hr, draftkings: { ...dk, stale: false } });
+  const noHr = card({ draftkings: { ...dk, stale: false } });
+  const stale = card({ hardrockbet: { ...hr, stale: true }, draftkings: { ...dk, stale: false } });
+  const noHrBooks = cmp({ draftkings: { ...dk, stale: false } });
+  const bothBooks = cmp({ draftkings: { ...dk, stale: false }, fanduel: fd });
+  const withHrBooks = cmp({ hardrockbet: hr, draftkings: { ...dk, stale: false }, fanduel: fd });
   window.LSGeo.setState("PA");
-  const pa = card({ books: { hardrockbet: hr, draftkings: { ...dk, stale: false } } });
-  return { withHr, noHr, stale, pa };
-}, { dk, hr, sides });
+  const pa = card({ hardrockbet: hr, draftkings: { ...dk, stale: false } });
+  const paBooks = cmp({ draftkings: { ...dk, stale: false } });
+  return { withHr, noHr, stale, pa, noHrBooks, bothBooks, withHrBooks, paBooks };
+}, { dk, hr, fd, sides });
 
 const text = s => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 check(html.withHr.includes("Current line · Hard Rock Bet") && !html.withHr.includes("DraftKings") && !html.withHr.includes("FanDuel") && html.withHr.includes("2.5") && !html.withHr.includes("9.5"), "FL with a Hard Rock line leads with Hard Rock Bet, not DraftKings (" + text(html.withHr).slice(0, 140) + ")");
 check(html.noHr.includes("No Hard Rock Bet line for this game.") && html.noHr.includes("Current line · Hard Rock Bet") && !html.noHr.includes("DraftKings") && !html.noHr.includes("FanDuel") && !html.noHr.includes("9.5"), "FL with no Hard Rock line is the empty state and does not fall back (" + text(html.noHr) + ")");
 check(html.stale.includes("No Hard Rock Bet line for this game.") && !html.stale.includes("9.5") && !html.stale.includes("DraftKings"), "FL ignores a stale Hard Rock line and a DraftKings fallback (" + text(html.stale) + ")");
 check(html.pa.includes("Current line · DraftKings") && html.pa.includes("9.5") && !html.pa.includes("No Hard Rock Bet line"), "PA still leads with the ESPN/DraftKings line (" + text(html.pa).slice(0, 120) + ")");
+const kicker = "Out-of-state prices below are for comparison only. Not available in Florida.";
+const dkNote = "DraftKings is not a legal online sportsbook in Florida. These prices are a market reference only.";
+const fdNote = "FanDuel is not a legal online sportsbook in Florida. These prices are a market reference only.";
+check(html.noHrBooks.includes(kicker) && html.noHrBooks.includes("DraftKings · ESPN copy") && html.noHrBooks.includes(dkNote) && html.noHrBooks.includes("No Hard Rock Bet line for this game.") && html.noHrBooks.includes("\u22129.5") && html.noHrBooks.includes("\u2212110") && !html.noHrBooks.includes("<table") && !/-9\.5|-110/.test(html.noHrBooks), "FL with no Hard Rock line drops the book table for a DraftKings comparison block (" + text(html.noHrBooks).slice(0, 180) + ")");
+check((html.bothBooks.match(/class="cmp-out"/g) || []).length === 2 && html.bothBooks.includes("FanDuel · The Odds API") && html.bothBooks.includes(dkNote) && html.bothBooks.includes(fdNote) && !html.bothBooks.includes("<table"), "FL with DraftKings and FanDuel and no Hard Rock line uses two blocks (" + text(html.bothBooks).slice(0, 160) + ")");
+check(html.withHrBooks.includes("<table") && html.withHrBooks.includes("books") && !html.withHrBooks.includes(kicker), "FL with a Hard Rock line keeps the comparison table");
+check(html.paBooks.includes("<table") && !html.paBooks.includes(kicker) && !html.paBooks.includes("not a legal online sportsbook"), "PA with only DraftKings keeps the book table (" + text(html.paBooks).slice(0, 120) + ")");
 
 await browser.close();
 srv.close();

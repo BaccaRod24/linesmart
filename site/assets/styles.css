@@ -689,8 +689,8 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 .bt-mrow{flex-wrap:wrap}
 .bt-mrow .bt-quick{width:100%}
 @media (max-width:760px){
-  /* Clear the fixed tab bar. The bar's own height already includes the home-indicator inset. */
-  body.app,body.app main,#app{padding-bottom:calc(var(--bnav-h, 54px) + env(safe-area-inset-bottom, 0px))}
+  /* Only #app. Body and main are the same box as this, so a second padding would stack. */
+  #app{padding-bottom:calc(var(--bnav-h, 54px) + 8px + 16px + env(safe-area-inset-bottom, 0px))}
   .bt-toast{bottom:calc(var(--bnav-h, 62px) + 16px + env(safe-area-inset-bottom, 0px))}
   .bt-foot,.bt-quick,.bt-act{scroll-margin-bottom:calc(var(--bnav-h, 62px) + 20px)}
 }
@@ -918,10 +918,9 @@ a[href^="tel:"]{white-space:nowrap}
 .pp-line{font-size:var(--fs-base);font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
 .pp-mv{font-size:var(--fs-2xs);color:var(--dim)}
 .pp-strip{display:flex;gap:4px}
-/* last-5 reads oldest -> newest. Each game is a column: the chip, then its M/D centered under that chip.
-   The date is in flow (not an absolutely positioned ::after), so "10/25" and "11/15" cannot run into the next game. */
-.pp-l5{align-items:flex-start;gap:6px}
-.pp-col{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;min-width:min-content;gap:2px}
+/* last-5 reads oldest -> newest. Equal columns, never narrower than a date, 11px type. */
+.pp-l5{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);column-gap:6px;justify-items:center;align-items:start}
+.pp-col{display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px}
 .pp-col>.pp-b{flex:none}
 .pp-d{display:block;font-size:var(--fs-2xs);line-height:1.15;font-weight:600;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dim)}
 .pp-b{display:flex;flex-direction:column;align-items:center;justify-content:center;width:42px;height:40px;border-radius:var(--r-xs);border:1px solid transparent;line-height:1.05}
@@ -946,8 +945,7 @@ a[href^="tel:"]{white-space:nowrap}
   .pp-row{grid-template-columns:1fr auto;grid-template-areas:"mk sum" "strip strip"}
   .pp-mk{grid-area:mk}.pp-sum{grid-area:sum}.pp-strip{grid-area:strip}
   .pp-b{flex:1;width:auto;max-width:64px}
-  .pp-col{flex:1 1 0;min-width:min-content;max-width:72px}
-  .pp-col>.pp-b{width:100%;max-width:72px;height:40px}
+  .pp-col>.pp-b{height:40px}
 }
 :root[data-theme="daylight"] .pp-o{color:#166534}:root[data-theme="daylight"] .pp-u{color:#9f1239}
 .pp-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
@@ -1174,7 +1172,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 @media (max-width:760px){
   :root{--bnav-h:54px}
   /* Eight items (Home through Account) share the bar. They grow into leftover space and do not shrink below the label, so Value and Account stay on screen at 360–430px. Labels are 11px sentence case (the old 9px capitals were hard to read) and the row stays at least 44px tall. */
-  .bnav{display:flex;position:fixed;z-index:40;left:4px;right:4px;bottom:0;height:calc(var(--bnav-h) + env(safe-area-inset-bottom,0px));padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));gap:0;border-radius:18px;overflow:hidden;scrollbar-width:none;
+  .bnav{display:flex;position:fixed;z-index:40;left:4px;right:4px;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:var(--bnav-h);padding:4px 2px;gap:0;border-radius:18px;overflow:hidden;scrollbar-width:none;
     border:1px solid var(--glass-brd);background:color-mix(in srgb,var(--bg2) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
     box-shadow:var(--inner),0 18px 40px -12px color-mix(in srgb,var(--shade) 90%,transparent)}
   .bnav::-webkit-scrollbar{display:none}
@@ -1183,7 +1181,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .bnav a:active{transform:scale(.94)}
   .bnav a.on{color:var(--txt);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
   .bnav a.on .ic{color:var(--accent2);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent2) 60%,transparent))}
-  html{scroll-padding-bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom,0px))}
+  html{scroll-padding-bottom:calc(var(--bnav-h) + 8px + 16px + env(safe-area-inset-bottom,0px))}
   body.app .footer{padding-bottom:calc(32px + var(--bnav-h) + env(safe-area-inset-bottom,0px))}
   body.app .search-btn{display:none}
   body.app .search-btn.state-btn{display:inline-flex;margin-left:8px}  /* state picker stays reachable on phones */
@@ -1205,7 +1203,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .books .move{font-size:var(--fs-2xs);white-space:nowrap}
   .books .move.up::before,.books .move.down::before{content:none}
 }
-@media (display-mode:standalone) and (max-width:760px){.bnav{bottom:0}}
+@media (display-mode:standalone) and (max-width:760px){.bnav{bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 
 /* ---------- motion: views rise in, press feedback; all off under prefers-reduced-motion (rule above) */
 #app>:not(.loading){animation:rise .32s var(--ease) both}
@@ -2467,8 +2465,8 @@ a.contact-cta:hover{color:var(--accent)}
 .hc-mt,.hc-pn{font-size:var(--fs-14);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hc-mv{font-size:var(--fs-sm);font-weight:700;color:var(--accent2);font-variant-numeric:tabular-nums}
 .hc-pm{font-size:var(--fs-xs);color:var(--mute);font-variant-numeric:tabular-nums}
-.hc-prop .pp-strip{gap:6px;margin-top:3px}
-.hc-prop .pp-col{flex:0 0 auto;max-width:none}
+.hc-prop .pp-strip{column-gap:6px;margin-top:3px}
+.hc-prop .pp-col{min-width:0;max-width:none}
 .hc-prop .pp-b{width:27px;height:30px;border-radius:7px;max-width:none}
 .hc-prop .pp-b b{font-size:var(--fs-2xs)}
 .hc-prop .pp-b i{font-size:var(--fs-2xs)}

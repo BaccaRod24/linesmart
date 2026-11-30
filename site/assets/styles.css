@@ -918,14 +918,14 @@ a[href^="tel:"]{white-space:nowrap}
 .pp-line{font-size:var(--fs-base);font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
 .pp-mv{font-size:var(--fs-2xs);color:var(--dim)}
 .pp-strip{display:flex;gap:4px}
-/* last-5 reads oldest -> newest. Equal columns, never narrower than a date, 11px type. */
-.pp-l5{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);column-gap:6px;justify-items:center;align-items:start}
-.pp-col{display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px}
-.pp-col>.pp-b{flex:none}
+/* last-5 reads oldest -> newest. Five equal columns. Every chip is the same 52x36 box (0 and 120 included). */
+.pp-l5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:6px;align-items:start}
+.pp-col{display:flex;flex-direction:column;align-items:center;min-width:0;gap:4px}
+.pp-col>.pp-b{flex:none;width:52px;height:36px;box-sizing:border-box}
 .pp-d{display:block;font-size:var(--fs-2xs);line-height:1.15;font-weight:600;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dim)}
-.pp-b{display:flex;flex-direction:column;align-items:center;justify-content:center;width:42px;height:40px;border-radius:var(--r-xs);border:1px solid transparent;line-height:1.05}
-.pp-b b{font-size:var(--fs-14);font-weight:800;font-variant-numeric:tabular-nums}
-.pp-b i{font-style:normal;font-size:var(--fs-2xs);font-weight:600;opacity:.8;letter-spacing:.02em}
+.pp-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:42px;height:40px;box-sizing:border-box;border-radius:var(--r-xs);border:1px solid transparent;line-height:1.1}
+.pp-b b{font-size:var(--fs-14);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp-b i{font-style:normal;font-size:var(--fs-2xs);font-weight:600;line-height:1.1;opacity:.85;white-space:nowrap}
 .pp-o{background:color-mix(in srgb,var(--win) 22%,transparent);border-color:color-mix(in srgb,var(--win) 55%,transparent);color:#bbf7d0}
 .pp-u{background:color-mix(in srgb,var(--loss) 20%,transparent);border-color:color-mix(in srgb,var(--loss) 55%,transparent);color:#fecdd3}
 .pp-p,.pp-x{background:color-mix(in srgb,var(--draw) 14%,transparent);border-color:color-mix(in srgb,var(--draw) 35%,transparent);color:var(--mute)}
@@ -944,8 +944,6 @@ a[href^="tel:"]{white-space:nowrap}
 @media (max-width:640px){
   .pp-row{grid-template-columns:1fr auto;grid-template-areas:"mk sum" "strip strip"}
   .pp-mk{grid-area:mk}.pp-sum{grid-area:sum}.pp-strip{grid-area:strip}
-  .pp-b{flex:1;width:auto;max-width:64px}
-  .pp-col>.pp-b{height:40px}
 }
 :root[data-theme="daylight"] .pp-o{color:#166534}:root[data-theme="daylight"] .pp-u{color:#9f1239}
 .pp-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
@@ -956,7 +954,9 @@ a[href^="tel:"]{white-space:nowrap}
 .pp-tabs .pp-hot.on{color:#04170c;background:var(--win);border-color:var(--win)}
 .pp-n{font-size:var(--fs-2xs);font-weight:700;background:var(--surface2);color:var(--txt);border-radius:999px;padding:1px 6px}
 .pp-hot.on .pp-n{background:rgba(0,0,0,.18);color:inherit}
-.pp-hot-tag{display:inline-block;font-size:var(--fs-2xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#04170c;background:var(--win);border-radius:4px;padding:1px 5px;align-self:flex-end}
+.pp-hot-tag,.pp-hot-lab{display:inline-flex;align-items:center;gap:3px}
+.pp-hot-tag{font-size:var(--fs-2xs);font-weight:800;letter-spacing:.06em;line-height:1;text-transform:uppercase;color:#04170c;background:var(--win);border-radius:4px;padding:0 7px 0 6px;align-self:flex-end}
+.pp-flame{display:block;width:12px;height:12px;flex:none}
 .pp-empty[hidden]{display:none}
 /* per-book prop lines (The Odds API; DraftKings falls back to ESPN, line only); .na = not legal online in the visitor's state */
 .pp-bks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:-2px}
@@ -2401,12 +2401,12 @@ a.contact-cta:hover{color:var(--accent)}
 .sx-chips a:hover{border-color:var(--accent-line);background:var(--accent-soft)}
 .sx-props td,.sx-props th{white-space:nowrap}
 .sx-props .pp-strip{gap:3px}
-.sx-props .pp-b{width:34px;height:32px}
+.sx-props .pp-b{width:52px;height:36px;flex:none;max-width:none}
 .sx-prop{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}
 .sx-prop:last-of-type{border-bottom:0}
 .sx-prop .pp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:var(--fs-14)}
 .sx-line{color:var(--accent2);font-weight:700;font-variant-numeric:tabular-nums}
-.sx-hot{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--win) 18%,transparent);color:#bbf7d0;font-size:var(--fs-2xs);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.sx-hot{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px 0 6px;border-radius:999px;background:color-mix(in srgb,var(--win) 18%,transparent);color:#bbf7d0;font-size:var(--fs-2xs);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .sx-pcard{padding-top:4px}
 .sx-px{margin-top:4px}
 .sx-log td,.sx-log th{text-align:center}.sx-log td:first-child,.sx-log th:first-child{text-align:left}
@@ -2444,7 +2444,7 @@ a.contact-cta:hover{color:var(--accent)}
 .hc-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--fs-2xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .hc-lg{color:var(--accent2)}
 .hc-when{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hc-when.hot{color:#bbf7d0}
+.hc-when.hot{display:inline-flex;align-items:center;gap:3px;color:#bbf7d0;overflow:visible}
 .hc-tm{display:flex;align-items:center;gap:7px;font-size:var(--fs-14)}
 /* Definite size, not max-width:100%. In a flex row that percentage is cyclic, and iOS Safari
    paints the broken-image "?" even after the PNG has loaded. */
@@ -2465,11 +2465,13 @@ a.contact-cta:hover{color:var(--accent)}
 .hc-mt,.hc-pn{font-size:var(--fs-14);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hc-mv{font-size:var(--fs-sm);font-weight:700;color:var(--accent2);font-variant-numeric:tabular-nums}
 .hc-pm{font-size:var(--fs-xs);color:var(--mute);font-variant-numeric:tabular-nums}
+.hc-prop .pp-l5{grid-template-columns:repeat(5,minmax(32px,1fr));column-gap:6px}
 .hc-prop .pp-strip{column-gap:6px;margin-top:3px}
 .hc-prop .pp-col{min-width:0;max-width:none}
-.hc-prop .pp-b{width:27px;height:30px;border-radius:7px;max-width:none}
-.hc-prop .pp-b b{font-size:var(--fs-2xs)}
-.hc-prop .pp-b i{font-size:var(--fs-2xs)}
+.hc-prop .pp-b{width:32px;height:30px;flex:none;border-radius:var(--r-xs);max-width:none}
+.hc-prop .pp-b b{font-size:var(--fs-xs);font-weight:700}
+.hc-prop .pp-b i{font-size:var(--fs-2xs);font-weight:600}
+.hc-prop .pp-d{font-size:var(--fs-2xs)}
 .hc-hubs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .hc-hubs::-webkit-scrollbar{display:none}
 .hc-hubs a{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);font-size:var(--fs-sm);font-weight:700}
@@ -2550,7 +2552,7 @@ a.contact-cta:hover{color:var(--accent)}
 .sx-prop .pp-h .sx-gl::before{content:"·";display:inline-block;width:12px;text-align:center}
 .sx-prop .pp-sum{align-items:flex-start;text-align:left;flex-direction:row;flex-wrap:wrap;gap:2px 8px}
 .sx-prop .pp-strip{flex-wrap:nowrap}
-.sx-prop .pp-b{flex:1 1 0;width:auto;min-width:0;max-width:64px}
+.sx-prop .pp-b{flex:none;width:52px;height:36px;max-width:none}
 .pp-dot.pp-x{background:color-mix(in srgb,var(--draw) 35%,transparent)}
 .sx-legend{margin-top:10px}
 .pp-note-l{margin:6px 0 0;font-size:var(--fs-xs);color:var(--dim)}
@@ -2904,12 +2906,13 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
 .pp-hot-slot{display:flex;justify-content:flex-end}
 .pp-hot-slot:empty{display:none}
 .pp-acts{display:flex;flex-direction:column;align-items:flex-end}
-/* The 4-column row needs about 1160px inside the card (240 + 226 + the stat band + both buttons).
+/* The 4-column row needs about 1160px inside the card (240 + 292 + the stat band + both buttons).
+   292px holds five fixed 52px chips and four 6px gaps (284px) without overflow.
    A viewport media query at 1100px would clip it, so the card itself is the container. */
 .pp-card{container-type:inline-size;container-name:propcard}
 @container propcard (min-width:1160px){
   .pp-row:not(.sx-prop){
-    grid-template-columns:240px 226px minmax(300px,1fr) minmax(176px,max-content);
+    grid-template-columns:240px 292px minmax(300px,1fr) minmax(176px,max-content);
     column-gap:32px;
     row-gap:8px;
     align-items:center;
@@ -2923,16 +2926,19 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-row:not(.sx-prop) .pp-mv{font-size:12px}
   .pp-row:not(.sx-prop) .pp-band{
     display:grid;
-    grid-template-columns:120px 72px 110px 52px;
+    grid-template-columns:168px 72px 110px;
     column-gap:20px;
     align-items:center;
     min-width:0;
   }
-  .pp-row:not(.sx-prop) .pp-hit{grid-column:1}
+  .pp-row:not(.sx-prop) .pp-hit{grid-column:1;grid-row:1}
   .pp-row:not(.sx-prop) .pp-l10{grid-column:2}
   .pp-row:not(.sx-prop) .pp-sea{grid-column:3}
-  .pp-row:not(.sx-prop) .pp-hot-slot{grid-column:4;display:flex;align-items:center;min-height:1px}
+  /* Hot sits beside Hit rate, centered on that block, not above the season numbers. */
+  .pp-row:not(.sx-prop) .pp-hot-slot{grid-column:1;grid-row:1;justify-self:end;align-self:center;display:flex;align-items:center;width:max-content;min-height:1px}
   .pp-row:not(.sx-prop) .pp-hot-slot:empty{display:flex}
+  .pp-row:not(.sx-prop) .pp-hot-tag{align-self:center}
+  .pp-row:not(.sx-prop) .pp-band:has(.pp-hot-tag) .pp-hit{padding-right:58px}
   .pp-row:not(.sx-prop) .pp-st{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0}
   .pp-row:not(.sx-prop) .pp-st em{display:block;font:600 11px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
   .pp-row:not(.sx-prop) .pp-full{display:none}

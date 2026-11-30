@@ -1357,8 +1357,9 @@ html.ls-js .intro p,.intro.js p{font-size:13px;margin-bottom:6px}
 /* Odds cells: one size, the whole cell is the tap target, nothing under 11px.
    Phone columns are 92px + three equal books so Hard Rock, DraftKings and FanDuel fit at 390.
    Desktop columns are 190px + three books, with a 104px cell. */
-.books-asof{margin:0 0 10px;font-size:12px;font-weight:500;line-height:1.3;color:var(--dim)}
-table.books th,table.books .lv,table.books .lv-fair-m,table.books .na-st,table.books .src{font-size:11px}
+.books-asof{margin:0 0 4px;font-size:12px;font-weight:500;line-height:1.3;color:var(--dim)}
+.books-src{margin:0 0 10px;font-size:12px;font-weight:400;line-height:1.4;color:var(--dim)}
+table.books th,table.books .lv,table.books .lv-e,table.books .lv-fair-m,table.books .na-st,table.books .src{font-size:11px}
 table.books th{letter-spacing:.04em;font-weight:700}
 table.books td.num{position:relative}
 table.books .px{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:104px;max-width:100%;height:46px;min-width:0;padding:0 4px;border-radius:10px;border:1px solid rgba(148,168,224,.27);font-size:15px;font-weight:700;line-height:1.1;box-sizing:border-box}

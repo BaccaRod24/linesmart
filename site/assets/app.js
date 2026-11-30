@@ -1333,7 +1333,7 @@
     const fl = ev && ev.state === "FL";
     const sourceDetail = `${hrNote}${missNote}${dkNote ? " " + dkNote.trim() : ""}`.replace(/\s+/g, " ").trim();
     const asofLead = lastPull ? `Lines as of ${esc(timeET(lastPull))} · refreshed about every ${esc(everyLabel)}` : "";
-    const asof = (asofLead || (fl && sourceDetail)) ? `<p class="books-asof">${asofLead}${fl && sourceDetail ? `${asofLead ? ". " : ""}${sourceDetail}` : ""}</p>` : "";
+    const asof = `${asofLead ? `<p class="books-asof">${asofLead}</p>` : ""}${fl && sourceDetail ? `<p class="books-src">${sourceDetail}</p>` : ""}`;
     const FL_FOOT = "Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison only.";
     const note = fl ? FL_FOOT : `${legalHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}`;
     if (!books.length) {   // no book has a current line: say why instead of a table of N/A

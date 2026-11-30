@@ -41,7 +41,7 @@ body>*{min-width:0}
 a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-.wrap{max-width:1280px;margin:0 auto;padding:0 max(20px,var(--sr)) 0 max(20px,var(--sl))}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 max(20px,var(--sr)) 0 max(20px,var(--sl))}
 .num,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .na{color:var(--dim)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -96,7 +96,7 @@ button{font-family:inherit}
 .day{display:flex;align-items:center;gap:12px;margin:26px 0 12px;color:var(--txt);font-weight:750;font-size:15px;letter-spacing:-.01em}
 .day::after{content:"";flex:1;height:1px;background:var(--line)}
 .day .dn{color:var(--dim);font-weight:600;font-size:12.5px;order:2}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}
 .game{display:block;position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 2.5%,transparent),transparent 40%),var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 12px;box-shadow:var(--shadow);transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
 .game:hover{border-color:var(--accent-line);transform:translateY(-2px);box-shadow:var(--shadow),0 18px 40px -24px color-mix(in srgb,var(--accent) 35%,transparent)}
 .game:active{transform:translateY(0) scale(.995)}
@@ -1736,8 +1736,8 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .al-tile .ic,.al-bell .ic{width:15px;height:15px}
 .al-txt{min-height:30px;padding:0 12px;text-transform:none;letter-spacing:0}
 /* Game-page Alert and the props Alert pill keep their size. The hit area is 44px. */
-.al-txt,.pp-al,.al-cta-btn{position:relative}
-.al-txt::after,.pp-al::after,.al-cta-btn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.al-txt,.pp-al,.pp-trk,.al-cta-btn{position:relative}
+.al-txt::after,.pp-al::after,.pp-trk::after,.al-cta-btn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
 .section-title .st-act{margin-left:auto}
 .pp-al{margin-top:4px;padding:3px 9px;font-size:11.5px}
 /* "Get a line alert" entry under an odds table (game pages, prop cards; in-app game view) */
@@ -2886,7 +2886,8 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
     padding-right:var(--sr);
   }
   body.legal-page .wrap{width:min(100% - 2*clamp(20px, 3vw, 48px), 980px)}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
+  .intro .news-box{max-width:none;width:100%}
 }
 /* Below 1100px the stat band and the buttons stack on the right, same as the old .pp-sum column. */
 .pp-band{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
@@ -2910,7 +2911,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-row:not(.sx-prop) .pp-sum{display:contents}
   .pp-row:not(.sx-prop) .pp-mk{min-width:0}
   .pp-row:not(.sx-prop) .pp-lab{font-size:12px;font-weight:600;color:var(--mute)}
-  .pp-row:not(.sx-prop) .pp-line{font-size:18px;font-weight:800}
+  .pp-row:not(.sx-prop) .pp-line{font-size:17px;font-weight:800}
   .pp-row:not(.sx-prop) .pp-mv{font-size:12px}
   .pp-row:not(.sx-prop) .pp-band{
     display:grid;
@@ -2929,7 +2930,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-row:not(.sx-prop) .pp-full{display:none}
   .pp-row:not(.sx-prop) .pp-v{display:block}
   .pp-row:not(.sx-prop) .pp-pct{display:block;font-size:12px;font-weight:500;line-height:1.2;color:var(--mute)}
-  .pp-row:not(.sx-prop) .pp-st b{font-size:18px;font-weight:800;line-height:1}
+  .pp-row:not(.sx-prop) .pp-st b{font-size:17px;font-weight:800;line-height:1}
   .pp-row:not(.sx-prop) .pp-acts{flex-direction:row;gap:8px;justify-content:flex-end;justify-self:end;align-items:center;align-self:center;min-width:176px}
   .pp-row:not(.sx-prop) .pp-acts .pp-trk,
   .pp-row:not(.sx-prop) .pp-acts .pp-al{

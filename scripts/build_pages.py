@@ -98,7 +98,7 @@ FOOTER = f"""<footer class="footer" id="siteFooter">
     <details class="ft-states" open><summary class="ft-h">Sports betting by state</summary>
     {state_footer_links()}
     </details>
-    <p class="src">Data: ESPN public endpoints (schedules, stats, DraftKings opening lines and fallback lines); Hard Rock Bet, FanDuel and DraftKings lines and props via The Odds API; weather by Open-Meteo. Independent: not owned by or affiliated with any league or sportsbook. Times shown in US Eastern (ET).</p>
+    <p class="src">Odds and stats from The Odds API and ESPN; weather by Open-Meteo. Independent: not owned by or affiliated with any league or sportsbook. Times in US Eastern (ET).</p>
     <p class="ls-build" aria-hidden="true" data-ls-build>Build dev</p>
   </div>
 </footer>"""

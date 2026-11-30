@@ -2699,14 +2699,14 @@ body::before{opacity:.55}
 @media (min-width:760px){.ps-boards{grid-template-columns:1fr 1fr}}
 .ps-board h3{margin:0 0 2px;font-size:var(--fs-base)}
 .ps-lead{list-style:none;margin:0;padding:0}
-.ps-lead li{display:grid;grid-template-columns:1.4rem minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.ps-lead li{display:grid;grid-template-columns:1.4rem minmax(0,1fr) max-content;gap:2px 8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
 .ps-lead li:first-child{border-top:0}
 .ps-rank{color:var(--dim);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .ps-who{min-width:0;display:flex;gap:6px;align-items:baseline}
 .ps-who [data-leader],.ps-who a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--txt);text-decoration:none}
 .ps-who a:hover{color:var(--accent)}
 .ps-tm{flex:none;color:var(--dim);font-size:var(--fs-xs);font-weight:700}
-.ps-val{font-variant-numeric:tabular-nums;font-weight:700;font-size:var(--fs-sm);text-align:right;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.ps-val{font-variant-numeric:tabular-nums;font-weight:700;font-size:var(--fs-sm);text-align:right;white-space:nowrap}
 .ps-props{margin-top:2px}
 .ps-prop-sub{font-size:var(--fs-sm);color:var(--dim);line-height:1.4;margin:-4px 0 10px}
 .ps-prop-g{display:grid;gap:8px;min-width:0}

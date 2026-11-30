@@ -81,7 +81,7 @@ check(/rgba\(244,63,94/.test(missDay) && !/16,185,129/.test(missDay), "daylight 
 check(/backdrop-filter:saturate\(160%\) blur\(4px\)/.test(bubbles), "last-5 bubbles keep a short frosted blur");
 const cardAt = css.indexOf("\n.pp-card{");
 const cardRule = css.slice(cardAt, css.indexOf("}", cardAt));
-check(/background:var\(--surface\)/.test(cardRule) && /border:1px solid var\(--line\)/.test(cardRule) && /border-radius:var\(--r\)/.test(cardRule) && /box-shadow:var\(--shadow\)/.test(cardRule), "the big prop card uses the site surface and blue outline");
+check(/var\(--glass-card\)/.test(cardRule) && /var\(--glass-edge\)/.test(cardRule) && /border:1px solid var\(--line\)/.test(cardRule) && /border-radius:var\(--r\)/.test(cardRule), "the big prop card uses the site glass and blue outline");
 check(!/16,185,129|184,255,220|#10b981|#5eead4|#d4ffe8|0 0 14px|backdrop-filter/.test(cardRule), "the big prop card has no emerald tint, ring, or glow");
 check(!/\.pp-card::before\{/.test(css), "the big prop card draws no gradient edge");
 const playerBlock = css.slice(css.indexOf(".ppv-player{"), css.indexOf("}", css.indexOf(".ppv-player{")));

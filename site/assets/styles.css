@@ -689,7 +689,8 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 .bt-mrow{flex-wrap:wrap}
 .bt-mrow .bt-quick{width:100%}
 @media (max-width:760px){
-  #app{padding-bottom:calc(var(--bnav-h, 62px) + 28px + env(safe-area-inset-bottom, 0px))}
+  /* Only #app. Body and main are the same box as this, so a second padding would stack. */
+  #app{padding-bottom:calc(var(--bnav-h, 54px) + 8px + 16px + env(safe-area-inset-bottom, 0px))}
   .bt-toast{bottom:calc(var(--bnav-h, 62px) + 16px + env(safe-area-inset-bottom, 0px))}
   .bt-foot,.bt-quick,.bt-act{scroll-margin-bottom:calc(var(--bnav-h, 62px) + 20px)}
 }
@@ -917,10 +918,11 @@ a[href^="tel:"]{white-space:nowrap}
 .pp-line{font-size:var(--fs-base);font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
 .pp-mv{font-size:var(--fs-2xs);color:var(--dim)}
 .pp-strip{display:flex;gap:4px}
-/* last-5 prop strip reads oldest -> newest; each box gets its game date (data-d, M/D) small + dim underneath */
-.pp-l5:has(>.pp-b){padding-bottom:11px}
-.pp-l5>.pp-b{position:relative}
-.pp-l5>.pp-b[data-d]::after{content:attr(data-d);position:absolute;left:-2px;right:-2px;top:100%;margin-top:1px;text-align:center;font-size:var(--fs-2xs);line-height:10px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dim)}
+/* last-5 reads oldest -> newest. Equal columns, never narrower than a date, 11px type. */
+.pp-l5{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);column-gap:6px;justify-items:center;align-items:start}
+.pp-col{display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px}
+.pp-col>.pp-b{flex:none}
+.pp-d{display:block;font-size:var(--fs-2xs);line-height:1.15;font-weight:600;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dim)}
 .pp-b{display:flex;flex-direction:column;align-items:center;justify-content:center;width:42px;height:40px;border-radius:var(--r-xs);border:1px solid transparent;line-height:1.05}
 .pp-b b{font-size:var(--fs-14);font-weight:800;font-variant-numeric:tabular-nums}
 .pp-b i{font-style:normal;font-size:var(--fs-2xs);font-weight:600;opacity:.8;letter-spacing:.02em}
@@ -943,6 +945,7 @@ a[href^="tel:"]{white-space:nowrap}
   .pp-row{grid-template-columns:1fr auto;grid-template-areas:"mk sum" "strip strip"}
   .pp-mk{grid-area:mk}.pp-sum{grid-area:sum}.pp-strip{grid-area:strip}
   .pp-b{flex:1;width:auto;max-width:64px}
+  .pp-col>.pp-b{height:40px}
 }
 :root[data-theme="daylight"] .pp-o{color:#166534}:root[data-theme="daylight"] .pp-u{color:#9f1239}
 .pp-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
@@ -1178,7 +1181,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .bnav a:active{transform:scale(.94)}
   .bnav a.on{color:var(--txt);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
   .bnav a.on .ic{color:var(--accent2);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent2) 60%,transparent))}
-  body.app .footer{padding-bottom:calc(32px + var(--bnav-h) + 16px + env(safe-area-inset-bottom,0px))}
+  html{scroll-padding-bottom:calc(var(--bnav-h) + 8px + 16px + env(safe-area-inset-bottom,0px))}
+  body.app .footer{padding-bottom:calc(32px + var(--bnav-h) + env(safe-area-inset-bottom,0px))}
   body.app .search-btn{display:none}
   body.app .search-btn.state-btn{display:inline-flex;margin-left:8px}  /* state picker stays reachable on phones */
   .slate{padding:16px 14px 14px;border-radius:20px}
@@ -1199,7 +1203,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .books .move{font-size:var(--fs-2xs);white-space:nowrap}
   .books .move.up::before,.books .move.down::before{content:none}
 }
-@media (display-mode:standalone) and (max-width:760px){.bnav{bottom:max(8px,env(safe-area-inset-bottom,0px))}}
+@media (display-mode:standalone) and (max-width:760px){.bnav{bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 
 /* ---------- motion: views rise in, press feedback; all off under prefers-reduced-motion (rule above) */
 #app>:not(.loading){animation:rise .32s var(--ease) both}
@@ -2455,12 +2459,15 @@ a.contact-cta:hover{color:var(--accent)}
   .hc-game .hc-line{flex-direction:column;align-items:flex-start}
   .hc-game .hc-line .hc-bit+.hc-bit::before{content:none;margin:0}
 }
-.hc-move,.hc-prop{width:168px}
+.hc-move{width:168px}
+/* The date under each chip is wider than the 27px chip ("10/25" / "11/15"). The card grows with those columns; the chip itself stays 27px. */
+.hc-prop{width:max-content;min-width:168px}
 .hc-mt,.hc-pn{font-size:var(--fs-14);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hc-mv{font-size:var(--fs-sm);font-weight:700;color:var(--accent2);font-variant-numeric:tabular-nums}
 .hc-pm{font-size:var(--fs-xs);color:var(--mute);font-variant-numeric:tabular-nums}
-.hc-prop .pp-strip{gap:3px;margin-top:3px}
-.hc-prop .pp-b{width:27px;height:30px;border-radius:7px}
+.hc-prop .pp-strip{column-gap:6px;margin-top:3px}
+.hc-prop .pp-col{min-width:0;max-width:none}
+.hc-prop .pp-b{width:27px;height:30px;border-radius:7px;max-width:none}
 .hc-prop .pp-b b{font-size:var(--fs-2xs)}
 .hc-prop .pp-b i{font-size:var(--fs-2xs)}
 .hc-hubs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
@@ -2514,7 +2521,8 @@ a.contact-cta:hover{color:var(--accent)}
 @media (min-width:900px){
   .home-cards{gap:14px}
   .hc-card{width:170px}
-  .hc-move,.hc-prop{width:190px}
+  .hc-move{width:190px}
+  .hc-prop{width:max-content;min-width:190px}
 }
 @media (max-width:560px){
   html.ls-js .intro .home-cards ~ p,.intro.js .home-cards ~ p{font-size:var(--fs-sm)}
@@ -2980,3 +2988,114 @@ h1,.phero h1,.legal h1,.pv-h1{
 /* Active league chip: a flat ring instead of the soft blue glow. Blur stays on the sticky header and the bottom nav. */
 .tab.active{box-shadow:0 0 0 1px var(--accent)}
 .bnav a.on .ic{filter:none}
+
+/* ===================================================================================================
+   Glass. Solid color first, then color-mix(), so iOS before 16.2 (which drops color-mix) keeps a
+   solid card. Tokens follow the active theme, including daylight. The grid on body::before stays.
+   =================================================================================================== */
+:root{
+  --glass-card:var(--surface);
+  --glass-card:color-mix(in srgb,var(--surface) 58%,transparent);
+  --glass-edge:var(--line);
+  --glass-edge:color-mix(in srgb,var(--tint) 10%,var(--glass-brd));
+  --glass-tile:transparent;
+  --glass-tile:color-mix(in srgb,var(--tint) 4%,transparent);
+  --glass-hair:var(--line);
+  --glass-hair:color-mix(in srgb,var(--tint) 18%,var(--line));
+  --glass-top:inset 0 1px 0 rgba(255,255,255,.10);
+  --glass-top:inset 0 1px 0 color-mix(in srgb,var(--tint) 10%,transparent);
+}
+/* Ambient wash across the whole viewport, including below the fold. Fixed, not background-attachment. */
+body::after{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(68vmax 68vmax at 12% 18%,rgba(61,155,255,.14),transparent 70%),
+    radial-gradient(64vmax 64vmax at 88% 55%,rgba(34,225,255,.10),transparent 70%),
+    radial-gradient(70vmax 70vmax at 35% 100%,rgba(61,155,255,.09),transparent 70%);
+}
+@supports (background:color-mix(in srgb,black 50%,transparent)){
+  body::after{background:
+    radial-gradient(68vmax 68vmax at 12% 18%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%),
+    radial-gradient(64vmax 64vmax at 88% 55%,color-mix(in srgb,var(--accent2) 10%,transparent),transparent 70%),
+    radial-gradient(70vmax 70vmax at 35% 100%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%)}
+}
+/* Cards. Fallback fill is the solid surface declared above; the layered fill uses --glass-card. */
+.game,.card,.pp-card,.sr,.tbl-wrap,.skel-tile,.hc-card,.of-book{
+  background:var(--surface);
+  background:var(--glass-hi),var(--glass-card);
+  border-color:var(--glass-edge);
+  box-shadow:var(--shadow-1);
+  box-shadow:var(--glass-top),var(--shadow-1);
+}
+@media (min-width:761px){
+  .game,.card,.pp-card,.sr,.tbl-wrap,.skel-tile,.hc-card,.of-book{
+    -webkit-backdrop-filter:blur(16px) saturate(140%);
+    backdrop-filter:blur(16px) saturate(140%);
+  }
+}
+@media (max-width:760px){
+  .game,.card,.pp-card,.sr,.tbl-wrap,.skel-tile,.hc-card,.of-book{
+    -webkit-backdrop-filter:blur(10px) saturate(130%);
+    backdrop-filter:blur(10px) saturate(130%);
+  }
+  /* Nested tiles and cards inside a card do not blur again. */
+  .game .card,.game .tbl-wrap,.game .pp-card,.card .card,.card .tbl-wrap,.card .pp-card,.card .of-book,
+  .pp-card .card,.pp-card .tbl-wrap,.sr .card,.sr .tbl-wrap,.skel-tile .card,.hc-card .card{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+/* The offers block holds the responsible-gambling line. Glass fill stays; blur does not. */
+.card.offers,.of-rg,.intro-rg,.footer,.footer .rg,.age-sheet,.news-fine,.age-help{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.topbar{
+  background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 55%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+}
+@media (max-width:760px){
+  .bnav{
+    background:var(--bg2);
+    background:color-mix(in srgb,var(--bg2) 55%,transparent);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);
+    backdrop-filter:saturate(180%) blur(24px);
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tint) 12%,transparent),var(--inner),0 18px 40px -12px color-mix(in srgb,var(--shade) 90%,transparent);
+  }
+}
+.chip:not(.on),.tab:not(.active),.updated,.search-btn,.seg{
+  background:var(--surface);
+  background:color-mix(in srgb,var(--surface) 50%,transparent);
+  border-color:var(--glass-brd);
+  box-shadow:var(--inner);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.tab.active,.chip.on,.seg button.on,.seg a.on{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Inner tiles. Result chips keep their green and red. No blur on any of these. */
+.pp-bk,.pp-trk,.al-bell.pp-al,.al-bell.al-txt,.av-chips span{
+  background:var(--glass-tile);
+  border:1px solid var(--glass-hair);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.pp-b,.pp-d,.pp-col{-webkit-backdrop-filter:none;backdrop-filter:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{
+    --glass-card:var(--surface);
+    --glass-card:color-mix(in srgb,var(--surface) 82%,transparent);
+  }
+  .game,.card,.pp-card,.sr,.tbl-wrap,.skel-tile,.hc-card,.of-book,.topbar,.bnav{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass-card:var(--surface)}
+  body::after{content:none}
+  .game,.card,.pp-card,.sr,.tbl-wrap,.skel-tile,.hc-card,.of-book,.topbar,.bnav,.chip,.tab,.updated,.search-btn,.seg{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    background:var(--surface);
+  }
+  .topbar{background:var(--bg)}
+  .bnav{background:var(--bg2)}
+  .tab.active{background:var(--accent);color:var(--accent-ink)}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--bestTxt)}
+}

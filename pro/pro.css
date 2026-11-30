@@ -178,10 +178,10 @@ body.app a.search-btn[data-pro-owner-nav]{display:inline-flex;align-items:center
 .ppv-line.pro-prop small{color:#e7fff4;-webkit-text-fill-color:#e7fff4}
 .ppv-line.pro-prop .num{color:#c8ffe4;-webkit-text-fill-color:#c8ffe4}
 /* Prop cards a Pro session sees on a game, player, or props page. The card itself is the
-   same surface and blue outline as a free card (site/assets/styles.css .pp-card): no emerald
+   same glass and blue site outline as a free card (site/assets/styles.css): no emerald
    tint, ring, glow, or gradient edge. Last-5 bubbles below keep their own edge. The public
    homepage hot-props strip is a different card, so these rules do not reach it. */
-.pp-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pp-card{background:var(--surface);background:var(--glass-hi),var(--glass-card);border:1px solid var(--line);border-color:var(--glass-edge);border-radius:var(--r);box-shadow:var(--shadow-1)}
 /* Last-5 boxes. Hits keep the emerald 1px edge and the 0 0 glow. Misses (under) use a
    rose edge and the same glow shape in rose — never the emerald ring. The edge is the
    border itself, so all four corners share one radius. An earlier ::before sat 1px

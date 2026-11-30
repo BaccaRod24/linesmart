@@ -533,6 +533,13 @@
     }).join(" · ");
   }
   const Pnum = v => (isNum(v) ? String(Math.round(v * 10) / 10) : "—");
+  function moveNote(m) {
+    const mv = m && m.move;
+    if (!mv || typeof mv !== "object") return "";
+    const dir = mv.dir === "up" ? "up" : "dn";
+    const n = esc(Pnum(mv.open)).replace(/-/g, "\u2212");
+    return `opened ${n} <i class="tri ${dir}" aria-hidden="true"></i><span class="sr-only">${esc(mv.label)}</span>`;
+  }
   /* Keep the incoming row order. A new header starts only when the player changes,
      so a ranked list is not reshuffled and each player's props stay together when they already are. */
   function playerGroups(rows, rowHtml) {
@@ -590,7 +597,7 @@
       if (H.hasOpen(sportAll)) {
         const moves = H.lineMoves(filtered);
         const shownM = moves.slice(0, 12);
-        if (shownM.length) lists += `<section class="card pro-frame" id="ppvMoves"><h3 class="ppv-h">${PILL} Prop line moves <span class="st-sub">${moves.length} in this filter</span></h3>${playerGroups(shownM, m => `<div class="ppv-line pro-prop"><span><span class="vs-lg">${esc(m.team)}</span> <b>${esc(m.name)} · ${esc(m.label)}</b><small>O/U ${esc(Pnum(m.line))} · ${esc(m.text)}</small></span><span class="num"><b>${m.delta > 0 ? "+" : ""}${esc(String(Math.round(m.delta * 10) / 10))}</b><small>from the open</small></span></div>`)}<p class="note">The opening number is the one stored on the prop row. It describes that file. It is not a prediction.</p></section>`;
+        if (shownM.length) lists += `<section class="card pro-frame" id="ppvMoves"><h3 class="ppv-h">${PILL} Prop line moves <span class="st-sub">${moves.length} in this filter</span></h3>${playerGroups(shownM, m => `<div class="ppv-line pro-prop"><span><span class="vs-lg">${esc(m.team)}</span> <b>${esc(m.name)} · ${esc(m.label)}</b><small>O/U ${esc(Pnum(m.line))} · ${moveNote(m)}</small></span><span class="num"><b>${m.delta > 0 ? "+" : ""}${esc(String(Math.round(m.delta * 10) / 10))}</b><small>from the open</small></span></div>`)}<p class="note">The opening number is the one stored on the prop row. It describes that file. It is not a prediction.</p></section>`;
       }
       const prefer = preferBooks();
       if (H.hotStreaks(sportAll, prefer).available) {
@@ -1034,7 +1041,7 @@
       }
       if (H.hasOpen(sportAll)) {
         const moves = H.lineMoves(filtered).slice(0, 8);
-        if (moves.length) lists += `<h3 class="ppv-h">Prop line moves</h3>${playerGroups(moves, m => `<div class="ppv-line pro-prop"><span><b>${esc(m.name)} · ${esc(m.label)}</b><small>${esc(m.text)}</small></span><span class="num"><b>${m.delta > 0 ? "+" : ""}${esc(String(Math.round(m.delta * 10) / 10))}</b></span></div>`)}`;
+        if (moves.length) lists += `<h3 class="ppv-h">Prop line moves</h3>${playerGroups(moves, m => `<div class="ppv-line pro-prop"><span><b>${esc(m.name)} · ${esc(m.label)}</b><small>${moveNote(m)}</small></span><span class="num"><b>${m.delta > 0 ? "+" : ""}${esc(String(Math.round(m.delta * 10) / 10))}</b></span></div>`)}`;
       }
       const prefer = preferBooks();
       if (H.hotStreaks(sportAll, prefer).available) {

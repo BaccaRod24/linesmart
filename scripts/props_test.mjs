@@ -1,6 +1,8 @@
 // Unit tests for the player-props logic (site/assets/props-core.js). No browser needed.
 // Usage: node scripts/props_test.mjs
 import { createRequire } from "module";
+import fs from "fs";
+import { chromium } from "playwright";
 const require = createRequire(import.meta.url);
 const P = require("../site/assets/props-core.js");
 
@@ -23,7 +25,9 @@ check(P.summary([], "points", 1).text === "No recent games" && P.strip(null, "po
 check(P.strip([["2026-10-01", "X", "@", { rebounds: 3 }]], "points", 1)[0].r === "x", "missing market value -> grey");
 check(P.season([6, 3, 0, 9]).text === "6/9 (67%)" && P.season([0, 0, 0, 0]).text === "—" && P.season(null).pct === null, "season tally text");
 check(P.lineText("pass_yds", 266.5) === "O/U 266.5" && P.lineText("anytime_td", 0.5) === "Scores a TD", "line labels");
-check(P.moveText(25.5, 24.5) === "opened 24.5 ▲" && P.moveText(23.5, 24.5) === "opened 24.5 ▼" && P.moveText(24.5, 24.5) === "" && P.moveText(24.5, null) === "", "opening line move");
+const up = P.moveText(25.5, 24.5), dn = P.moveText(23.5, 24.5);
+check(up && up.open === 24.5 && up.dir === "up" && up.label === "up" && dn && dn.open === 24.5 && dn.dir === "dn" && dn.label === "down", "opening line move is data, not HTML");
+check(P.moveText(24.5, 24.5) === null && P.moveText(24.5, null) === null, "unchanged or missing open is null");
 check(P.fmtNum(3) === "3" && P.fmtNum(2.25) === "2.3" && P.fmtNum(null) === "—", "fmtNum");
 
 // ---------- "Hot" filter: over in >= 4 of last 5 played, or the same share (80%) with fewer games; min 2 games
@@ -82,6 +86,37 @@ check(eq(P.bestPrice(dkb, 24.5), { over: "draftkings", under: "hardrockbet" }), 
 check(eq(P.bestPrice(dkb, 24.5, k => k === "hardrockbet"), { over: null, under: null }), "Florida: DraftKings price ignored for best price");
 const espnDk = P.rowBooks(["a", "points", 24.5, 23.5, [3, 2, 0, 5], { draftkings: [24.5, null, null, null], hardrockbet: [24.5, -110, -105, null] }]);
 check(P.bestPrice(espnDk, 24.5).over === null, "ESPN DraftKings fallback (line only) isn't priced");
+
+// Rendered row: the arrow is an element, never escaped markup in a text node.
+{
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.setContent("<!doctype html><div id=host></div>");
+  await page.addScriptTag({ content: fs.readFileSync(new URL("../site/assets/props-core.js", import.meta.url), "utf8") });
+  await page.evaluate(() => { window.LSApp = { fmt: () => "Nov 1", getJSON: async () => ({}), fullET: () => "" }; });
+  await page.addScriptTag({ content: fs.readFileSync(new URL("../site/assets/props.js", import.meta.url), "utf8") });
+  const rendered = await page.evaluate(() => {
+    const row = (line, open) => window.LSProps.propRow(
+      { mk: "pass_cmp", label: "Completions", short: "Comp", line, open, tally: [1, 1, 0, 2], book: "draftkings", books: [] },
+      [], null, "Bryce Young");
+    const read = html => {
+      const host = document.createElement("div");
+      host.innerHTML = html;
+      const texts = [];
+      const walk = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      let n; while ((n = walk.nextNode())) texts.push(n.nodeValue);
+      const arrow = host.querySelector("i.tri");
+      return { texts, arrow: arrow ? arrow.className : "", sr: host.querySelector(".sr-only")?.textContent || "" };
+    };
+    return { down: read(row(20.5, 21.5)), neg: read(row(-1.5, -3)) };
+  });
+  const literal = t => t.includes("&lt;i") || t.includes("<i class");
+  check(rendered.down.arrow === "tri dn" && rendered.down.sr === "down" && !rendered.down.texts.some(literal), `completions move is an arrow element (${rendered.down.texts.join("|")})`);
+  check(rendered.down.texts.some(t => t.includes("opened 21.5")), "open number is plain text");
+  const mv = rendered.neg.texts.find(t => t.includes("opened")) || "";
+  check(rendered.neg.arrow === "tri up" && mv.includes("opened \u22123") && !/-\d/.test(mv), `negative open uses a true minus (${mv})`);
+  await browser.close();
+}
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

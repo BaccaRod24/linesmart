@@ -61,7 +61,7 @@ check(rows.find(r => r.pid === "a" && r.mk === "points").open === 22.5 && rows.f
 {
   check(H.hasOpen(rows) === true, "this fixture has opening lines");
   const moves = H.lineMoves(rows);
-  check(moves[0].pid === "a" && moves[0].mk === "points" && moves[0].abs === 2 && moves[0].text === "opened 22.5 ▲", `biggest line move first: ${moves.map(m => m.mk + ":" + m.abs).join(",")}`);
+  check(moves[0].pid === "a" && moves[0].mk === "points" && moves[0].abs === 2 && moves[0].move && moves[0].move.open === 22.5 && moves[0].move.dir === "up" && moves[0].move.label === "up", `biggest line move first: ${moves.map(m => m.mk + ":" + m.abs).join(",")}`);
   check(moves[1].mk === "rebounds" && moves[1].abs === 2 && moves[2].abs === 0.5 && moves[0].abs >= moves[1].abs && moves[1].abs >= moves[2].abs, "moves sort by size, then name and prop");
   check(!moves.some(m => m.pid === "c"), "a row with no opening line is left out of the move list");
   check(H.hasOpen([{ open: null, line: 1 }]) === false && H.lineMoves([{ open: null, line: 1, name: "X", mk: "a" }]).length === 0, "no opening line means no move list");

@@ -113,7 +113,7 @@
     const out = [];
     for (const r of rows) {
       if (!isNum(r.open) || r.open === r.line) continue;
-      out.push({ ...r, delta: r.line - r.open, abs: Math.abs(r.line - r.open), text: P.moveText(r.line, r.open) });
+      out.push({ ...r, delta: r.line - r.open, abs: Math.abs(r.line - r.open), move: P.moveText(r.line, r.open) });
     }
     out.sort((a, b) => b.abs - a.abs || a.name.localeCompare(b.name) || a.mk.localeCompare(b.mk));
     return out;

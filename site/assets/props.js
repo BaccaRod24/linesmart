@@ -55,9 +55,16 @@
     return `<a class="pp-trk" href="${esc(href)}" aria-label="${esc(`Track a bet: ${name} ${p.label}`)}">+ Track</a>`;
   }
 
+  function moveHtml(mv) {
+    if (!mv || typeof mv !== "object") return "";
+    const dir = mv.dir === "up" ? "up" : "dn";
+    const n = esc(C.fmtNum(mv.open)).replace(/-/g, "\u2212");
+    return `<span class="pp-mv">opened ${n} <i class="tri ${dir}" aria-hidden="true"></i><span class="sr-only">${esc(mv.label)}</span></span>`;
+  }
+
   function propRow(p, log, ctx, name) {
     const s = C.strip(log, p.mk, p.line, 5), sm = C.summary(log, p.mk, p.line, 5), l10 = C.rate(log, p.mk, p.line, 10), se = C.season(p.tally);
-    const mv = C.moveText(p.line, p.open);
+    const mv = moveHtml(C.moveText(p.line, p.open));
     const cls = sm.n ? (sm.o / sm.n > 0.5 ? "hot" : sm.o / sm.n < 0.5 ? "cold" : "") : "";
     const hot = C.isHot(log, p.mk, p.line);
     const l10v = l10.n ? `${l10.o}/${l10.n}` : "—";
@@ -68,7 +75,7 @@
     // Narrow screens still read "L10 6/10" and "Season 6/10 (60%)" stacked on the right (.pp-full).
     // At >=1100px the same nodes become a labeled band, and Track / Alert sit side by side (.pp-v).
     return `<div class="pp-row${hot ? " is-hot" : ""}" data-mk="${esc(p.mk)}" data-hot="${hot ? 1 : 0}">
-      <div class="pp-mk"><span class="pp-lab">${esc(p.label)}${MULTI && p.book ? ` <span class="pp-src">${esc(BKS[p.book] || "")}</span>` : ""}</span><span class="pp-line">${esc(C.lineText(p.mk, p.line))}</span>${mv ? `<span class="pp-mv">${esc(mv)}</span>` : ""}</div>
+      <div class="pp-mk"><span class="pp-lab">${esc(p.label)}${MULTI && p.book ? ` <span class="pp-src">${esc(BKS[p.book] || "")}</span>` : ""}</span><span class="pp-line">${esc(C.lineText(p.mk, p.line))}</span>${mv}</div>
       <div class="pp-strip pp-l5" role="list" aria-label="Last 5 games vs this line, oldest to newest">${s.length ? s.slice().reverse().map((b, i, a) => box(b, p.mk, i === a.length - 1)).join("") : `<span class="pp-none">No games yet this season</span>`}</div>
       <div class="pp-sum">
         <div class="pp-band">
@@ -278,5 +285,5 @@
     }
   }
 
-  window.LSProps = { SUPPORTED, gameSlot, mountGame, mountPlayer, mountLanding, placeRail: placePropsRail };
+  window.LSProps = { SUPPORTED, gameSlot, mountGame, mountPlayer, mountLanding, placeRail: placePropsRail, propRow };
 })();

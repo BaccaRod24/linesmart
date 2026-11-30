@@ -1996,6 +1996,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 /* ---------- Value finder (#/value, value.js) */
 .value-btn{padding:0 14px 0 11px}
 .value-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+@media (max-width:1100px) and (min-width:761px){.value-btn span{display:none}.value-btn{width:36px;padding:0;justify-content:center}}
 .vs-head .vf-more{margin-left:auto;font-size:var(--fs-sm)}
 .vf-loading{display:flex;align-items:center;gap:10px;color:var(--mute)}
 .vf-state{padding:12px 16px;font-size:var(--fs-14);line-height:1.55;color:var(--mute);border-left:4px solid var(--accent)}

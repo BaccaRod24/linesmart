@@ -1945,6 +1945,26 @@ def _side_label(g, side):
     return pv.side_name(t)
 
 
+# City and mass-noun labels that end in s but name one club. Plural nicknames (Buccaneers, Lakers, 49ers, Red Sox) do not.
+_SINGULAR_S = {
+    "angeles", "orleans", "vegas", "texas", "kansas", "columbus", "memphis",
+    "phoenix", "massachusetts", "arkansas", "illinois", "corpus",
+}
+
+
+def team_verb(name):
+    """'are' when the side is a plural nickname; 'is' for a singular one (Heat, Jazz, Thunder)."""
+    parts = (name or "").strip().split()
+    last = parts[-1].lower().rstrip(".") if parts else ""
+    if not last:
+        return "is"
+    if last == "sox" or last.endswith("ers"):
+        return "are"
+    if last.endswith("s") and not last.endswith("ss") and last not in _SINGULAR_S:
+        return "are"
+    return "is"
+
+
 def posted_books(g, lg):
     """Numbers on the page: live books limited to page_books, else the odds column under that book's key."""
     live = pv.live_books(g)
@@ -2298,10 +2318,11 @@ def _intro_line(g, books):
                     grouped[n].append(bn)
             if not order:
                 return ""
+            verb = team_verb(fav)
             if len(order) == 1:
-                s = f"{fav} is favored by {num(order[0])} at {and_list(grouped[order[0]])}"
+                s = f"{fav} {verb} favored by {num(order[0])} at {and_list(grouped[order[0]])}"
             else:
-                s = f"{fav} is favored by " + and_list(f"{num(n)} at {and_list(grouped[n])}" for n in order)
+                s = f"{fav} {verb} favored by " + and_list(f"{num(n)} at {and_list(grouped[n])}" for n in order)
             return s + (f"; {tc}." if tc else ".")
         return ""
     ml_rows = []
@@ -2340,9 +2361,10 @@ def _intro_line(g, books):
             grouped[price].append(bn)
     if not order:
         return ""
+    verb = team_verb(fav)
     if len(order) == 1:
-        return f"{fav} is the moneyline favorite at {am(order[0])} at {and_list(grouped[order[0]])}."
-    return f"{fav} is " + and_list(f"{am(p)} at {and_list(grouped[p])}" for p in order) + " on the moneyline."
+        return f"{fav} {verb} the moneyline favorite at {am(order[0])} at {and_list(grouped[order[0]])}."
+    return f"{fav} {verb} " + and_list(f"{am(p)} at {and_list(grouped[p])}" for p in order) + " on the moneyline."
 
 
 def _intro_move(L, g):
@@ -2549,7 +2571,9 @@ def game_page(L: League, sh: Shell, gid):
     else:
         head = esc(game_h1(L, g))
     intro = game_intro(L, g, gid) if not final and not ab else ""
-    seo_head = f'<div class="seo-head"><h1 class="pv-h1">{head}</h1>' + (f'<p class="pv-lead">{esc(intro)}</p>' if intro else "") + "</div>"
+    # The headline stays in .seo-head (the app keeps it under the back link). The paragraph sits under the matchup.
+    seo_head = f'<div class="seo-head"><h1 class="pv-h1">{head}</h1></div>'
+    lead_html = f'<p class="pv-lead">{esc(intro)}</p>\n' if intro else ""
     hub_label = NAMES[L.lg]
     hydrates = cur and not final        # same rule as `route` below: the app view replaces #app
     nxt_html = next_links(L, g)         # each side's next matchup (static pages: under the odds; hydrated: first under "More")
@@ -2561,7 +2585,7 @@ def game_page(L: League, sh: Shell, gid):
 {crumbs((L.hub, hub_label), (None, mshort if L.lg != "ufc" else mtch))}
 {seo_head}
 {stale_html}{hero(L, g)}
-{wtw_section(what_to_watch(L, g, gid, detail))}
+{lead_html}{wtw_section(what_to_watch(L, g, gid, detail))}
 {result_card(L, g) if final else ''}
 {f'<p class="pv-cta"><a class="pv-live" href="#/g/{esc(L.lg)}/{esc(gid)}/box">Box score</a> <span class="na">Team stats and player lines.</span></p>' if final and L.lg != "ufc" else ''}
 {section("odds", odds_title, ot + ('' if ab and ab != "postponed" else alert_cta(L, g, gid)) + ('' if final or ab else '<div id="pvOffers" data-offers-slot="preview"></div>'))}

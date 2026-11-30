@@ -1854,8 +1854,14 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .pv-crumbs{margin:18px 0 0;font-size:var(--fs-sm);color:var(--dim)}
 .pv-crumbs a{color:var(--mute)}
 .pv-crumbs a:hover{color:var(--txt)}
-.pv-h1{font-size:var(--fs-2xl);line-height:1.15;font-weight:800;letter-spacing:-.03em;margin:10px 0 4px}
-.pv-lead{color:var(--mute);font-size:var(--fs-base);line-height:1.6;max-width:760px}
+.pv-h1{font-size:var(--fs-lg);line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--mute);margin:0 0 4px}
+.gjump + .match{margin-top:8px}
+.pv-lead{color:var(--dim);font-size:var(--fs-sm);line-height:1.45;max-width:760px}
+@media (max-width:760px){
+  .sx-game>.pv-lead,#app>.pv-lead{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sx-game>.pv-lead.is-open,#app>.pv-lead.is-open{display:block;-webkit-line-clamp:unset;overflow:visible}
+}
+.pv-lead-more{display:inline-flex;align-items:center;min-height:44px;margin:0 0 8px;padding:0 2px;border:0;background:none;color:var(--accent);font:600 var(--fs-sm) var(--font);cursor:pointer}
 .pv-match .mteam img.pv-logo{width:64px;height:64px}
 .pv-match .nm a{color:inherit}
 .pv-cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0 4px;font-size:var(--fs-sm)}
@@ -1904,7 +1910,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .pv-upd{margin-top:22px}
 #pvOffers .offers{margin-top:16px}
 @media (max-width:700px){
-  .pv-h1{font-size:var(--fs-xl)}
+  .pv-h1{font-size:var(--fs-lg)}
   .pv-match .mteam img.pv-logo{width:44px;height:44px}
   .pv-match .mteam .nm{font-size:var(--fs-md)}
   .pv-two{grid-template-columns:1fr}
@@ -2973,9 +2979,10 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
 }
 /* Home intro is 24px at every width. Hub, props, and stats titles are 30px above 640px
    and 24px at 640 and under, the same as the weather page. */
-h1,.phero h1,.legal h1,.pv-h1{
+h1,.phero h1,.legal h1{
   font-size:var(--fs-2xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
+h1.pv-h1{font-size:var(--fs-lg);font-weight:700;line-height:1.25;letter-spacing:-.01em;color:var(--mute)}
 .page-head h1{
   font-size:var(--fs-2xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
@@ -2983,7 +2990,8 @@ h1,.phero h1,.legal h1,.pv-h1{
   font-size:var(--fs-xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
 @media (max-width:640px){
-  h1,.phero h1,.legal h1,.pv-h1,.page-head h1,.wx-page h1{font-size:var(--fs-xl)}
+  h1,.phero h1,.legal h1,.page-head h1,.wx-page h1{font-size:var(--fs-xl)}
+  h1.pv-h1{font-size:var(--fs-lg)}
 }
 /* Active league chip: a flat ring instead of the soft blue glow. Blur stays on the sticky header and the bottom nav. */
 .tab.active{box-shadow:0 0 0 1px var(--accent)}

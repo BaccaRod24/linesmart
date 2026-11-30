@@ -92,7 +92,7 @@ button,input,select,textarea{font-family:inherit;font-weight:500}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:500;color:var(--mute);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px;background:var(--surface)}
 .chip b{color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg2)}
-.seg button,.seg a{background:transparent;color:var(--mute);border:0;border-radius:var(--r-ctl);min-height:34px;padding:0 13px;font:600 var(--fs-sm) var(--font);cursor:pointer;transition:background .15s,color .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.seg button,.seg a{background:transparent;color:var(--mute);border:0;border-radius:var(--r-ctl);min-height:40px;padding:0 13px;font:600 var(--fs-sm) var(--font);cursor:pointer;transition:background .15s,color .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .seg button:hover,.seg a:hover{color:var(--txt)}
 .seg button.on,.seg a.on{background:var(--elev);color:var(--txt);box-shadow:0 1px 2px color-mix(in srgb,var(--shade) 40%,transparent),0 0 0 1px var(--line2) inset}
 
@@ -225,7 +225,7 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
 .card table th{background:transparent;cursor:default}
 
 /* ---------- game detail */
-.back{display:inline-flex;align-items:center;gap:6px;margin:22px 0 0;height:36px;padding:0 14px 0 11px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--mute);font-size:var(--fs-sm);font-weight:600;transition:color .15s,border-color .15s}
+.back{display:inline-flex;align-items:center;gap:6px;margin:22px 0 0;min-height:var(--h-ctl);padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--mute);font-size:var(--fs-sm);font-weight:600;transition:color .15s}
 .back:hover{color:var(--txt);border-color:var(--line2)}
 .match{--ca:#334155;--ch:#475569;position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;border:1px solid var(--line2);border-radius:var(--r-card);padding:30px 32px;margin-top:14px;box-shadow:var(--shadow);
   background:radial-gradient(520px 260px at 0% 50%,color-mix(in srgb,var(--ca) 34%,transparent),transparent 70%),radial-gradient(520px 260px at 100% 50%,color-mix(in srgb,var(--ch) 34%,transparent),transparent 70%),linear-gradient(180deg,var(--surface2),var(--surface))}
@@ -334,7 +334,7 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
   .install-btn{height:34px;padding:0 13px}
   .page-head{margin:22px 0 14px}
   .page-head h1{font-size:var(--fs-2xl)}
-  .page-head .seg{width:100%}.page-head .seg button,.page-head .seg a{flex:1;min-height:38px}
+  .page-head .seg{width:100%}.page-head .seg button,.page-head .seg a{flex:1;min-height:40px}
   .page-head .seg.seg-3{flex-wrap:wrap}
   .page-head .seg.seg-3 button{flex:1 1 0;min-height:44px;padding:0 6px;font-size:var(--fs-sm);line-height:1.15;text-align:center;white-space:normal}
   .page-head .seg.seg-stand{width:100%}
@@ -553,7 +553,7 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 .bt-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:700 var(--fs-14) var(--font);cursor:pointer;white-space:nowrap}
 .bt-add:hover{filter:brightness(1.08)}
 .bt-tabs{display:flex;width:max-content;max-width:100%;margin-bottom:14px}
-.bt-tabs a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:var(--r-ctl);color:var(--mute);font-weight:600;font-size:var(--fs-14)}
+.bt-tabs a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--r-ctl);color:var(--mute);font-weight:600;font-size:var(--fs-14)}
 .bt-tabs a.on{background:var(--elev);color:var(--txt);box-shadow:0 0 0 1px var(--line2) inset}
 .bt-tabs a .na{font-size:var(--fs-xs)}
 .bt-demo{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-ctl);border:1px dashed var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);font-size:var(--fs-sm)}
@@ -901,7 +901,7 @@ a[href^="tel:"]{white-space:nowrap}
 /* ---------- player props (props.js): last-5 strip, green = over / red = under / grey = push or no game */
 .pp{display:grid;gap:10px}
 .pp-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.pp-tabs button{font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--mute);background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-pill);padding:6px 14px;cursor:pointer}
+.pp-tabs button{position:relative;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--mute);background:color-mix(in srgb,var(--surface) 50%,transparent);border:1px solid var(--line2);border-radius:var(--r-pill);min-height:var(--h-chip);padding:0 12px;cursor:pointer;display:inline-flex;align-items:center}
 .pp-tabs button.on{background:var(--sel-bg);border-color:var(--sel-brd);color:var(--txt);box-shadow:none}
 .pp-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-xs);color:var(--mute);align-items:center}
 .pp-legend span{display:inline-flex;align-items:center;gap:6px}
@@ -953,7 +953,7 @@ a[href^="tel:"]{white-space:nowrap}
 :root[data-theme="daylight"] .pp-o{color:#166534}:root[data-theme="daylight"] .pp-u{color:#9f1239}
 .pp-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
 .pp-chips::-webkit-scrollbar{display:none}
-.pp-chips button{flex:none;font:inherit;font-size:var(--fs-xs);font-weight:600;color:var(--mute);background:transparent;border:1px solid var(--line2);border-radius:var(--r-tile);padding:5px 10px;cursor:pointer;white-space:nowrap}
+.pp-chips button{position:relative;flex:none;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--mute);background:color-mix(in srgb,var(--surface) 50%,transparent);border:1px solid var(--line2);border-radius:var(--r-pill);min-height:var(--h-chip);padding:0 12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
 .pp-chips button.on{background:var(--sel-bg);border-color:var(--sel-brd);color:var(--txt);box-shadow:none}
 .pp-tabs .pp-hot{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
 .pp-tabs .pp-hot.on{background:color-mix(in srgb,var(--win) 16%,transparent);border-color:color-mix(in srgb,var(--win) 55%,transparent);color:var(--txt);box-shadow:none}
@@ -964,12 +964,12 @@ a[href^="tel:"]{white-space:nowrap}
 /* per-book prop lines (The Odds API; DraftKings falls back to ESPN, line only); .na = not legal online in the visitor's state */
 .pp-bks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:-2px}
 .pp-bk{display:inline-flex;align-items:baseline;gap:5px;font-size:var(--fs-xs);color:var(--mute);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-tile);padding:3px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pp-bk.prim{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.pp-bk.prim{border-color:var(--sel-brd)}
 .pp-bk .pp-bn{font-weight:700;color:var(--txt)}
 .pp-bk b{font-weight:700;color:var(--txt)}
 .pp-bk .pp-px.best{color:var(--pos);font-weight:700}
 .pp-bk .pp-nopx{color:var(--dim)}
-.pp-bk.na{opacity:1;border-style:dashed;color:var(--mute)}
+.pp-bk.na{opacity:.85;border-style:solid;color:var(--mute)}
 .pp-bk.na .pp-bn,.pp-bk.na b,.pp-bk.na .pp-px{color:var(--mute)}
 .pp-bk.na .pp-px.best{color:var(--mute);font-weight:inherit}
 .pp-bk .na-st{font-size:var(--fs-2xs);color:var(--mute)}
@@ -1081,7 +1081,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .game:active{transform:scale(.985);transition-duration:.08s}
 .game.is-live{border-color:color-mix(in srgb,var(--loss) 38%,var(--line))}
 .game.is-live::before{opacity:1;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--loss) 80%,transparent),transparent)}
-.chip,.seg,.back{background:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:var(--inner)}
+.chip,.seg{background:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:var(--inner)}
 .seg button.on,.seg a.on{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 9%,var(--elev)),var(--elev))}
 /* odds chips: inset "terminal cell" with tabular numerals */
 .oc{background:linear-gradient(180deg,color-mix(in srgb,var(--shade) 22%,transparent),color-mix(in srgb,var(--tint) 2%,transparent));border-color:color-mix(in srgb,var(--tint) 7%,transparent);box-shadow:inset 0 1px 2px color-mix(in srgb,var(--shade) 30%,transparent)}
@@ -1472,7 +1472,7 @@ table.books th.na-col .na-st{color:var(--mute);font-size:var(--fs-2xs)}
 .bt-rb.rb-lost{border-color:color-mix(in srgb,var(--loss) 55%,transparent);color:var(--loss)}
 .bt-rv-why{font-size:var(--fs-xs);color:var(--warn-txt);margin-top:2px}
 .bt-rv-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.pp-trk{margin-top:4px;padding:3px 9px;border-radius:var(--r-pill);border:1px solid var(--accent-line);color:var(--bestTxt);font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
+.pp-trk{margin-top:4px;padding:3px 9px;border-radius:var(--r-ctl);border:1px solid var(--line2);color:var(--txt);background:color-mix(in srgb,var(--tint) 4%,transparent);font-size:var(--fs-xs);font-weight:600;white-space:nowrap}
 .pp-trk:hover{background:var(--accent-soft)}
 .books td.num{position:relative}
 .books a.trk{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:4px;vertical-align:middle;border-radius:50%;border:1px solid var(--accent-line);color:var(--bestTxt);font-size:var(--fs-sm);font-weight:700;line-height:1;opacity:.7}
@@ -1752,10 +1752,14 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .al-tile .ic,.al-bell .ic{width:15px;height:15px}
 .al-txt{min-height:30px;padding:0 12px;text-transform:none;letter-spacing:0}
 /* Game-page Alert and the props Alert pill keep their size. The hit area is 44px. */
-.al-txt,.pp-al,.pp-trk,.al-cta-btn{position:relative}
-.al-txt::after,.pp-al::after,.pp-trk::after,.al-cta-btn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.al-txt,.pp-al,.pp-trk,.al-cta-btn,.pp-h a,.pp-more,.ps-main,.lmlog>summary,.tlink,.of-change,.bt-add{position:relative}
+.al-txt::after,.pp-al::after,.pp-trk::after,.al-cta-btn::after,.pp-h a::after,.pp-more::after,.ps-main::after,.lmlog>summary::after,.tlink::after,.of-change::after,.bt-add::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.chip,.tab,.lgc,.pp-tabs button,.pp-chips button{position:relative}
+@media (max-width:760px){
+  .chip::after,.tab::after,.lgc::after,.pp-tabs button::after,.pp-chips button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+}
 .section-title .st-act{margin-left:auto}
-.pp-al{margin-top:4px;padding:3px 9px;font-size:var(--fs-xs)}
+.pp-al{margin-top:4px;padding:3px 9px;font-size:var(--fs-xs);border-radius:var(--r-ctl);border:1px solid var(--line2);color:var(--txt);background:color-mix(in srgb,var(--tint) 4%,transparent);font-weight:600}
 /* "Get a line alert" entry under an odds table (game pages, prop cards; in-app game view) */
 .al-cta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 2px}
 .al-cta-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 13px;border-radius:var(--r-pill);border:1px solid var(--accent-line);background:var(--surface);color:var(--bestTxt);font:700 var(--fs-sm) var(--font);white-space:nowrap;cursor:pointer;text-decoration:none}
@@ -2666,9 +2670,9 @@ body::before{opacity:.55}
 .game,.card,.tbl-wrap,.sr,.hc-card{border-radius:var(--r-card)}
 
 /* ---------- props / stats access */
-.gjump{display:flex;gap:8px;margin:0 0 14px}
-.gjump a,.gjump span{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-ctl);border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:var(--fs-14);padding:0 8px;text-align:center}
-.gjump a.on,.gjump span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gjump{display:flex;gap:2px;margin:0 0 14px;padding:3px;border:1px solid var(--glass-brd);border-radius:var(--r-ctl);background:color-mix(in srgb,var(--bg2) 70%,transparent)}
+.gjump a,.gjump span{flex:1;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-ctl);border:0;background:transparent;color:var(--mute);font-weight:600;font-size:var(--fs-sm);padding:0 8px;text-align:center}
+.gjump a.on,.gjump span.on{background:var(--elev);color:var(--txt);box-shadow:0 0 0 1px var(--line2) inset}
 .gjump .off{opacity:.45;cursor:default}
 .mu-open{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;margin:14px 0 4px;padding:12px 16px;border-radius:var(--r-card);border:1px solid var(--accent-line);color:var(--txt);text-decoration:none}
 .mu-open-t{font-weight:700;font-size:var(--fs-base)}
@@ -3077,7 +3081,7 @@ body::after{
 }
 .tab.active,.chip.on,.seg button.on,.seg a.on{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Inner tiles. Result chips keep their green and red. No blur on any of these. */
-.pp-bk,.pp-trk,.al-bell.pp-al,.al-bell.al-txt,.av-chips span{
+.pp-bk,.al-bell.al-txt,.av-chips span{
   background:var(--glass-tile);
   border:1px solid var(--glass-hair);
   -webkit-backdrop-filter:none;backdrop-filter:none;
@@ -3105,4 +3109,6 @@ body::after{
   .tab.active{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border-color:var(--sel-brd);color:var(--txt)}
   .chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--bestTxt)}
 }
+.chip,.lgc{min-height:var(--h-chip);height:auto;padding:0 12px;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;border-color:var(--line2);border-radius:var(--r-pill);align-items:center}
+.tab{padding:0 12px;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;border-color:var(--line2);height:36px}
 @media (min-width:761px){.more-sheet{display:none !important}}

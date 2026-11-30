@@ -193,7 +193,7 @@
       last = document.activeElement;
       moreSheet.hidden = false;
       moreBtn.setAttribute("aria-expanded", "true");
-      const first = focusables()[0];
+      const first = panel.querySelector("[data-more]") || focusables()[0];
       if (first) first.focus();
     };
     const close = () => {
@@ -207,6 +207,9 @@
     panel.querySelectorAll("a").forEach(a => a.addEventListener("click", () => close()));
     const closer = document.getElementById("moreClose");
     if (closer) closer.addEventListener("click", () => close());
+    const wide = window.matchMedia("(min-width:761px)");
+    const onWide = () => { if (wide.matches) close(); };
+    if (wide.addEventListener) wide.addEventListener("change", onWide);
     document.addEventListener("keydown", e => {
       if (moreSheet.hidden) return;
       if (e.key === "Escape") { e.preventDefault(); close(); return; }

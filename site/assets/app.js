@@ -2407,7 +2407,7 @@
   }
   // Home order is visual only. Crawlable nodes stay in #intro in the raw HTML.
   // The first move runs synchronously, before the data fetch, so the slate slot is already
-  // on screen and the lists sit below it. Nothing is hidden.
+  // on screen and the lists sit below it. Off home, #moreOdds follows #intro's hidden flag.
   function moreOddsEl() {
     let more = document.getElementById("moreOdds");
     if (more) return more;
@@ -2473,13 +2473,23 @@
   }
   async function route() {
     parkHomeSeo();
+    const introEl = document.getElementById("intro");
+    const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
+    if (introEl) introEl.hidden = h0 !== "";
+    syncMoreOdds();
     syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
     await routeBody();
     placeHome();
+    syncMoreOdds();
     const P = window.LSProApp, Gt = window.LSProGate;
     if (!P || !P.enhance || !Gt || !Gt.context) return;
     try { await P.enhance(Gt.context()); } catch (e) { console.warn(e); }
+  }
+  function syncMoreOdds() {
+    const moreOdds = document.getElementById("moreOdds");
+    const introEl = document.getElementById("intro");
+    if (moreOdds && introEl) moreOdds.hidden = introEl.hidden;
   }
   window.addEventListener("hashchange", route);
   // A game row inside Pro used to follow the public game URL and drop the owner out of Pro.

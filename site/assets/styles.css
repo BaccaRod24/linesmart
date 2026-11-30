@@ -2987,11 +2987,15 @@ h1,.phero h1,.legal h1,.pv-h1{
 .more-odds > h2.section-title{font-size:var(--fs-14);font-weight:700;letter-spacing:0;text-transform:none;color:var(--txt)}
 .more-odds > p{font-size:var(--fs-sm);line-height:1.55;color:var(--mute);margin:0 0 8px;max-width:760px}
 /* First paint matches the reordered home: H1, 21+ line, then #app, then the lists.
-   #app keeps the skeleton and a reserved slate height so it cannot collapse to 0. */
-body.app #intro{display:contents}
+   The slate height is reserved only while the skeleton is showing. Off home, #intro
+   stays display:none (the :not([hidden]) rule does not apply) and #moreOdds follows it. */
+#intro[hidden]{display:none}
+#moreOdds[hidden]{display:none}
+body.app #intro:not([hidden]){display:contents}
 body.app #intro > h1{order:1}
 body.app #intro > .intro-rg{order:2}
-body.app #app{order:3;min-height:max(280px,calc(100dvh - 240px))}
+body.app #app{order:3}
+body.app #app:has(> .loading){min-height:max(280px,calc(100dvh - 240px))}
 body.app #intro > :not(h1):not(.intro-rg),body.app #moreOdds{order:4}
 body.app #homeStates{order:5}
 body.app > .footer{order:6}

@@ -1840,6 +1840,11 @@ def home_order_tests():
     check("sx-pre-h" not in app or ".remove()" not in app.split("placeHome")[1].split("function route")[0], "the reorder does not delete the Odds heading")
     moved = app.split("function placeHome")[1].split("async function route")[0]
     check("style.display" not in moved and ".hidden =" not in moved and "display:none" not in moved, "placeHome does not hide the moved lists")
+    css = (ROOT / "site" / "assets" / "styles.css").read_text()
+    check("body.app #intro:not([hidden]){display:contents}" in css, "display:contents applies only while the intro is on screen")
+    check("#intro[hidden]{display:none}" in css and "#moreOdds[hidden]{display:none}" in css, "a hidden intro and More odds block stay display:none")
+    check("body.app #app:has(> .loading){min-height:max(280px,calc(100dvh - 240px))}" in css, "the slate slot is reserved only while the skeleton is showing")
+    check("moreOdds.hidden = introEl.hidden" in app, "More odds follows the intro on and off home")
 
 
 def main():

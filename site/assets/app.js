@@ -1889,20 +1889,85 @@
     // Same rule as scripts/slate.py: a forecast with flags, and not a retractable roof (it may be closed).
     return w.kind === "forecast" && Array.isArray(w.watch) && w.watch.length > 0 && w.roof !== "retractable";
   }
-  function wxFlagText(g) {
+  // True minus (U+2212), never a hyphen, for a negative temperature.
+  function degF(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "";
+    const n = Math.round(v);
+    return (n < 0 ? "\u2212" : "") + Math.abs(n) + "\u00B0F";
+  }
+  // Chips use the game-window extremes (max wind / gust / pop, min temp / feels), the same source as the flags.
+  function wxChipModel(g) {
     const w = (g && g.weather) || {};
-    if (Array.isArray(w.watch) && w.watch.length) return w.watch.map(f => f && f.text).filter(Boolean);
-    const W = window.WxCore;
-    return W ? W.watchFlags(w).map(f => f.text) : [];
+    const mx = w.max || {}, mn = w.min || {};
+    const num = v => typeof v === "number" && isFinite(v);
+    const wind = num(mx.wind) ? mx.wind : w.wind;
+    const gust = num(mx.gust) ? mx.gust : w.gust;
+    const temp = num(mn.temp) ? mn.temp : w.temp;
+    const feels = num(mn.feels) ? mn.feels : w.feels;
+    const pop = num(mx.pop) ? mx.pop : w.pop;
+    const snow = w.precipType === "snow";
+    const flags = Array.isArray(w.watch) && w.watch.length ? w.watch : (window.WxCore ? window.WxCore.watchFlags(w) : []);
+    const on = new Set(flags.map(f => f && f.k).filter(Boolean));
+    const chips = [];
+    if (num(wind) || num(gust)) {
+      let label = num(wind) ? `${Math.round(wind)} mph` : "";
+      if (num(gust) && (!num(wind) || gust > wind)) label += (label ? ", " : "") + `gusts ${Math.round(gust)}`;
+      chips.push({ k: "wind", icon: "wind", label, on: on.has("wind") });
+    }
+    if (num(temp)) {
+      let label = degF(temp);
+      if (num(feels) && feels < temp) label += ` (feels ${degF(feels)})`;
+      chips.push({ k: "cold", icon: "temp", label, on: on.has("cold") });
+    }
+    if (num(pop)) {
+      const k = snow ? "snow" : "rain";
+      chips.push({ k, icon: snow ? "snow" : "drop", label: `${snow ? "Snow" : "Rain"} ${Math.round(pop)}%`, on: on.has(k) });
+    }
+    const rowCls = on.size > 1 ? "is-multi " + [...on].map(k => "is-" + k).join(" ") : (on.size ? "is-" + [...on][0] : "");
+    return { chips, rowCls };
+  }
+  function wxDayKey(iso) {
+    const d = new Date(iso);
+    if (isNaN(+d)) return "";
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value;
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  }
+  function wxDayLabel(iso) {
+    const d = new Date(iso);
+    if (isNaN(+d)) return "";
+    return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: TZ });
+  }
+  function wxSkel() {
+    const card = `<li><div class="wx-row"><span class="sk"></span><span class="sk nm"></span><span class="sk when"></span><span class="sk-flags"><span class="sk"></span><span class="sk"></span><span class="sk"></span></span></div></li>`;
+    return `<div class="wx-page wx-skel" aria-busy="true"><div class="page-head"><div><span class="sk" style="width:140px;height:12px"></span><span class="sk" style="width:min(280px,70%);height:28px;margin-top:8px;display:block"></span><span class="sk" style="width:min(420px,90%);height:14px;margin-top:8px;display:block"></span></div></div><ul class="wx-list">${card.repeat(6)}</ul><span class="sr-only">Loading weather watches…</span></div>`;
+  }
+  function wxFoot() {
+    return `<p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p>`;
+  }
+  function wxShell(n, body) {
+    return `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
+      <h1>Weather watch</h1>
+      <div class="sub">${n} outdoor game${n === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
+      ${body}
+      ${wxFoot()}</div>`;
   }
   async function viewWeather() {
     renderTabs(null);
     const tok = NAV;
-    if (!app.querySelector(".wx-page")) showSkel(skelLeague());
+    if (!app.querySelector(".wx-page")) app.innerHTML = wxSkel();
     const order = (META && META.order) || [];
     const idx = {};
-    await Promise.all(order.map(lg => getJSON(`data/${lg}/index.json`).then(d => { idx[lg] = d; }, () => {})));
+    let failed = 0;
+    await Promise.all(order.map(lg => getJSON(`data/${lg}/index.json`).then(d => { idx[lg] = d; }, () => { failed++; })));
     if (tok !== NAV) return;
+    const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
+    const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
+    if (order.length && failed === order.length) {
+      app.innerHTML = wxShell(0, `<div class="empty"><h3>Couldn't load weather watches</h3><p>Try again in a moment.</p></div>`);
+      window.scrollTo(0, 0);
+      return;
+    }
     const rows = [];
     for (const lg of order) {
       const d = idx[lg];
@@ -1910,16 +1975,28 @@
       for (const g of d.games || []) if (wxOnWatch(g)) rows.push({ lg, g });
     }
     rows.sort((a, b) => String(a.g.date || "").localeCompare(String(b.g.date || "")));
-    const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
-    const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
+    let blocks = "", prevDay = "";
+    for (const { lg, g } of rows) {
+      const key = wxDayKey(g.date);
+      if (key !== prevDay) {
+        const label = wxDayLabel(g.date);
+        if (label) blocks += `<li class="wx-day"><h2 class="day">${esc(label)}</h2></li>`;
+        prevDay = key;
+      }
+      const model = wxChipModel(g);
+      const away = side(g.away), home = side(g.home);
+      const live = g.state === "in";
+      const whenTxt = live ? (g.statusDetail || "Live") : fullET(g.date);
+      const flagged = model.chips.filter(c => c.on).map(c => c.label);
+      const aria = [nameOf(lg), `${away} at ${home}`, whenTxt, ...flagged].filter(Boolean).join(", ");
+      const icon = name => (window.LSWeather && window.LSWeather.icon ? window.LSWeather.icon(name, "wx-fi") : "");
+      const flags = model.chips.map(c => `<span class="wx-f${c.on ? " is-on" : ""}" data-k="${esc(c.k)}">${icon(c.icon)}${esc(c.label)}</span>`).join("");
+      blocks += `<li><a class="wx-row${model.rowCls ? " " + model.rowCls : ""}" href="#/g/${esc(lg)}/${esc(g.id)}" aria-label="${esc(aria)}"><span class="wx-main"><span class="wx-lg">${esc(nameOf(lg))}</span><span class="wx-nm">${esc(away)} @ ${esc(home)}</span><span class="wx-when${live ? " is-live" : ""}">${esc(whenTxt)}</span></span><span class="wx-flags">${flags}</span></a></li>`;
+    }
     const list = rows.length
-      ? `<div class="wx-list">${rows.map(({ lg, g }) => `<a class="wx-row" href="#/g/${esc(lg)}/${esc(g.id)}"><span class="wx-main"><span class="wx-lg">${esc(nameOf(lg))}</span><span class="wx-nm">${esc(side(g.away))} @ ${esc(side(g.home))}</span><span class="wx-when">${esc(g.state === "in" ? (g.statusDetail || "Live") : fullET(g.date))}</span></span><span class="wx-flags">${wxFlagText(g).map(esc).join(" · ")}</span></a>`).join("")}</div>`
+      ? `<ul class="wx-list">${blocks}</ul>`
       : `<div class="empty"><h3>No weather watches right now</h3><p>Wind, cold, and rain or snow flags for outdoor games show up here. A retractable roof stays off this list.</p></div>`;
-    app.innerHTML = `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
-      <h1>Weather watch</h1>
-      <div class="sub">${rows.length} outdoor game${rows.length === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
-      ${list}
-      <p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p></div>`;
+    app.innerHTML = wxShell(rows.length, list);
     window.scrollTo(0, 0);
   }
 

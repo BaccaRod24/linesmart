@@ -62,10 +62,11 @@
   /** Line label: "O/U 266.5", anytime TD is a yes/no bet. */
   function lineText(mk, line) { return mk === "anytime_td" ? "Scores a TD" : `O/U ${fmtNum(line)}`; }
 
-  /** Opening-line note, only when it moved. */
+  /** Opening-line note, only when it moved. Data only: the row template draws the arrow. */
   function moveText(line, open) {
-    if (!isNum(open) || !isNum(line) || open === line) return "";
-    return `opened ${fmtNum(open)} <i class="tri ${line > open ? "up" : "dn"}" aria-hidden="true"></i><span class="sr-only">${line > open ? "up" : "down"}</span>`;
+    if (!isNum(open) || !isNum(line) || open === line) return null;
+    const up = line > open;
+    return { open, dir: up ? "up" : "dn", label: up ? "up" : "down" };
   }
 
   const BOOK_ORDER = ["hardrockbet", "draftkings", "fanduel"];

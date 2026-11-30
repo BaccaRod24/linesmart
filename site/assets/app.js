@@ -1281,7 +1281,10 @@
   }
 
   function linesCard(g, kind) {
-    const o = g.odds;
+    const fl = visitorFlorida();
+    const hr = fl ? postedBook(g, "hardrockbet") : null;
+    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">No Hard Rock Bet line for this game.</div></div>`;
+    const o = fl ? hr : g.odds;
     if (!o) return `<div class="card"><h3>Current line</h3><div class="note">No line posted yet by the sportsbook ESPN reports. Lines usually appear closer to game time.</div></div>`;
     const mv = (cur, open, isSpread) => {
       if (!isNum(open)) return "";
@@ -1297,10 +1300,12 @@
     body += r(kind === "soccer" ? "Moneyline (3-way)" : "Moneyline", `${am(o.awayML) ?? NA}${mv(o.awayML, o.awayMLOpen, false)}`, `${am(o.homeML) ?? NA}${mv(o.homeML, o.homeMLOpen, false)}`);
     if (kind === "soccer") body += `<tr><td>Draw</td><td class="num" colspan="2" style="text-align:center">${am(o.drawML) ?? NA}${mv(o.drawML, o.drawMLOpen, false)}</td></tr>`;
     body += `<tr><td>${kind === "mma" ? "Total rounds" : "Total"}</td><td class="num">O ${fx(o.total) ?? NA} <span class="na">${am(o.overOdds) ?? ""}</span></td><td class="num">U ${fx(o.total) ?? NA} <span class="na">${am(o.underOdds) ?? ""}</span>${isNum(o.totalOpen) && o.totalOpen !== o.total ? `<div class="move">open ${o.totalOpen} → ${o.total}</div>` : ""}</td></tr>`;
-    const pk = GEO() ? GEO().providerKey(o.provider) : null, pNa = pk && !bookAvail(pk);
-    return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(bookLabel(o.provider) || "provider n/a")}${pk ? naTag(pk) : ""}</h3>
+    const pk = fl ? "hardrockbet" : (GEO() ? GEO().providerKey(o.provider) : null), pNa = !fl && pk && !bookAvail(pk);
+    const title = fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "provider n/a");
+    const source = fl ? (o.source || "The Odds API") : (g.oddsSource || "ESPN");
+    return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(title)}${!fl && pk ? naTag(pk) : ""}</h3>
       <table class="books"><thead><tr><th>Market</th><th>${esc(g.away.abbr)}</th><th>${esc(g.home.abbr)}</th></tr></thead><tbody>${body}</tbody></table>
-      <div class="note">Source: ${esc(g.oddsSource || "ESPN")} — as reported by ${esc(bookLabel(o.provider) || "the listed book")}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
+      <div class="note">Source: ${esc(source)} — as reported by ${esc(fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "the listed book"))}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
   }
 
   function booksCard(g, kind, lg) {

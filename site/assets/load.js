@@ -53,7 +53,8 @@
     if (k === "pro" || k === "owner") return ["pro", "alerts"];
     if (k === "value") return ["adv", "value", "pro"];
     if (k === "live") return ["live", "livetab", "week", "betsCore"];
-    if (k === "props") return ["access", "props", "alerts", "pickem"];
+    // bets.js has to be here or a cold #/props load draws Alert and skips + Track (LSBets is still undefined).
+    if (k === "props") return ["access", "props", "bets", "alerts", "pickem"];
     if (k === "stats") return ["access", "matchup", "propsCore"];
     if (k === "search") return [];
     if (k === "g") {

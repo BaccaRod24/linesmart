@@ -41,7 +41,7 @@ body>*{min-width:0}
 a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-.wrap{max-width:1280px;margin:0 auto;padding:0 max(20px,var(--sr)) 0 max(20px,var(--sl))}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 max(20px,var(--sr)) 0 max(20px,var(--sl))}
 .num,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .na{color:var(--dim)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -97,7 +97,7 @@ button{font-family:inherit}
 .day{display:flex;align-items:center;gap:12px;margin:26px 0 12px;color:var(--txt);font-weight:700;font-size:var(--fs-base);letter-spacing:-.01em}
 .day::after{content:"";flex:1;height:1px;background:var(--line)}
 .day .dn{color:var(--dim);font-weight:600;font-size:var(--fs-sm);order:2}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}
 .game{display:block;position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 2.5%,transparent),transparent 40%),var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 12px;box-shadow:var(--shadow);transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
 .game:hover{border-color:var(--accent-line);transform:translateY(-2px);box-shadow:var(--shadow),0 18px 40px -24px color-mix(in srgb,var(--accent) 35%,transparent)}
 .game:active{transform:translateY(0) scale(.995)}
@@ -139,6 +139,9 @@ button{font-family:inherit}
 .tfoot .hint{margin-left:auto}
 /* Three books on a league card. Columns shrink to the card so 390px does not scroll sideways. */
 .bk3{margin-top:8px;min-width:0}
+/* Wide one-game cards stretch the three-book grid. Cap the books, right-aligned. The card itself stays full width. */
+.game{container-type:inline-size;container-name:gamecard}
+@container gamecard (min-width:800px){.bk3{max-width:560px;width:100%;margin-left:auto}}
 .bk3-h,.bk3-r{display:grid;grid-template-columns:42px repeat(3,minmax(0,1fr));column-gap:4px;align-items:stretch}
 .bk3-h{margin-bottom:3px}
 .bk3-bk{font-size:var(--fs-2xs);font-weight:800;line-height:1.15;text-align:center;color:var(--mute);padding-top:1px}
@@ -1737,8 +1740,8 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .al-tile .ic,.al-bell .ic{width:15px;height:15px}
 .al-txt{min-height:30px;padding:0 12px;text-transform:none;letter-spacing:0}
 /* Game-page Alert and the props Alert pill keep their size. The hit area is 44px. */
-.al-txt,.pp-al,.al-cta-btn{position:relative}
-.al-txt::after,.pp-al::after,.al-cta-btn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.al-txt,.pp-al,.pp-trk,.al-cta-btn{position:relative}
+.al-txt::after,.pp-al::after,.pp-trk::after,.al-cta-btn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
 .section-title .st-act{margin-left:auto}
 .pp-al{margin-top:4px;padding:3px 9px;font-size:var(--fs-xs)}
 /* "Get a line alert" entry under an odds table (game pages, prop cards; in-app game view) */
@@ -2866,6 +2869,100 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-game{min-height:44px;align-items:center}
 }
 
+/* ===================================================================================================
+   Wide screens (design audit m4). Phones and the 1280 layout stay as they are.
+   From 1360px the column grows to min(100% − 2·clamp(20px, 3vw, 48px), 1600px) so 1440 is about
+   1354px and 1920 is 1600px, with the empty space split evenly. Text pages stay a 980px measure.
+   Home and league cards go to 3 columns only once that 1600px column can hold them.
+   Prop rows inside a card at least 1160px wide (that is a 1280px window, and every wider one) put the hit rate, L10 and season in one band, with Track and Alert side by side.
+   The free Hot props strip (.hc-card.hc-prop) is not restyled.
+   =================================================================================================== */
+@media (min-width:1360px){
+  .wrap{
+    width:min(100% - 2*clamp(20px, 3vw, 48px), 1600px);
+    max-width:none;
+    margin-inline:auto;
+    padding-left:var(--sl);
+    padding-right:var(--sr);
+  }
+  body.legal-page .wrap{width:min(100% - 2*clamp(20px, 3vw, 48px), 980px)}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
+  .intro .news-box{max-width:none;width:100%}
+}
+/* Below 1100px the stat band and the buttons stack on the right, same as the old .pp-sum column. */
+.pp-band{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.pp-st{text-align:right}
+.pp-st em,.pp-st .pp-v,.pp-st .pp-pct{display:none}
+.pp-hot-slot{display:flex;justify-content:flex-end}
+.pp-hot-slot:empty{display:none}
+.pp-acts{display:flex;flex-direction:column;align-items:flex-end}
+/* The 4-column row needs about 1160px inside the card (240 + 226 + the stat band + both buttons).
+   A viewport media query at 1100px would clip it, so the card itself is the container. */
+.pp-card{container-type:inline-size;container-name:propcard}
+@container propcard (min-width:1160px){
+  .pp-row:not(.sx-prop){
+    grid-template-columns:240px 226px minmax(300px,1fr) minmax(176px,max-content);
+    column-gap:32px;
+    row-gap:8px;
+    align-items:center;
+    min-height:76px;
+    padding:10px 0;
+  }
+  .pp-row:not(.sx-prop) .pp-sum{display:contents}
+  .pp-row:not(.sx-prop) .pp-mk{min-width:0}
+  .pp-row:not(.sx-prop) .pp-lab{font-size:12px;font-weight:600;color:var(--mute)}
+  .pp-row:not(.sx-prop) .pp-line{font-size:17px;font-weight:800}
+  .pp-row:not(.sx-prop) .pp-mv{font-size:12px}
+  .pp-row:not(.sx-prop) .pp-band{
+    display:grid;
+    grid-template-columns:120px 72px 110px 52px;
+    column-gap:20px;
+    align-items:center;
+    min-width:0;
+  }
+  .pp-row:not(.sx-prop) .pp-hit{grid-column:1}
+  .pp-row:not(.sx-prop) .pp-l10{grid-column:2}
+  .pp-row:not(.sx-prop) .pp-sea{grid-column:3}
+  .pp-row:not(.sx-prop) .pp-hot-slot{grid-column:4;display:flex;align-items:center;min-height:1px}
+  .pp-row:not(.sx-prop) .pp-hot-slot:empty{display:flex}
+  .pp-row:not(.sx-prop) .pp-st{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0}
+  .pp-row:not(.sx-prop) .pp-st em{display:block;font:600 11px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .pp-row:not(.sx-prop) .pp-full{display:none}
+  .pp-row:not(.sx-prop) .pp-v{display:block}
+  .pp-row:not(.sx-prop) .pp-pct{display:block;font-size:12px;font-weight:500;line-height:1.2;color:var(--mute)}
+  .pp-row:not(.sx-prop) .pp-st b{font-size:17px;font-weight:800;line-height:1}
+  .pp-row:not(.sx-prop) .pp-acts{flex-direction:row;gap:8px;justify-content:flex-end;justify-self:end;align-items:center;align-self:center;min-width:176px}
+  .pp-row:not(.sx-prop) .pp-acts .pp-trk,
+  .pp-row:not(.sx-prop) .pp-acts .pp-al{
+    position:relative;display:inline-flex;align-items:center;height:34px;margin-top:0;padding:0 14px;font-size:13px;font-weight:600;
+  }
+  .pp-row:not(.sx-prop) .pp-acts .pp-trk::after,
+  .pp-row:not(.sx-prop) .pp-acts .pp-al::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .pp-row:not(.sx-prop) .pp-bks{margin-top:0}
+}
+/* Props landing rail. Under 1600px the aside disappears and the sport chips stay above the list. */
+.ps-rail{display:contents}
+.ps-rail-box{margin:0;padding:0;border:0;background:none}
+.ps-rail-box h4{display:none;margin:0 0 10px;font:700 11px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.ps-rail-box:not(:has(.ps-lgs, .pp-legend, .ps-prop-sub)){display:none}
+#psSubHome:empty,#psLegHome:empty{display:none}
+#psSubHome:not(:empty),#psLegHome:not(:empty){display:contents}
+@media (min-width:1600px){
+  .ps-layout{display:grid;grid-template-columns:272px minmax(0,1fr);column-gap:24px;align-items:start}
+  .ps-rail{
+    display:block;position:sticky;top:120px;align-self:start;
+  }
+  .ps-layout-main{min-width:0}
+  .ps-rail-box{
+    border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;
+    background:color-mix(in srgb,var(--surface) 88%,transparent);
+  }
+  .ps-rail-box h4{display:block}
+  .ps-rail .ps-lgs{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+  .ps-rail .pp-legend{flex-direction:column;align-items:flex-start;gap:8px}
+  .ps-rail .ps-prop-sub{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0}
+  .ps-rail .ps-prop-sub span::after{content:none}
+}
 /* Home intro is 24px at every width. Hub, props, and stats titles are 30px above 640px
    and 24px at 640 and under, the same as the weather page. */
 h1,.phero h1,.legal h1,.pv-h1{

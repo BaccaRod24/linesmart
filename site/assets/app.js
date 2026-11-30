@@ -185,14 +185,14 @@
     if (isNum(o.totalOpen) && isNum(o.total)) m.total = { open: o.totalOpen, cur: o.total, delta: o.total - o.totalOpen };
     return m;
   }
-  const arrow = (delta, title) => (!isNum(delta) || Math.abs(delta) < 1e-9 ? "" : `<i class="mv ${delta > 0 ? "up" : "dn"}" title="${esc(title + ` (${delta > 0 ? "+" : ""}${+delta.toFixed(2)})`)}">${delta > 0 ? "▲" : "▼"}</i>`);
+  const arrow = (delta, title) => (!isNum(delta) || Math.abs(delta) < 1e-9 ? "" : `<i class="mv ${delta > 0 ? "up" : "dn"}" aria-hidden="true" title="${esc(title + ` (${delta > 0 ? "+" : ""}${+delta.toFixed(2)})`)}"></i>`);
   const spreadArrow = (g, side) => {
     const m = moveOf(g); if (!m || !m.spread) return "";
     const sgn = side === "home" ? 1 : -1, t = g[side];
     return arrow(sgn * m.spread.delta, `${t.abbr} opened ${line(sgn * m.spread.open)}, now ${line(sgn * m.spread.cur)}`);
   };
   const totalArrow = g => { const m = moveOf(g); return m && m.total ? arrow(m.total.delta, `Total opened ${m.total.open}, now ${m.total.cur}`) : ""; };
-  const notableBadge = g => { const m = moveOf(g); return m && (m.notable || []).length ? `<span class="mvbadge" title="${esc(m.notable.join(" · "))}">⚡ Line move</span>` : ""; };
+  const notableBadge = g => { const m = moveOf(g); return m && (m.notable || []).length ? `<span class="mvbadge" title="${esc(m.notable.join(" · "))}">${ICON("bolt")}Line move</span>` : ""; };
   // pick'em note (assets/pickem-core.js): close game where books disagree on the spread favorite. Display only; lines untouched.
   const PK_TEXT = "Pick'em: books differ on the favorite";
   const pkSplit = (g, kind) => (window.PickemCore ? window.PickemCore.split(g, kind) : null);
@@ -227,19 +227,23 @@
   const chip = (main, sub, extra = "", open = "") => (main === null || main === undefined
     ? `<span class="oc na-oc" aria-label="not available">—</span>`
     : `<span class="oc${open ? " has-open" : ""}"><b>${main}${extra}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`);
-  // Home spread we first recorded. move.first is that snapshot. A one-point history has no separate
-  // first field on older builds: move.spread.cur is that only point, while move.spread.open can still be ESPN's.
-  function firstHomeSpread(g) {
+  // Recorded line-history open (move.spread.open). Never the current line, and never a missing field.
+  function recordedHomeOpen(g) {
     const m = moveOf(g);
-    if (!m) return null;
-    if (m.first && isNum(m.first.spread)) return +m.first.spread;
-    if (m.points === 1 && m.spread && isNum(m.spread.cur)) return +m.spread.cur;
-    return null;
+    const o = m && m.spread && m.spread.open;
+    return isNum(o) ? +o : null;
   }
+  // Negative spreads on these cards use a true minus (U+2212), not a hyphen.
+  const cardSpread = v => {
+    if (!isNum(v)) return null;
+    const n = +v;
+    if (n === 0) return "PK";
+    return (n > 0 ? "+" : "\u2212") + String(Math.abs(n));
+  };
   const openHtml = (g, side) => {
-    const hs = firstHomeSpread(g);
+    const hs = recordedHomeOpen(g);
     if (!isNum(hs)) return "";
-    return `<span class="oc-open">Open ${esc(line(side === "home" ? hs : -hs))}</span>`;
+    return `<span class="oc-open">Open ${esc(cardSpread(side === "home" ? hs : -hs))}</span>`;
   };
   const spreadLabelOf = kind => (kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread");
 
@@ -300,10 +304,13 @@
     const soccer = kind === "soccer", mma = kind === "mma";
     const mv = (moveOf(g) || {}).book;
     const abbr = t => t.abbr || t.short || "";
-    const ln = (main, sub) => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}</span>`;
-    const cell = (rows, na) => (!rows || !rows.length
-      ? `<span class="bk3-c na-oc${na}">—</span>`
-      : `<span class="bk3-c${na}">${rows.join("")}</span>`);
+    const ln = (main, sub, open = "") => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`;
+    const cell = (rows, na, spread) => {
+      const cls = `${spread ? " bk3-sp" : ""}${na}`;
+      return !rows || !rows.length
+        ? `<span class="bk3-c na-oc${cls}">—</span>`
+        : `<span class="bk3-c${cls}">${rows.join("")}</span>`;
+    };
     const head = order.map(bk => {
       const naTxt = bookAvail(bk.key) ? "" : (GEO() ? GEO().naLabel(bk.key) : "");
       const na = naTxt ? " is-na" : "";
@@ -311,9 +318,14 @@
     }).join("");
     const markets = [];
     if (!soccer && !mma) markets.push(["Spread", b => {
+      const tracked = !!(mv && b === postedBook(g, mv));
       const rows = [];
-      if (isNum(b.awaySpread)) rows.push(ln(`${esc(abbr(g.away))} ${line(b.awaySpread)}${b === postedBook(g, mv) ? spreadArrow(g, "away") : ""}`, am(b.awaySpreadOdds)));
-      if (isNum(b.homeSpread)) rows.push(ln(`${esc(abbr(g.home))} ${line(b.homeSpread)}${b === postedBook(g, mv) ? spreadArrow(g, "home") : ""}`, am(b.homeSpreadOdds)));
+      const side = (which, spread, price) => {
+        if (!isNum(spread)) return;
+        rows.push(ln(`${esc(abbr(g[which]))} ${cardSpread(spread)}${tracked ? spreadArrow(g, which) : ""}`, am(price), tracked ? openHtml(g, which) : ""));
+      };
+      side("away", b.awaySpread, b.awaySpreadOdds);
+      side("home", b.homeSpread, b.homeSpreadOdds);
       return rows;
     }]);
     markets.push([soccer ? "1X2" : "Money", b => {
@@ -331,17 +343,17 @@
     const body = markets.map(([lab, fn]) => `<div class="bk3-r"><span class="bk3-lab">${esc(lab)}</span>${order.map(bk => {
       const b = postedBook(g, bk.key);
       const na = bookAvail(bk.key) ? "" : " is-na";
-      return cell(b ? fn(b) : [], na);
+      return cell(b ? fn(b) : [], na, lab === "Spread");
     }).join("")}</div>`).join("");
     return `<div class="bk3" role="group" aria-label="Hard Rock Bet, DraftKings and FanDuel"><div class="bk3-h"><span></span>${head}</div>${body}</div>`;
   }
   function gameTile(g, key, kind, home = false) {
     TILES[`${key}/${g.id}`] = { g, kind, home: !!home }; g = liveG(key, g);
-    const o = g.odds, soccer = kind === "soccer";
-    const priced = !!(o || CARD_BOOKS.some(b => postedBook(g, b.key)));
+    const soccer = kind === "soccer";
+    const priced = !!(g.odds || CARD_BOOKS.some(b => postedBook(g, b.key)));
     const mv = moveOf(g), hasMv = mv && (mv.spread || mv.total);
     const wx = window.LSWeather && g.state !== "post" ? window.LSWeather.chip(g) : "";
-    const extra = `${sparks(g)}${hasMv ? `<span class="hint">▲▼ move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
+    const extra = `${sparks(g)}${hasMv ? `<span class="hint"><i class="mv up" aria-hidden="true"></i><i class="mv dn" aria-hidden="true"></i> move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
     const foot = priced
       ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
       : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`;
@@ -1173,7 +1185,7 @@
         const star = !isNum(op[s.key]) || op.src === "first recorded line" || (s.key === "tot" && op.totSrc === "first recorded line") ? '<span class="na">*</span>' : "";
         return `<tr><td><i class="sw" style="background:${s.color}"></i>${esc(s.name)}</td><td class="num">${esc(M.f(open) ?? "")}${star}</td>
           <td class="num"><b>${esc(M.f(cur.v[s.key]) ?? "")}</b></td>
-          <td class="num ${ch ? "chg" : ""}">${ch ? (dlt > 0 ? "▲ " : "▼ ") + ch : "—"}</td>
+          <td class="num ${ch ? "chg" : ""}">${ch ? `<i class="mv ${dlt > 0 ? "up" : "dn"}" aria-hidden="true"></i> ` + ch : "—"}</td>
           <td class="num">${bg ? `${esc(M.f(big))} <span class="na">(${bg})</span>` : "—"}</td>
           <td class="num na">${lc ? shortET(lc) + " " + TZL : fromOdds ? "—" : "no change tracked"}</td></tr>`;
       }).join("");
@@ -1228,7 +1240,7 @@
         : "Open = opening line as reported by ESPN (DraftKings).";
       const totSentence = !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
       el.innerHTML = `<div class="lmhead"><h3>${esc(MARKETS[st.mk].label)} movement <span class="na">· ${esc(fromOdds ? bookLabel(o.provider) || "" : BOOKNAME(st.bk))}</span></h3><div class="lmctl">${segB}<div class="seg">${segM}</div></div></div>
-        ${notes.length ? `<div class="lmnotes">${notes.map(n => `<span class="mvbadge">⚡ ${esc(n)}</span>`).join("")}</div>` : ""}
+        ${notes.length ? `<div class="lmnotes">${notes.map(n => `<span class="mvbadge">${ICON("bolt")}${esc(n)}</span>`).join("")}</div>` : ""}
         <div class="lmplot"></div>
         <div class="tbl-wrap"><table class="lmstats"><thead><tr><th>Line</th><th>Open</th><th>Current</th><th>Change</th><th>Biggest move</th><th>Last change</th></tr></thead><tbody>${stats()}</tbody></table></div>
         ${changes()}
@@ -1259,7 +1271,7 @@
       if (!isNum(open)) return "";
       const f = isSpread ? line(open) : am(open);
       if (!isNum(cur) || cur === open) return `<div class="move">open ${esc(f)}</div>`;
-      return `<div class="move ${cur > open ? "up" : "down"}">open ${esc(f)} → ${esc(isSpread ? line(cur) : am(cur))}</div>`;
+      return `<div class="move ${cur > open ? "up" : "down"}">open ${esc(f)} ${ICON("arrow", "ic ic-arr")} ${esc(isSpread ? line(cur) : am(cur))}</div>`;
     };
     const r = (label, a, h, extra = "") => `<tr><td>${label}</td><td class="num">${a}</td><td class="num">${h}</td>${extra}</tr>`;
     const spreadLabel = kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread";
@@ -1268,7 +1280,7 @@
       body += r(spreadLabel, `${line(o.awaySpread) ?? NA} <span class="na">${am(o.awaySpreadOdds) ?? ""}</span>${mv(o.awaySpread, o.awaySpreadOpen, true)}`, `${line(o.homeSpread) ?? NA} <span class="na">${am(o.homeSpreadOdds) ?? ""}</span>${mv(o.homeSpread, o.homeSpreadOpen, true)}`);
     body += r(kind === "soccer" ? "Moneyline (3-way)" : "Moneyline", `${am(o.awayML) ?? NA}${mv(o.awayML, o.awayMLOpen, false)}`, `${am(o.homeML) ?? NA}${mv(o.homeML, o.homeMLOpen, false)}`);
     if (kind === "soccer") body += `<tr><td>Draw</td><td class="num" colspan="2" style="text-align:center">${am(o.drawML) ?? NA}${mv(o.drawML, o.drawMLOpen, false)}</td></tr>`;
-    body += `<tr><td>${kind === "mma" ? "Total rounds" : "Total"}</td><td class="num">O ${fx(o.total) ?? NA} <span class="na">${am(o.overOdds) ?? ""}</span></td><td class="num">U ${fx(o.total) ?? NA} <span class="na">${am(o.underOdds) ?? ""}</span>${isNum(o.totalOpen) && o.totalOpen !== o.total ? `<div class="move">open ${o.totalOpen} → ${o.total}</div>` : ""}</td></tr>`;
+    body += `<tr><td>${kind === "mma" ? "Total rounds" : "Total"}</td><td class="num">O ${fx(o.total) ?? NA} <span class="na">${am(o.overOdds) ?? ""}</span></td><td class="num">U ${fx(o.total) ?? NA} <span class="na">${am(o.underOdds) ?? ""}</span>${isNum(o.totalOpen) && o.totalOpen !== o.total ? `<div class="move">open ${o.totalOpen} ${ICON("arrow", "ic ic-arr")} ${o.total}</div>` : ""}</td></tr>`;
     const pk = GEO() ? GEO().providerKey(o.provider) : null, pNa = pk && !bookAvail(pk);
     return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(bookLabel(o.provider) || "provider n/a")}${pk ? naTag(pk) : ""}</h3>
       <table class="books"><thead><tr><th>Market</th><th>${esc(g.away.abbr)}</th><th>${esc(g.home.abbr)}</th></tr></thead><tbody>${body}</tbody></table>
@@ -1890,20 +1902,85 @@
     // Same rule as scripts/slate.py: a forecast with flags, and not a retractable roof (it may be closed).
     return w.kind === "forecast" && Array.isArray(w.watch) && w.watch.length > 0 && w.roof !== "retractable";
   }
-  function wxFlagText(g) {
+  // True minus (U+2212), never a hyphen, for a negative temperature.
+  function degF(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "";
+    const n = Math.round(v);
+    return (n < 0 ? "\u2212" : "") + Math.abs(n) + "\u00B0F";
+  }
+  // Chips use the game-window extremes (max wind / gust / pop, min temp / feels), the same source as the flags.
+  function wxChipModel(g) {
     const w = (g && g.weather) || {};
-    if (Array.isArray(w.watch) && w.watch.length) return w.watch.map(f => f && f.text).filter(Boolean);
-    const W = window.WxCore;
-    return W ? W.watchFlags(w).map(f => f.text) : [];
+    const mx = w.max || {}, mn = w.min || {};
+    const num = v => typeof v === "number" && isFinite(v);
+    const wind = num(mx.wind) ? mx.wind : w.wind;
+    const gust = num(mx.gust) ? mx.gust : w.gust;
+    const temp = num(mn.temp) ? mn.temp : w.temp;
+    const feels = num(mn.feels) ? mn.feels : w.feels;
+    const pop = num(mx.pop) ? mx.pop : w.pop;
+    const snow = w.precipType === "snow";
+    const flags = Array.isArray(w.watch) && w.watch.length ? w.watch : (window.WxCore ? window.WxCore.watchFlags(w) : []);
+    const on = new Set(flags.map(f => f && f.k).filter(Boolean));
+    const chips = [];
+    if (num(wind) || num(gust)) {
+      let label = num(wind) ? `${Math.round(wind)} mph` : "";
+      if (num(gust) && (!num(wind) || gust > wind)) label += (label ? ", " : "") + `gusts ${Math.round(gust)}`;
+      chips.push({ k: "wind", icon: "wind", label, on: on.has("wind") });
+    }
+    if (num(temp)) {
+      let label = degF(temp);
+      if (num(feels) && feels < temp) label += ` (feels ${degF(feels)})`;
+      chips.push({ k: "cold", icon: "temp", label, on: on.has("cold") });
+    }
+    if (num(pop)) {
+      const k = snow ? "snow" : "rain";
+      chips.push({ k, icon: snow ? "snow" : "drop", label: `${snow ? "Snow" : "Rain"} ${Math.round(pop)}%`, on: on.has(k) });
+    }
+    const rowCls = on.size > 1 ? "is-multi " + [...on].map(k => "is-" + k).join(" ") : (on.size ? "is-" + [...on][0] : "");
+    return { chips, rowCls };
+  }
+  function wxDayKey(iso) {
+    const d = new Date(iso);
+    if (isNaN(+d)) return "";
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value;
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  }
+  function wxDayLabel(iso) {
+    const d = new Date(iso);
+    if (isNaN(+d)) return "";
+    return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: TZ });
+  }
+  function wxSkel() {
+    const card = `<li><div class="wx-row"><span class="sk"></span><span class="sk nm"></span><span class="sk when"></span><span class="sk-flags"><span class="sk"></span><span class="sk"></span><span class="sk"></span></span></div></li>`;
+    return `<div class="wx-page wx-skel" aria-busy="true"><div class="page-head"><div><span class="sk" style="width:140px;height:12px"></span><span class="sk" style="width:min(280px,70%);height:28px;margin-top:8px;display:block"></span><span class="sk" style="width:min(420px,90%);height:14px;margin-top:8px;display:block"></span></div></div><ul class="wx-list">${card.repeat(6)}</ul><span class="sr-only">Loading weather watches…</span></div>`;
+  }
+  function wxFoot() {
+    return `<p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p>`;
+  }
+  function wxShell(n, body) {
+    return `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
+      <h1>Weather watch</h1>
+      <div class="sub">${n} outdoor game${n === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
+      ${body}
+      ${wxFoot()}</div>`;
   }
   async function viewWeather() {
     renderTabs(null);
     const tok = NAV;
-    if (!app.querySelector(".wx-page")) showSkel(skelLeague());
+    if (!app.querySelector(".wx-page")) app.innerHTML = wxSkel();
     const order = (META && META.order) || [];
     const idx = {};
-    await Promise.all(order.map(lg => getJSON(`data/${lg}/index.json`).then(d => { idx[lg] = d; }, () => {})));
+    let failed = 0;
+    await Promise.all(order.map(lg => getJSON(`data/${lg}/index.json`).then(d => { idx[lg] = d; }, () => { failed++; })));
     if (tok !== NAV) return;
+    const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
+    const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
+    if (order.length && failed === order.length) {
+      app.innerHTML = wxShell(0, `<div class="empty"><h3>Couldn't load weather watches</h3><p>Try again in a moment.</p></div>`);
+      window.scrollTo(0, 0);
+      return;
+    }
     const rows = [];
     for (const lg of order) {
       const d = idx[lg];
@@ -1911,16 +1988,28 @@
       for (const g of d.games || []) if (wxOnWatch(g)) rows.push({ lg, g });
     }
     rows.sort((a, b) => String(a.g.date || "").localeCompare(String(b.g.date || "")));
-    const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
-    const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
+    let blocks = "", prevDay = "";
+    for (const { lg, g } of rows) {
+      const key = wxDayKey(g.date);
+      if (key !== prevDay) {
+        const label = wxDayLabel(g.date);
+        if (label) blocks += `<li class="wx-day"><h2 class="day">${esc(label)}</h2></li>`;
+        prevDay = key;
+      }
+      const model = wxChipModel(g);
+      const away = side(g.away), home = side(g.home);
+      const live = g.state === "in";
+      const whenTxt = live ? (g.statusDetail || "Live") : fullET(g.date);
+      const flagged = model.chips.filter(c => c.on).map(c => c.label);
+      const aria = [nameOf(lg), `${away} at ${home}`, whenTxt, ...flagged].filter(Boolean).join(", ");
+      const icon = name => (window.LSWeather && window.LSWeather.icon ? window.LSWeather.icon(name, "wx-fi") : "");
+      const flags = model.chips.map(c => `<span class="wx-f${c.on ? " is-on" : ""}" data-k="${esc(c.k)}">${icon(c.icon)}${esc(c.label)}</span>`).join("");
+      blocks += `<li><a class="wx-row${model.rowCls ? " " + model.rowCls : ""}" href="#/g/${esc(lg)}/${esc(g.id)}" aria-label="${esc(aria)}"><span class="wx-main"><span class="wx-lg">${esc(nameOf(lg))}</span><span class="wx-nm">${esc(away)} @ ${esc(home)}</span><span class="wx-when${live ? " is-live" : ""}">${esc(whenTxt)}</span></span><span class="wx-flags">${flags}</span></a></li>`;
+    }
     const list = rows.length
-      ? `<div class="wx-list">${rows.map(({ lg, g }) => `<a class="wx-row" href="#/g/${esc(lg)}/${esc(g.id)}"><span class="wx-main"><span class="wx-lg">${esc(nameOf(lg))}</span><span class="wx-nm">${esc(side(g.away))} @ ${esc(side(g.home))}</span><span class="wx-when">${esc(g.state === "in" ? (g.statusDetail || "Live") : fullET(g.date))}</span></span><span class="wx-flags">${wxFlagText(g).map(esc).join(" · ")}</span></a>`).join("")}</div>`
+      ? `<ul class="wx-list">${blocks}</ul>`
       : `<div class="empty"><h3>No weather watches right now</h3><p>Wind, cold, and rain or snow flags for outdoor games show up here. A retractable roof stays off this list.</p></div>`;
-    app.innerHTML = `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
-      <h1>Weather watch</h1>
-      <div class="sub">${rows.length} outdoor game${rows.length === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
-      ${list}
-      <p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p></div>`;
+    app.innerHTML = wxShell(rows.length, list);
     window.scrollTo(0, 0);
   }
 
@@ -2197,7 +2286,12 @@
     const def = (META.leagues[CFG.defaultLeague]?.upcoming ? CFG.defaultLeague : META.order.find(k => META.leagues[k]?.upcoming)) || META.order[0];
     return viewLeague(def, true);
   }
+  function syncSubRoute() {
+    const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
+    document.documentElement.classList.toggle("ls-sub", h0 === "props" || h0 === "stats" || h0 === "value" || h0 === "live");
+  }
   async function route() {
+    syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
     await routeBody();
     const P = window.LSProApp, Gt = window.LSProGate;

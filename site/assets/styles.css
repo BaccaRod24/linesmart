@@ -841,6 +841,7 @@ a[href^="tel:"]{white-space:nowrap}
 .wx .wxi{width:15px;height:15px;color:var(--accent2)}
 .wx .wx-p{display:inline-flex;align-items:center;gap:2px}
 .wx .wxs{width:12px;height:12px;opacity:.75}
+.wx-fi{width:14px;height:14px;flex:none;opacity:.9}
 .wx.indoor,.wx.pending{color:var(--dim)}.wx.indoor .wxi,.wx.pending .wxi{color:var(--dim)}
 .wx.watch{color:var(--txt);border-color:color-mix(in srgb,var(--accent2) 55%,transparent);background:color-mix(in srgb,var(--accent2) 12%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 8%,transparent)}
 .wx.roof{border-color:color-mix(in srgb,var(--accent2) 30%,transparent);border-style:dashed}
@@ -2222,7 +2223,6 @@ a.contact-cta:hover{color:var(--accent)}
   line-height:1.2;
   max-width:100%;
 }
-.wx-f .wx-fi{width:14px;height:14px;flex:none;opacity:.9}
 .wx-f.is-on{color:var(--txt);font-weight:700}
 .wx-f.is-on[data-k="wind"]{
   color:var(--warn-txt);

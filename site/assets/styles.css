@@ -2869,7 +2869,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-game{min-height:44px;align-items:center}
 }
 
-/* ===========================================================================================
+/* ===================================================================================================
    Wide screens (design audit m4). Phones and the 1280 layout stay as they are.
    From 1360px the column grows to min(100% − 2·clamp(20px, 3vw, 48px), 1600px) so 1440 is about
    1354px and 1920 is 1600px, with the empty space split evenly. Text pages stay a 980px measure.
@@ -2963,7 +2963,6 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .ps-rail .ps-prop-sub{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0}
   .ps-rail .ps-prop-sub span::after{content:none}
 }
-=======
 /* Home intro is 24px at every width. Hub, props, and stats titles are 30px above 640px
    and 24px at 640 and under, the same as the weather page. */
 h1,.phero h1,.legal h1,.pv-h1{

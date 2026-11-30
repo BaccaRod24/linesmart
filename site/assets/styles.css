@@ -23,6 +23,7 @@
   --topbar-bg:color-mix(in srgb,var(--bg) var(--topbar-a),transparent);
   --shadow:0 1px 0 color-mix(in srgb,var(--tint) 4%,transparent) inset,0 10px 30px -18px color-mix(in srgb,var(--shade) 80%,transparent);
   --r:16px;--r-sm:10px;--r-xs:8px;
+  --ic-sm:16px;--ic-md:18px;--ic-lg:22px;
   --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mono:"Inter",ui-sans-serif,system-ui,sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1);
@@ -382,11 +383,11 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
 
 /* ---------- search, team & player pages */
 .search-btn{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--txt);font-weight:600;font-size:var(--fs-sm);transition:border-color .15s,background .15s}
-.search-btn svg,.sbox svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.search-btn svg,.sbox svg{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .search-btn:hover{border-color:var(--accent-line);background:var(--surface2)}
 .search-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sbox{position:relative;display:flex;align-items:center}
-.sbox svg{position:absolute;left:16px;color:var(--mute);pointer-events:none;width:19px;height:19px}
+.sbox svg{position:absolute;left:16px;color:var(--mute);pointer-events:none;width:var(--ic-md);height:var(--ic-md)}
 .sbox input{width:100%;height:54px;padding:0 50px 0 48px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--txt);font:500 var(--fs-md) var(--font);outline:none;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s}
 .sbox input::-webkit-search-cancel-button{display:none}
 .sbox input:focus{border-color:var(--accent-line);box-shadow:0 0 0 4px var(--accent-soft)}
@@ -545,7 +546,7 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 
 /* ---------- My Bets (private tracker). Colours only via custom properties so themes carry over. */
 .bets-btn{padding:0 14px 0 11px}
-.bets-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.bets-btn svg{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .bt-head{align-items:center}
 .bt-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:700 var(--fs-14) var(--font);cursor:pointer;white-space:nowrap}
 .bt-add:hover{filter:brightness(1.08)}
@@ -1098,8 +1099,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .move.up::before,.move.down::before{content:"";display:inline-block;width:0;height:0;margin-right:4px;vertical-align:middle;border-left:4px solid transparent;border-right:4px solid transparent}
 .move.up::before{border-bottom:6px solid currentColor}
 .move.down::before{border-top:6px solid currentColor}
-.ic-arr{width:14px;height:14px;vertical-align:-2px;display:inline-block}
-.mvbadge .ic{width:15px;height:15px}
+.ic-arr{width:var(--ic-sm);height:var(--ic-sm);vertical-align:-2px;display:inline-block}
+.mvbadge .ic{width:var(--ic-sm);height:var(--ic-sm)}
 /* LIVE: pulsing ring */
 .game-top .status.live{letter-spacing:.04em;font-weight:700}
 .game-top .status.live::before,.live-dot{animation:ring-live 1.6s var(--ease) infinite}
@@ -1124,7 +1125,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .tfoot .spks+.hint{display:none}
 
 /* icons (inline SVG sprite in index.html) */
-.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:var(--ic-md);height:var(--ic-md);flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- home: scores ticker + Today's slate */
 .ticker{position:relative;margin:16px 0 0;border:1px solid var(--glass-brd);border-radius:12px;background:color-mix(in srgb,var(--bg2) 80%,transparent);box-shadow:var(--inner);overflow:hidden;display:flex;align-items:stretch;height:40px}
@@ -1150,7 +1151,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .sl-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:16px}
 .st{position:relative;padding:12px 12px 11px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,transparent);box-shadow:var(--inner);min-width:0}
 .st .mlbl{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:var(--fs-2xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st .mlbl .ic{width:13px;height:13px;color:var(--accent)}
+.st .mlbl .ic{width:var(--ic-sm);height:var(--ic-sm);color:var(--accent)}
 .st b{display:block;font-size:var(--fs-xl);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
 .st small{display:block;color:var(--dim);font-size:var(--fs-2xs);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st.live b{color:var(--live-txt)}.st.live .mlbl .ic{color:var(--loss)}
@@ -1177,7 +1178,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     box-shadow:var(--inner),0 18px 40px -12px color-mix(in srgb,var(--shade) 90%,transparent)}
   .bnav::-webkit-scrollbar{display:none}
   .bnav a{flex:1 0 auto;min-width:min-content;padding:0 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;color:var(--mute);font-size:var(--fs-2xs);font-weight:600;letter-spacing:-0.01em;line-height:1.05;text-transform:none;white-space:nowrap;transition:color .15s,background .15s,transform .1s}
-  .bnav a .ic{width:15px;height:15px}
+  .bnav a .ic{width:var(--ic-md);height:var(--ic-md)}
   .bnav a:active{transform:scale(.94)}
   .bnav a.on{color:var(--txt);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
   .bnav a.on .ic{color:var(--accent2);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent2) 60%,transparent))}
@@ -1224,7 +1225,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 
 /* ---------- visitor state + sportsbook offers (assets/geo.js) */
 .state-btn{padding:0 12px 0 9px;gap:5px}
-.state-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.state-btn svg{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 @media (max-width:760px){.search-btn.state-btn{width:auto;padding:0 10px 0 8px}}
 .na-st{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);font-size:var(--fs-2xs);font-weight:600;letter-spacing:.01em;text-transform:none;vertical-align:middle;white-space:nowrap}
 .books th .na-st{display:block;margin:3px 0 0;width:max-content}
@@ -1259,6 +1260,7 @@ table.books th,table.books .lv,table.books .lv-e,table.books .lv-fair-m,table.bo
 .of-nm{font-weight:700}
 .of-sub{font-size:var(--fs-xs);color:var(--dim)}
 .of-go{align-self:center;color:var(--bestTxt);font-weight:700}
+.of-go .ic{width:var(--ic-sm);height:var(--ic-sm)}
 .of-rg{margin:0;font-size:var(--fs-sm);color:var(--mute)}
 .of-rg a{color:var(--bestTxt);font-weight:600}
 .of-21{display:inline-block;padding:0 6px;margin-right:4px;border-radius:6px;background:var(--warn);color:#1a1300;font-weight:800;font-size:var(--fs-2xs)}
@@ -1471,7 +1473,7 @@ table.books th.na-col .na-st{color:var(--mute);font-size:var(--fs-2xs)}
 @media (pointer:coarse){.books a.trk{width:26px;height:26px;opacity:.85}}
 
 /* ---------- Account tab (#/account, assets/account.js) */
-.acct-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acct-btn svg{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .acct-btn{padding:0 14px 0 11px}
 @media (max-width:1100px){.acct-btn span{display:none}.acct-btn{width:36px;padding:0;justify-content:center}}
 .ac-wrap{max-width:560px;display:flex;flex-direction:column;gap:14px}
@@ -1674,7 +1676,7 @@ table.books th.na-col .na-st{color:var(--mute);font-size:var(--fs-2xs)}
 .news-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:4px 22px;align-items:center}
 .news-h{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-base);line-height:1.45;color:var(--mute)}
 .news-h b{color:var(--txt);font-weight:700}
-.news-ic{flex:none;width:22px;height:22px;margin-top:-1px;fill:none;stroke:var(--accent2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.news-ic{flex:none;width:var(--ic-lg);height:var(--ic-lg);margin-top:-1px;fill:none;stroke:var(--accent2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .news-fields{display:flex;flex-direction:column;gap:7px}
 .news-row{display:flex;gap:8px}
 .news-row input{flex:1;min-width:0;font:500 var(--fs-base) var(--font);color:var(--txt);background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r-sm);min-height:42px;padding:0 13px}
@@ -1710,7 +1712,7 @@ html.ls-js .intro .news-box p.news-msg,.intro.js .news-box p.news-msg{font-size:
   .intro .news-box{padding:0;margin:8px 0 6px}
   .intro .news-toggle{display:flex;width:100%;gap:10px;align-items:center;min-height:46px;padding:0 14px;border:0;background:transparent;color:var(--txt);font:600 var(--fs-14) var(--font);text-align:left;cursor:pointer}
   .intro .news-toggle span{flex:1}
-  .news-chev{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2;transition:transform .2s}
+  .news-chev{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:var(--mute);stroke-width:1.8;transition:transform .2s}
   .intro .news-box.open .news-chev{transform:rotate(180deg)}
   .intro .news-box .news-form{display:none;padding:0 14px 14px}
   .intro .news-box.open .news-form{display:grid}
@@ -1741,7 +1743,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .al-bell:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
 .al-tile{position:absolute;top:2px;right:2px;width:44px;height:44px;justify-content:center;padding:0;border:0;background:transparent;z-index:2}
 .al-bell-face{width:32px;height:32px;border-radius:50%;border:1px solid var(--accent-line);background:color-mix(in srgb,var(--accent) 8%,transparent);display:grid;place-items:center}
-.al-tile .ic,.al-bell .ic{width:15px;height:15px}
+.al-tile .ic,.al-bell .ic{width:var(--ic-md);height:var(--ic-md)}
 .al-txt{min-height:30px;padding:0 12px;text-transform:none;letter-spacing:0}
 /* Game-page Alert and the props Alert pill keep their size. The hit area is 44px. */
 .al-txt,.pp-al,.pp-trk,.al-cta-btn{position:relative}
@@ -1993,7 +1995,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 
 /* ---------- Value finder (#/value, value.js) */
 .value-btn{padding:0 14px 0 11px}
-.value-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.value-btn svg{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 @media (max-width:1100px) and (min-width:761px){.value-btn span{display:none}.value-btn{width:36px;padding:0;justify-content:center}}
 .vs-head .vf-more{margin-left:auto;font-size:var(--fs-sm)}
 .vf-loading{display:flex;align-items:center;gap:10px;color:var(--mute)}
@@ -2054,7 +2056,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .lnav.more-l .league-nav{-webkit-mask-image:linear-gradient(90deg,transparent 6px,#000 52px);mask-image:linear-gradient(90deg,transparent 6px,#000 52px)}
 .lnav.more-l.more-r .league-nav{-webkit-mask-image:linear-gradient(90deg,transparent 6px,#000 52px,#000 calc(100% - 64px),transparent calc(100% - 6px));mask-image:linear-gradient(90deg,transparent 6px,#000 52px,#000 calc(100% - 64px),transparent calc(100% - 6px))}
 .lnav-btn{position:absolute;top:6px;width:30px;height:30px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);color:var(--txt);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 4px 14px -6px color-mix(in srgb,var(--shade) 70%,transparent)}
-.lnav-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lnav-btn svg{width:var(--ic-md);height:var(--ic-md);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lnav-l{left:6px}.lnav-r{right:6px}
 .lnav.more-l .lnav-l,.lnav.more-r .lnav-r{opacity:1;pointer-events:auto}
 .lnav-btn:hover{border-color:var(--accent-line)}
@@ -2062,7 +2064,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .tool{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);color:var(--txt);text-decoration:none;transition:border-color .15s,background .15s}
 .tool:hover{border-color:var(--accent-line);background:var(--surface2)}
-.tool .ic{flex:none;width:30px;height:30px;padding:6px;border-radius:9px;background:var(--accent-soft);color:var(--accent2);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tool .ic{flex:none;width:var(--ic-lg);height:var(--ic-lg);padding:0;border-radius:9px;background:var(--accent-soft);color:var(--accent2);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tool span{display:flex;flex-direction:column;min-width:0}
 .tool b{font-size:var(--fs-14);font-weight:700;white-space:nowrap}
 .tool small{font-size:var(--fs-xs);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2354,7 +2356,7 @@ a.contact-cta:hover{color:var(--accent)}
 .pro-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pro-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .pro-list li{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-14);line-height:1.45;color:var(--txt)}
-.pro-ck{flex:none;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--pos);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pro-ck{flex:none;width:var(--ic-md);height:var(--ic-md);margin-top:1px;fill:none;stroke:var(--pos);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pro-plus{stroke:var(--accent2)}
 .pro-adds{border-color:var(--accent-line);background:radial-gradient(380px 160px at 100% 0%,color-mix(in srgb,var(--accent2) 10%,transparent),transparent 70%),var(--surface)}
 .pro-price{margin:14px 0;font-size:var(--fs-14);color:var(--mute)}.pro-price b{color:var(--txt)}
@@ -2830,7 +2832,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
    Off until a click. The audio files themselves are not styled or preloaded here. */
 .music{position:relative;z-index:6;flex:none;display:flex;align-items:center}
 .music-btn{appearance:none;-webkit-appearance:none;flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:999px;border:1px solid var(--line2);background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--txt);box-shadow:var(--inner);cursor:pointer;touch-action:manipulation;line-height:0}
-.music-btn svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.music-btn svg{width:var(--ic-md);height:var(--ic-md);display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .music-btn:hover{border-color:var(--accent-line);background:var(--surface2)}
 .music-btn.is-on{color:var(--accent2);border-color:var(--accent);background:var(--accent-soft)}
 .music-btn.is-playing svg{animation:musicPulse 1.6s ease-in-out infinite}

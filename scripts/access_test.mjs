@@ -340,7 +340,7 @@ try {
   check(ncaab.overflow <= 1, `ncaab stats at 375 does not scroll sideways (${ncaab.overflow}px)`);
 
   const phoneNav = await open(375, 812, "#/");
-  await phoneNav.page.waitForSelector("#moreSheet [data-more='stats']", { timeout: 15000 });
+  await phoneNav.page.waitForSelector("#moreSheet [data-more='stats']", { state: "attached", timeout: 15000 });
   const icons = await phoneNav.page.evaluate(() => {
     const use = sel => { const u = document.querySelector(sel); return u ? u.getAttribute("href") : ""; };
     const stats = (document.getElementById("i-stats") || {}).innerHTML || "";

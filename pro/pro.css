@@ -182,28 +182,23 @@ body.app a.search-btn[data-pro-owner-nav]{display:inline-flex;align-items:center
    tint, ring, glow, or gradient edge. Last-5 bubbles below keep their own edge. The public
    homepage hot-props strip is a different card, so these rules do not reach it. */
 .pp-card{background:var(--surface);background:var(--glass-hi),var(--glass-card);border:1px solid var(--line);border-color:var(--glass-edge);border-radius:var(--r);box-shadow:var(--shadow-1)}
-/* Last-5 boxes. Hits keep the emerald 1px edge and the 0 0 glow. Misses (under) use a
-   rose edge and the same glow shape in rose — never the emerald ring. The edge is the
-   border itself, so all four corners share one radius. An earlier ::before sat 1px
-   outside the box with that same radius (the corner centers did not match) and an
-   inset shadow was shifted 1px down, which kinked the top-right. The strip is padded
-   so the glow has room and is not clipped by the card. */
+/* Last-5 boxes. Hits keep the emerald 1px edge. Misses (under) use a rose edge.
+   No outer glow: no box-shadow and no ::before halo. Fill and text color stay.
+   The edge is the border itself, so all four corners share one radius. */
 .pp-card .pp-row,.pp-card .pp-strip,.pp-card .pp-l5{overflow:visible}
 .pp-card .pp-l5{gap:6px;padding:10px 6px 16px}
 .pp-card .pp-b{position:relative;isolation:isolate;overflow:visible;border-radius:var(--r-xs);
   border:1px solid rgba(16,185,129,.86);background-clip:padding-box;-webkit-background-clip:padding-box;
-  box-shadow:0 0 14px -3px rgba(16,185,129,.55);
+  box-shadow:none;
   -webkit-font-smoothing:antialiased}
-.pp-card .pp-b::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
-  -webkit-backdrop-filter:saturate(160%) blur(4px);backdrop-filter:saturate(160%) blur(4px)}
 .pp-card .pp-b.pp-o{color:#c8ffe4;-webkit-text-fill-color:#c8ffe4;
   border-color:rgba(16,185,129,.86);
   background:linear-gradient(180deg,rgba(184,255,220,.24),rgba(16,185,129,.18)),color-mix(in srgb,var(--surface) 48%,transparent);
-  box-shadow:0 0 14px -3px rgba(16,185,129,.55)}
+  box-shadow:none}
 .pp-card .pp-b.pp-u{color:#fff1f2;-webkit-text-fill-color:#fff1f2;
   border:1px solid rgba(251,113,133,.98);
   background:linear-gradient(180deg,rgba(255,214,220,.18),rgba(244,63,94,.14)),color-mix(in srgb,var(--surface) 52%,transparent);
-  box-shadow:0 0 14px -3px rgba(244,63,94,.74)}
+  box-shadow:none}
 .pp-card .pp-b.pp-p,.pp-card .pp-b.pp-x{color:#e7eef8;-webkit-text-fill-color:#e7eef8;
   background:linear-gradient(180deg,rgba(226,232,240,.12),rgba(148,163,184,.08)),color-mix(in srgb,var(--surface) 58%,transparent)}
 .ppv-line.on{
@@ -326,7 +321,7 @@ body.app a.search-btn[data-pro-owner-nav]{display:inline-flex;align-items:center
 :root[data-theme="daylight"] .pp-card .pp-b.pp-u{color:#9f1239;-webkit-text-fill-color:#9f1239;
   border-color:rgba(190,18,60,.92);
   background:linear-gradient(180deg,rgba(255,228,230,.22),rgba(244,63,94,.14)),color-mix(in srgb,var(--surface) 78%,transparent);
-  box-shadow:0 0 14px -3px rgba(244,63,94,.5)}
+  box-shadow:none}
 :root[data-theme="daylight"] .pp-card .pp-b.pp-p,:root[data-theme="daylight"] .pp-card .pp-b.pp-x{color:#334155;-webkit-text-fill-color:#334155}
 :root[data-theme="daylight"] .ppv-chart{color:#0f766e}
 :root[data-theme="daylight"] [data-pro-owner],

@@ -2926,16 +2926,19 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-row:not(.sx-prop) .pp-mv{font-size:12px}
   .pp-row:not(.sx-prop) .pp-band{
     display:grid;
-    grid-template-columns:120px 72px 110px 52px;
+    grid-template-columns:168px 72px 110px;
     column-gap:20px;
     align-items:center;
     min-width:0;
   }
-  .pp-row:not(.sx-prop) .pp-hit{grid-column:1}
+  .pp-row:not(.sx-prop) .pp-hit{grid-column:1;grid-row:1}
   .pp-row:not(.sx-prop) .pp-l10{grid-column:2}
   .pp-row:not(.sx-prop) .pp-sea{grid-column:3}
-  .pp-row:not(.sx-prop) .pp-hot-slot{grid-column:4;display:flex;align-items:center;min-height:1px}
+  /* Hot sits beside Hit rate, centered on that block, not above the season numbers. */
+  .pp-row:not(.sx-prop) .pp-hot-slot{grid-column:1;grid-row:1;justify-self:end;align-self:center;display:flex;align-items:center;width:max-content;min-height:1px}
   .pp-row:not(.sx-prop) .pp-hot-slot:empty{display:flex}
+  .pp-row:not(.sx-prop) .pp-hot-tag{align-self:center}
+  .pp-row:not(.sx-prop) .pp-band:has(.pp-hot-tag) .pp-hit{padding-right:58px}
   .pp-row:not(.sx-prop) .pp-st{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0}
   .pp-row:not(.sx-prop) .pp-st em{display:block;font:600 11px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
   .pp-row:not(.sx-prop) .pp-full{display:none}

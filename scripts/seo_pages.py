@@ -55,7 +55,7 @@ from previews import esc, isnum, parse_dt, et, fmt_et, num, line, am, slugify, p
 
 # Filled flame for the HOT badge (props pages and the homepage hot-prop cards). One tip, inner cut-out, currentColor.
 FLAME = ('<svg class="pp-flame" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">'
-         '<path fill="currentColor" fill-rule="evenodd" d="M8.1.6c.15 1.7 1.15 2.7 1.7 4 .7 1.5 2.5 2.3 2.5 4.6 0 2.8-2.3 5-4.8 5S2.2 12 2.6 9.4c.2-1.3.9-2.3 1.7-3.1C4 7.6 4.3 8.6 4.8 9.2 4.6 7.4 4.9 5.6 5.6 4.2 6.4 2.6 7.2 1.5 8.1.6zM7.7 8.2c.55.7 1.25 1.25 1.25 2.15 0 1.05-.7 1.85-1.45 1.85S6.1 11.4 6.1 10.3c0-.75.55-1.4 1.6-2.1z"/></svg>')
+         '<path fill="currentColor" fill-rule="evenodd" d="M6.4.4 4.8 4.2 3.2 6.2Q2.2 8.5 2.6 11Q3.2 14.6 6.4 15.2Q10 16 13.2 13.6Q14.8 11.2 13.4 8.4L11.6 7.6 14.2 4.2 11.2 5.8 9.4 6.6 8.2 3.2zM8.1 9.6C7.3 10.5 7.3 11.8 8.1 12.5 8.9 13.2 10 12.8 10.2 11.8 10.4 10.8 9.6 9.8 8.8 9.4 8.6 9.3 8.3 9.4 8.1 9.6z"/></svg>')
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE_URL = build_pages.BASE_URL

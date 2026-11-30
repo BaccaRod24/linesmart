@@ -220,15 +220,24 @@ try {
     const m = document.querySelector(".match").getBoundingClientRect();
     const text = document.getElementById("app").textContent;
     const tab = document.querySelector(".gjump .on");
+    const box = tab ? tab.getBoundingClientRect() : null;
+    const afterH = tab ? parseFloat(getComputedStyle(tab, "::after").height) || 0 : 0;
+    const midX = box ? box.left + box.width / 2 : 0;
+    const hit = (y) => {
+      const el = document.elementFromPoint(midX, y);
+      return !!(el && tab && (el === tab || tab.contains(el)));
+    };
     return {
       top: s.top, beforeMatch: s.top < m.top, heading: document.getElementById("stats").textContent.trim(),
       h2h: text.includes("Head to head comparison"), season: text.includes("Season team stats"),
       last5: text.includes("Last 5 games"), players: text.includes("Player stats"),
       lines: text.includes("Betting lines"), tab: tab && tab.textContent.trim(),
-      tabH: tab ? tab.getBoundingClientRect().height : 0,
+      tabH: box ? box.height : 0,
+      hitH: Math.max(box ? box.height : 0, afterH),
+      padHit: box ? hit(box.top - 2) && hit(box.bottom + 2) : false,
     };
   });
-  check(gs.beforeMatch && gs.top < 500 && gs.heading === "Team & matchup stats" && gs.h2h && gs.season && gs.last5 && gs.players && !gs.lines && gs.tab === "Matchup" && gs.tabH >= 44, `game matchup tab sits above the teams (${gs.top}, ${gs.heading}, tab ${gs.tabH}px)`);
+  check(gs.beforeMatch && gs.top < 500 && gs.heading === "Team & matchup stats" && gs.h2h && gs.season && gs.last5 && gs.players && !gs.lines && gs.tab === "Matchup" && gs.hitH >= 44 && gs.padHit, `game matchup tab sits above the teams (${gs.top}, ${gs.heading}, hit ${gs.hitH}px)`);
   await gStats.ctx.close();
 
   if (nhlId) {

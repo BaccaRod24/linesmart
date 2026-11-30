@@ -95,7 +95,7 @@ check(!/\.pro-prop|0 0 14px -3px rgba\(16,185,129/.test(freeCss), "the free styl
 const freeSep = freeCss.slice(freeCss.indexOf(".ps-prop-g .pp-players{"), freeCss.indexOf(".pp-player-rule[hidden]") + 40);
 check(/pp-players/.test(freeProps) && /pp-player-rule/.test(freeProps) && /\.pp-player-rule\{border:0/.test(freeCss), "today's prop lines separate players with a header rule and a divider");
 check(!/16,185,129|0 0 14px|backdrop-filter/.test(freeSep), "the free player divider has no Pro glow or edge");
-check(/\.hc-prop \.pp-b\{width:27px/.test(freeCss) && /\.pp-o\{background:color-mix\(in srgb,var\(--win\)/.test(freeCss), "free hot-props bubbles and hit colors stay the site greens");
+check(/\.hc-prop \.pp-b\{width:32px/.test(freeCss) && /\.pp-o\{background:color-mix\(in srgb,var\(--win\)/.test(freeCss), "free hot-props bubbles and hit colors stay the site greens");
 
 console.log(fails.length ? `\n${fails.length} FAILED` : "\nall passed");
 process.exit(fails.length ? 1 : 0);

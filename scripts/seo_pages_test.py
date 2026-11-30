@@ -1825,10 +1825,13 @@ def plural_team_tests():
     check(SP.team_verb("Buccaneers") == "are" and SP.team_verb("Lakers") == "are", "Buccaneers and Lakers are plural")
     check(SP.team_verb("Red Sox") == "are" and SP.team_verb("49ers") == "are", "Red Sox and 49ers are plural")
     check(SP.team_verb("Heat") == "is" and SP.team_verb("Jazz") == "is" and SP.team_verb("Thunder") == "is" and SP.team_verb("Wild") == "is", "Heat, Jazz, Thunder and Wild stay singular")
+    for school in ("Saint Mary's", "St John's", "UC Davis", "Rutgers"):
+        check(SP.team_verb(school, "ncaaf") == "is" and SP.team_verb(school, "ncaab") == "is", f"{school} stays singular in college")
+    check(SP.team_verb("Jones", "ufc") == "is" and SP.team_verb("Edwards", "ufc") == "is", "UFC fighter names stay singular")
 
-    def line(home, away, **book):
+    def line(home, away, lg="", **book):
         g = {"away": {"short": away, "name": away, "abbr": "AWY"}, "home": {"short": home, "name": home, "abbr": "HOM"}}
-        return SP._intro_line(g, {"draftkings": book})
+        return SP._intro_line(g, {"draftkings": book}, lg)
 
     bucs = line("Buccaneers", "Falcons", homeSpread=-3, awaySpread=3, total=45.5)
     check("Buccaneers are favored" in bucs and "is favored" not in bucs, f"plural spread verb ({bucs})")
@@ -1842,6 +1845,10 @@ def plural_team_tests():
     check("Lakers are the moneyline favorite" in lakers, f"plural moneyline ({lakers})")
     jazz = line("Jazz", "Lakers", homeML=-120, awayML=100)
     check("Jazz is the moneyline favorite" in jazz, f"singular moneyline ({jazz})")
+    mary = line("Saint Mary's", "Gonzaga", "ncaab", homeSpread=-2.5, awaySpread=2.5)
+    check("Saint Mary's is favored" in mary and "are favored" not in mary, f"college school stays singular ({mary})")
+    jones = line("Jones", "Edwards", "ufc", homeML=-180, awayML=150)
+    check("Jones is the moneyline favorite" in jones and "are the moneyline" not in jones, f"UFC moneyline stays singular ({jones})")
     src = (ROOT / "scripts" / "seo_pages.py").read_text()
     check('f"{fav} is favored' not in src and 'f"{fav} is the moneyline' not in src, "generator no longer hard-codes a singular verb for the favorite")
 

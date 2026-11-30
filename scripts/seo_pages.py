@@ -1952,8 +1952,10 @@ _SINGULAR_S = {
 }
 
 
-def team_verb(name):
-    """'are' when the side is a plural nickname; 'is' for a singular one (Heat, Jazz, Thunder)."""
+def team_verb(name, lg=""):
+    """'are' for a plural pro nickname. College schools and UFC fighters take 'is' (Saint Mary's, Rutgers, Jones)."""
+    if lg in ("ncaaf", "ncaab", "ufc"):
+        return "is"
     parts = (name or "").strip().split()
     last = parts[-1].lower().rstrip(".") if parts else ""
     if not last:
@@ -2259,7 +2261,7 @@ def _intro_when(g):
     return f"{_ranked(a, sa)} and {_ranked(h, shn)} meet {weekday_long(dt)}, {short_day(dt, False)} at {clock_et(dt)}{place}{neutral}."
 
 
-def _intro_line(g, books):
+def _intro_line(g, books, lg=""):
     keys = _book_keys(books)
     names = [n for n in (_book_name(k, g) for k in keys) if n]
 
@@ -2318,7 +2320,7 @@ def _intro_line(g, books):
                     grouped[n].append(bn)
             if not order:
                 return ""
-            verb = team_verb(fav)
+            verb = team_verb(fav, lg)
             if len(order) == 1:
                 s = f"{fav} {verb} favored by {num(order[0])} at {and_list(grouped[order[0]])}"
             else:
@@ -2361,7 +2363,7 @@ def _intro_line(g, books):
             grouped[price].append(bn)
     if not order:
         return ""
-    verb = team_verb(fav)
+    verb = team_verb(fav, lg)
     if len(order) == 1:
         return f"{fav} {verb} the moneyline favorite at {am(order[0])} at {and_list(grouped[order[0]])}."
     return f"{fav} {verb} " + and_list(f"{am(p)} at {and_list(grouped[p])}" for p in order) + " on the moneyline."
@@ -2418,7 +2420,7 @@ def game_intro(L, g, gid):
         parts.append(when)
     books = posted_books(g, L.lg)
     if pv.has_line(g) and books:
-        line_s = _intro_line(g, books)
+        line_s = _intro_line(g, books, L.lg)
         if line_s:
             parts.append(line_s)
         move = _intro_move(L, g)

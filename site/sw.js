@@ -82,7 +82,7 @@ async function cacheFirst(req) {
 // discovered the update, so new markup (app.js, weather.js) could paint against yesterday's stylesheet
 // and an unsized SVG jumped to the 300px default. Online, fetch the new file and refresh the cache.
 // Offline, the cached copy still runs.
-const FRESH = new Set(["assets/pro-gate.js", "assets/pro-gate-core.js", "assets/account.js", "assets/app.js", "assets/load.js", "assets/access-core.js", "assets/box-core.js", "assets/week-core.js", "assets/weather.js", "assets/styles.css"]);
+const FRESH = new Set(["assets/pro-gate.js", "assets/pro-gate-core.js", "assets/account.js", "assets/app.js", "assets/load.js", "assets/access-core.js", "assets/box-core.js", "assets/week-core.js", "assets/weather.js", "assets/styles.css", "assets/site.js"]);
 async function networkFirstAsset(req) {
   const cache = await caches.open(SHELL);
   try {

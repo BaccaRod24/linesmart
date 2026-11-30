@@ -65,9 +65,10 @@ const sw = fs.readFileSync("site/sw.js", "utf8");
 const app = fs.readFileSync("site/assets/app.js", "utf8");
 const bnav = (idx.match(/<nav class="bnav"[\s\S]*?<\/nav>/) || [""])[0];
 check(/id="propsBtn" href="#\/props"/.test(idx) && /id="statsBtn" href="#\/stats"/.test(idx), "desktop nav has Props and Stats");
-check(/data-nav="props"/.test(bnav) && /data-nav="stats"/.test(bnav) && /href="#\/props"/.test(bnav) && /href="#\/stats"/.test(bnav), "mobile menu has Props and Stats");
-check(/id="i-stats"/.test(idx) && /id="statsBtn"[\s\S]*?#i-stats/.test(idx) && /data-nav="stats"[\s\S]*?#i-stats/.test(bnav), "Stats uses its own sprite in the header and the mobile menu");
-check(!/#i-stats/.test((idx.match(/id="valueBtn"[\s\S]*?<\/a>/) || [""])[0]) && /M3 17l6-6/.test((bnav.match(/data-nav="value"[\s\S]*?<\/a>/) || [""])[0]), "Value keeps the trend arrow");
+const more = (idx.match(/id="moreSheet"[\s\S]*?<\/div>\s*<\/div>/) || [""])[0];
+check(/data-nav="props"/.test(bnav) && /href="#\/props"/.test(bnav) && /data-more="stats"/.test(more) && /href="#\/stats"/.test(more), "mobile bar has Props and More holds Stats");
+check(/id="i-stats"/.test(idx) && /id="statsBtn"[\s\S]*?#i-stats/.test(idx) && /data-more="stats"[\s\S]*?#i-stats/.test(more), "Stats uses its own sprite in the header and the More sheet");
+check(!/#i-stats/.test((idx.match(/id="valueBtn"[\s\S]*?<\/a>/) || [""])[0]) && /M3 17l6-6/.test((more.match(/data-more="value"[\s\S]*?<\/a>/) || [""])[0]), "Value keeps the trend arrow");
 check(!/data-nav="pro"/.test(bnav), "Pro stays off the mobile menu");
 check(idx.includes('src="assets/access-core.js"') && idx.indexOf("access-core.js") < idx.indexOf('src="assets/app.js"'), "access-core.js loads before app.js");
 check(sw.includes('"assets/access-core.js"'), "service worker caches access-core.js");
@@ -143,9 +144,10 @@ try {
   const mob = await phone.page.evaluate(() => {
     const nav = document.getElementById("bnav");
     const item = name => { const a = nav.querySelector(`[data-nav="${name}"]`); a.scrollIntoView({ inline: "nearest", block: "nearest" }); const r = a.getBoundingClientRect(); const nr = nav.getBoundingClientRect(); return { text: a.textContent.trim(), inBar: r.left >= nr.left - 1 && r.right <= nr.right + 1 && r.width > 20 }; };
-    return { props: item("props"), stats: item("stats"), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, topHidden: getComputedStyle(document.getElementById("propsBtn")).display };
+    const stats = document.querySelector("#moreSheet [data-more='stats']");
+    return { props: item("props"), stats: stats ? stats.textContent.trim() : "", overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, topHidden: getComputedStyle(document.getElementById("propsBtn")).display };
   });
-  check(mob.props.inBar && mob.props.text === "Props" && mob.stats.inBar && mob.stats.text === "Stats", `mobile menu shows Props and Stats (${mob.props.text}, ${mob.stats.text})`);
+  check(mob.props.inBar && mob.props.text === "Props" && mob.stats === "Stats", `mobile bar shows Props and More holds Stats (${mob.props.text}, ${mob.stats})`);
   check(mob.overflow <= 1, `mobile 375 does not scroll sideways (${mob.overflow}px)`);
   check(mob.topHidden === "none", "desktop Props button is hidden on a phone (the menu has it)");
   await phone.ctx.close();
@@ -338,13 +340,13 @@ try {
   check(ncaab.overflow <= 1, `ncaab stats at 375 does not scroll sideways (${ncaab.overflow}px)`);
 
   const phoneNav = await open(375, 812, "#/");
-  await phoneNav.page.waitForSelector("#bnav [data-nav='stats']", { timeout: 15000 });
+  await phoneNav.page.waitForSelector("#moreSheet [data-more='stats']", { timeout: 15000 });
   const icons = await phoneNav.page.evaluate(() => {
     const use = sel => { const u = document.querySelector(sel); return u ? u.getAttribute("href") : ""; };
     const stats = (document.getElementById("i-stats") || {}).innerHTML || "";
     const trend = (document.getElementById("i-trend") || {}).innerHTML || "";
-    const value = (document.querySelector("#bnav [data-nav='value'] svg") || {}).innerHTML || "";
-    return { nav: use("#bnav [data-nav='stats'] use"), head: use("#statsBtn use"), stats: stats.replace(/\s/g, ""), trend: trend.replace(/\s/g, ""), value: value.replace(/\s/g, "") };
+    const value = (document.querySelector("#moreSheet [data-more='value'] svg") || {}).innerHTML || "";
+    return { nav: use("#moreSheet [data-more='stats'] use"), head: use("#statsBtn use"), stats: stats.replace(/\s/g, ""), trend: trend.replace(/\s/g, ""), value: value.replace(/\s/g, "") };
   });
   check(icons.nav === "#i-stats" && icons.head === "#i-stats" && icons.stats && icons.stats !== icons.trend && icons.value !== icons.stats, "mobile Stats icon is not the Value trend arrow");
   await phoneNav.ctx.close();

@@ -167,13 +167,20 @@ try{var h=(location.hash||"").replace(/^#\/?/,"").split("/")[0].split("?")[0];if
 <nav class="bnav" id="bnav" aria-label="Primary">
   <a href="#/" data-nav="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
   <a href="#/props" data-nav="props" aria-label="Player props"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Props</span></a>
-  <a href="#/stats" data-nav="stats" aria-label="Player stats"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg><span>Stats</span></a>
   <a href="#/live" data-nav="live" data-live-link aria-label="Live scores"><span class="ic-wrap"><svg class="ic" aria-hidden="true"><use href="#i-pulse"/></svg><span class="lv-badge" data-live-badge hidden>0</span></span><span>Live</span></a>
-  <a href="#/search" data-nav="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></a>
   <a href="#/bets" data-nav="bets"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg><span>My Bets</span></a>
-  <a href="#/value" data-nav="value"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Value</span></a>
-  <a href="#/account" data-nav="account"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Account</span></a>
+  <button type="button" class="bnav-more" id="bnavMore" aria-haspopup="dialog" aria-controls="moreSheet" aria-expanded="false"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
 </nav>
+<div class="more-sheet" id="moreSheet" hidden>
+  <div class="more-panel" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+    <h2 id="moreTitle" class="sr-only">More</h2>
+    <a href="#/stats" data-more="stats"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg><span>Stats</span></a>
+    <a href="#/search" data-more="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></a>
+    <a href="#/value" data-more="value"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Value</span></a>
+    <a href="#/account" data-more="account"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Account</span></a>
+    <button type="button" class="more-close" id="moreClose">Close</button>
+  </div>
+</div>
 <script src="assets/site.js" defer></script>
 <script src="assets/music-core.js" defer></script>
 <script src="assets/music.js" defer></script>

@@ -169,4 +169,58 @@
       ready.then(r => { if (r && r.update) return r.update(); }).catch(() => {});
     });
   }
+
+  // More sheet on the phone bar. Stats, Search, Value and Account live here.
+  // Closes on an outside tap or Esc. Focus stays inside while it is open.
+  const moreBtn = document.getElementById("bnavMore");
+  const moreSheet = document.getElementById("moreSheet");
+  if (moreBtn && moreSheet) {
+    const panel = moreSheet.querySelector(".more-panel");
+    const focusables = () => [...panel.querySelectorAll("a, button")];
+    let last = null;
+    const SHEET = new Set(["stats", "search", "value", "account"]);
+    const mark = () => {
+      const key = (location.hash.replace(/^#\/?/, "").split("/")[0] || "").split("?")[0];
+      const on = SHEET.has(key);
+      moreBtn.classList.toggle("on", on);
+      panel.querySelectorAll("[data-more]").forEach(a => {
+        const hit = a.dataset.more === key;
+        a.classList.toggle("on", hit);
+        if (hit) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+    };
+    const open = () => {
+      last = document.activeElement;
+      moreSheet.hidden = false;
+      moreBtn.setAttribute("aria-expanded", "true");
+      const first = focusables()[0];
+      if (first) first.focus();
+    };
+    const close = () => {
+      if (moreSheet.hidden) return;
+      moreSheet.hidden = true;
+      moreBtn.setAttribute("aria-expanded", "false");
+      if (last && typeof last.focus === "function") last.focus();
+    };
+    moreBtn.addEventListener("click", () => { moreSheet.hidden ? open() : close(); });
+    moreSheet.addEventListener("click", e => { if (e.target === moreSheet) close(); });
+    panel.querySelectorAll("a").forEach(a => a.addEventListener("click", () => close()));
+    const closer = document.getElementById("moreClose");
+    if (closer) closer.addEventListener("click", () => close());
+    document.addEventListener("keydown", e => {
+      if (moreSheet.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); close(); return; }
+      if (e.key !== "Tab") return;
+      const list = focusables();
+      if (!list.length) return;
+      const i = list.indexOf(document.activeElement);
+      if (e.shiftKey) {
+        if (i <= 0) { e.preventDefault(); list[list.length - 1].focus(); }
+      } else if (i < 0 || i === list.length - 1) {
+        e.preventDefault(); list[0].focus();
+      }
+    });
+    window.addEventListener("hashchange", () => setTimeout(mark, 0));
+    mark();
+  }
 })();

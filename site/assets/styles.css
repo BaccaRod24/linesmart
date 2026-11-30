@@ -2007,7 +2007,6 @@ body:has(.news-bets) .footer .news-foot{display:none}
 /* ---------- Value finder (#/value, value.js) */
 .value-btn{padding:0 14px 0 11px}
 .value-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-@media (max-width:1100px) and (min-width:761px){.value-btn span{display:none}.value-btn{width:36px;padding:0;justify-content:center}}
 .vs-head .vf-more{margin-left:auto;font-size:var(--fs-sm)}
 .vf-loading{display:flex;align-items:center;gap:10px;color:var(--mute)}
 .vf-state{padding:12px 16px;font-size:var(--fs-14);line-height:1.55;color:var(--mute);border-left:4px solid var(--accent)}
@@ -3111,4 +3110,15 @@ body::after{
 }
 .chip,.lgc{min-height:var(--h-chip);height:auto;padding:0 12px;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;border-color:var(--line2);border-radius:var(--r-pill);align-items:center}
 .tab{padding:0 12px;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;border-color:var(--line2);height:36px}
-@media (min-width:761px){.more-sheet{display:none !important}}
+/* Desktop header only. The phone header, the bar height, and --bnav-h stay as they are. */
+@media (min-width:761px){
+  .topbar .search-btn:not(.state-btn):not(.acct-btn){border-color:transparent;background:transparent;box-shadow:none;color:var(--mute)}
+  .topbar .search-btn:not(.state-btn):not(.acct-btn):hover{color:var(--txt);background:transparent}
+  .topbar .search-btn.on:not(.state-btn):not(.acct-btn){color:var(--txt);background:var(--sel-bg);border-color:transparent}
+  .topbar .state-btn,.topbar .acct-btn{border-color:var(--line2);color:var(--txt);background:var(--surface)}
+  .top-about{display:none}
+  .updated{border-color:transparent;background:transparent;box-shadow:none}
+  .music-btn{border-color:transparent;background:transparent;box-shadow:none}
+  .music-btn:hover{background:transparent;color:var(--txt)}
+  .more-sheet{display:none !important}
+}

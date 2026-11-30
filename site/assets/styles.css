@@ -2880,6 +2880,8 @@ h1,.phero h1,.legal h1,.pv-h1{
 @media (max-width:640px){
   h1,.phero h1,.legal h1,.pv-h1{font-size:var(--fs-xl)}
   .page-head h1{font-size:var(--fs-2xl)}
+  /* Weather watch keeps the 24px phone heading from its own page. Hub, props, and stats stay 30. */
+  .wx-page h1{font-size:var(--fs-xl)}
 }
 /* Active league chip: a flat ring instead of the soft blue glow. Blur stays on the sticky header and the bottom nav. */
 .tab.active{box-shadow:0 0 0 1px var(--accent)}

@@ -261,16 +261,17 @@
     return `<span class="status">${timeET(g.date)}</span>`;
   }
 
-  function teamRow(t, g, side, kind, showOdds = true) {
-    const o = g.odds, held = heldGame(g), showScore = !held && g.state !== "pre" && t.score != null;
+  function teamRow(t, g, side, kind, showOdds = true, lineBook = null) {
+    const o = lineBook || g.odds, held = heldGame(g), showScore = !held && g.state !== "pre" && t.score != null;
     const other = side === "home" ? g.away : g.home;
     const lose = !held && g.state === "post" && isNum(t.score) && isNum(other.score) && +t.score < +other.score;
     let chips = "";
     if (showOdds && o) {
-      const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, am(o.overOdds), totalArrow(g))
-                                  : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, am(o.underOdds));
-      chips = kind === "soccer" ? chip(am(o[side + "ML"])) + tot
-        : chip(line(o[side + "Spread"]), am(o[side + "SpreadOdds"]), spreadArrow(g, side), openHtml(g, side)) + chip(am(o[side + "ML"])) + tot;
+      const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, cardSpread(o.overOdds), totalArrow(g))
+                                  : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, cardSpread(o.underOdds));
+      const open = openHtml(g, side);
+      chips = kind === "soccer" ? chip(cardSpread(o[side + "ML"])) + tot
+        : chip(cardSpread(o[side + "Spread"]), cardSpread(o[side + "SpreadOdds"]), spreadArrow(g, side), open) + chip(cardSpread(o[side + "ML"])) + tot;
     }
     const poss = g.state === "in" && g.live && g.live.situation && g.live.situation.possession && String(g.live.situation.possession) === String(t.id) ? `<span class="poss" title="Possession"><span class="sr-only">(has the ball)</span></span>` : "";
     return `<div class="trow ${lose ? "lose" : ""}">${logo(t, "tl")}<div class="tn"><div class="tname">${t.rank ? `<span class="rk">#${t.rank}</span>` : ""}<span class="nm-l">${esc(t.name)}</span><span class="nm-s">${esc(t.short || t.name)}</span>${poss}</div>
@@ -347,22 +348,40 @@
     }).join("")}</div>`).join("");
     return `<div class="bk3" role="group" aria-label="Hard Rock Bet, DraftKings and FanDuel"><div class="bk3-h"><span></span>${head}</div>${body}</div>`;
   }
+  const visitorFlorida = () => {
+    const ev = GEO() && GEO().current ? GEO().current() : null;
+    return !!(ev && ev.state === "FL");
+  };
   function gameTile(g, key, kind, home = false) {
     TILES[`${key}/${g.id}`] = { g, kind, home: !!home }; g = liveG(key, g);
     const soccer = kind === "soccer";
-    const priced = !!(g.odds || CARD_BOOKS.some(b => postedBook(g, b.key)));
+    const fl = visitorFlorida();
+    // Florida league and home cards show only Hard Rock Bet. No DraftKings or FanDuel number
+    // stands in when Hard Rock has not posted. Other states keep the three-book grid.
+    const hr = fl ? postedBook(g, "hardrockbet") : null;
+    const priced = fl ? !!hr : !!(g.odds || CARD_BOOKS.some(b => postedBook(g, b.key)));
     const mv = moveOf(g), hasMv = mv && (mv.spread || mv.total);
     const wx = window.LSWeather && g.state !== "post" ? window.LSWeather.chip(g) : "";
     const extra = `${sparks(g)}${hasMv ? `<span class="hint"><i class="mv up" aria-hidden="true"></i><i class="mv dn" aria-hidden="true"></i> move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
-    const foot = priced
-      ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
-      : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`;
+    const foot = fl
+      ? (hr
+        ? `<div class="tfoot${wx ? " has-wx" : ""}"><span class="bk">Hard Rock Bet</span>${extra}</div>`
+        : `<div class="noline">No Hard Rock Bet line for this game.</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`)
+      : (priced
+        ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
+        : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`);
+    const cols = fl && hr ? (soccer ? ["1X2", "Total"] : [spreadLabelOf(kind), "Money", "Total"]) : [];
+    const head = cols.length ? `<div class="gt-head"><span></span><span></span><span></span>${cols.map(c => `<span>${esc(c)}</span>`).join("")}</div>` : "";
+    const draw = fl && soccer && hr ? `<div class="trow draw"><span class="tl"></span><div class="tn"><div class="tname">Draw</div></div><div class="tscore"></div>${chip(am(hr.drawML))}<span></span></div>` : "";
+    const rows = fl
+      ? `${head}${teamRow(g.away, g, "away", kind, !!hr, hr)}${draw}${teamRow(g.home, g, "home", kind, !!hr, hr)}`
+      : `${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}${priced ? booksGrid(g, kind) : ""}`;
     const net = esc([g.note, (g.broadcasts || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "));
     const links = home ? tileLinks(key, g.id) : "";
     const bell = window.LSAlerts && priced ? window.LSAlerts.tileBell(key, g) : "", pv = previewLink(key, g), wrap = bell || pv || links;
-    return `${wrap ? `<div class="gwrap${pv ? " has-pv" : ""}${bell ? " has-bell" : ""}${links ? " has-ps" : ""}">` : ""}<a class="game c0${g.state === "in" ? " is-live" : ""}" href="#/g/${key}/${g.id}" aria-label="${esc(g.away.name)} at ${esc(g.home.name)}">
+    return `${wrap ? `<div class="gwrap${pv ? " has-pv" : ""}${bell ? " has-bell" : ""}${links ? " has-ps" : ""}">` : ""}<a class="game c${fl ? cols.length : 0}${g.state === "in" ? " is-live" : ""}" href="#/g/${key}/${g.id}" aria-label="${esc(g.away.name)} at ${esc(g.home.name)}">
       <div class="game-top">${statusHtml(g)}${g.state === "pre" ? notableBadge(g) : ""}<span class="net">${net}</span></div>
-      ${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}${sitLine(g)}${priced ? booksGrid(g, kind) : ""}${foot}${priced ? pkTile(g, kind) : ""}</a>${wrap ? `${links}${bell}${pv}</div>` : ""}`;
+      ${rows}${sitLine(g)}${foot}${priced && !fl ? pkTile(g, kind) : ""}</a>${wrap ? `${links}${bell}${pv}</div>` : ""}`;
   }
 
   // ---------- live scores: hero, box score, poller wiring
@@ -604,8 +623,18 @@
     games.forEach(g => (days[dayKey(g.date)] ||= []).push(g));
     const weekMeta = data.week && Array.isArray(data.week.games) ? data.week : null;
     const weekLabel = weekMeta ? [weekMeta.label, weekMeta.detail].filter(Boolean).join(" · ") : "Finals still on this slate";
+    const flHub = GEO() && GEO().current && GEO().current().state === "FL";
     const chips = filter === "all"
       ? `<div class="chips"><span class="chip">${esc(weekLabel)}</span><span class="chip">Finals open the box score</span></div>${staleNote(data.stale)}`
+      : flHub
+      ? `<div class="chips chips-fl">
+      <span class="chip"><b>${data.report.upcoming}</b> upcoming</span>
+      <span class="chip"><b>${data.report.withOdds}</b> with lines</span>
+      <span class="chip">Next ${data.windowDays} days</span>
+      <span class="chip-break" aria-hidden="true"></span>
+      <span class="chip">Lines: <b>Hard Rock Bet</b></span>
+      <span class="chip" aria-label="DraftKings and FanDuel are not available in Florida">DK &amp; FD not in FL</span>
+      </div>${staleNote(data.stale)}${oddsStaleNote(key)}`
       : `<div class="chips">
       <span class="chip"><b>${data.report.upcoming}</b> upcoming</span>
       <span class="chip"><b>${data.report.withOdds}</b> with lines</span>
@@ -1265,7 +1294,10 @@
   }
 
   function linesCard(g, kind) {
-    const o = g.odds;
+    const fl = visitorFlorida();
+    const hr = fl ? postedBook(g, "hardrockbet") : null;
+    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">No Hard Rock Bet line for this game.</div></div>`;
+    const o = fl ? hr : g.odds;
     if (!o) return `<div class="card"><h3>Current line</h3><div class="note">No line posted yet by the sportsbook ESPN reports. Lines usually appear closer to game time.</div></div>`;
     const mv = (cur, open, isSpread) => {
       if (!isNum(open)) return "";
@@ -1281,10 +1313,43 @@
     body += r(kind === "soccer" ? "Moneyline (3-way)" : "Moneyline", `${am(o.awayML) ?? NA}${mv(o.awayML, o.awayMLOpen, false)}`, `${am(o.homeML) ?? NA}${mv(o.homeML, o.homeMLOpen, false)}`);
     if (kind === "soccer") body += `<tr><td>Draw</td><td class="num" colspan="2" style="text-align:center">${am(o.drawML) ?? NA}${mv(o.drawML, o.drawMLOpen, false)}</td></tr>`;
     body += `<tr><td>${kind === "mma" ? "Total rounds" : "Total"}</td><td class="num">O ${fx(o.total) ?? NA} <span class="na">${am(o.overOdds) ?? ""}</span></td><td class="num">U ${fx(o.total) ?? NA} <span class="na">${am(o.underOdds) ?? ""}</span>${isNum(o.totalOpen) && o.totalOpen !== o.total ? `<div class="move">open ${o.totalOpen} ${ICON("arrow", "ic ic-arr")} ${o.total}</div>` : ""}</td></tr>`;
-    const pk = GEO() ? GEO().providerKey(o.provider) : null, pNa = pk && !bookAvail(pk);
-    return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(bookLabel(o.provider) || "provider n/a")}${pk ? naTag(pk) : ""}</h3>
+    const pk = fl ? "hardrockbet" : (GEO() ? GEO().providerKey(o.provider) : null), pNa = !fl && pk && !bookAvail(pk);
+    const title = fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "provider n/a");
+    const source = fl ? (o.source || "The Odds API") : (g.oddsSource || "ESPN");
+    return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(title)}${!fl && pk ? naTag(pk) : ""}</h3>
       <table class="books"><thead><tr><th>Market</th><th>${esc(g.away.abbr)}</th><th>${esc(g.home.abbr)}</th></tr></thead><tbody>${body}</tbody></table>
-      <div class="note">Source: ${esc(g.oddsSource || "ESPN")} — as reported by ${esc(bookLabel(o.provider) || "the listed book")}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
+      <div class="note">Source: ${esc(source)} — as reported by ${esc(fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "the listed book"))}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
+  }
+
+  // Florida with no Hard Rock line: out-of-state prices stay, but not as a one-column book table.
+  function outOfStateSnapshot(g, kind, B) {
+    const MINUS = "\u2212";
+    const neg = s => (s == null || s === "" ? "" : String(s).replace(/-/g, MINUS));
+    const priced = v => (isNum(v) ? neg(v > 0 ? "+" + v : String(v)) : "");
+    const pair = (abbr, n, odds) => {
+      if (!isNum(n) && !isNum(odds)) return "N/A";
+      const main = isNum(n) ? neg(n > 0 ? "+" + n : n === 0 ? "PK" : String(n)) : "";
+      const o = isNum(odds) ? ` (${priced(odds)})` : "";
+      return `${esc(abbr)}${main ? " " + main : ""}${o}`;
+    };
+    const keys = ["draftkings", "fanduel"].filter(k => B[k] && bookHasLine(B[k]));
+    if (!keys.length) return "";
+    const spreadLabel = kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread";
+    const blocks = keys.map(k => {
+      const b = B[k], name = BOOKNAME(k);
+      const src = k === "draftkings" && b.source !== "The Odds API" ? `${name} · ESPN copy` : `${name} · ${b.source || "The Odds API"}`;
+      const rows = [];
+      if (kind !== "soccer" && kind !== "mma" && (isNum(b.awaySpread) || isNum(b.homeSpread)))
+        rows.push(`<li><span>${spreadLabel}</span><span>${pair(g.away.abbr, b.awaySpread, b.awaySpreadOdds)}</span><span>${pair(g.home.abbr, b.homeSpread, b.homeSpreadOdds)}</span></li>`);
+      if (isNum(b.awayML) || isNum(b.homeML))
+        rows.push(`<li><span>Moneyline</span><span>${esc(g.away.abbr)} ${priced(b.awayML) || "N/A"}</span><span>${esc(g.home.abbr)} ${priced(b.homeML) || "N/A"}</span></li>`);
+      if (kind === "soccer" && isNum(b.drawML))
+        rows.push(`<li><span>Draw</span><span>${priced(b.drawML)}</span><span></span></li>`);
+      if (isNum(b.total))
+        rows.push(`<li><span>${kind === "mma" ? "Total rounds" : "Total"}</span><span>O ${b.total}${isNum(b.overOdds) ? ` (${priced(b.overOdds)})` : ""}</span><span>U ${b.total}${isNum(b.underOdds) ? ` (${priced(b.underOdds)})` : ""}</span></li>`);
+      return `<div class="cmp-out"><p class="cmp-out-src">${esc(src)}</p><ul class="cmp-out-rows">${rows.join("")}</ul></div><p class="note">${esc(name)} is not a legal online sportsbook in Florida. These prices are a market reference only.</p>`;
+    }).join("");
+    return `<div class="card"><h3>Odds comparison</h3><div class="noline">No Hard Rock Bet line for this game.</div><p class="cmp-out-kicker">Out-of-state prices below are for comparison only. Not available in Florida.</p>${blocks}${affLine()}</div>`;
   }
 
   function booksCard(g, kind, lg) {
@@ -1298,6 +1363,10 @@
     // some MLS lines) would render an all-"N/A" column. The footnote names the books left out.
     const allBooks = books;
     books = books.filter(bk => B[bk.key]);
+    if (visitorFlorida() && !postedBook(g, "hardrockbet")) {
+      const snap = outOfStateSnapshot(g, kind, B);
+      if (snap) return snap;
+    }
     const missing = allBooks.filter(bk => !B[bk.key]);
     const missNote = !books.length ? "" : missing.length ? ` No ${missing.map(bk => bk.name).join(" or ")} line for this game at the last pull, so ${missing.length > 1 ? "those columns are" : "that column is"} hidden.` : "";
     const markets = [];
@@ -2322,7 +2391,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, teamRow, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

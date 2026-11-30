@@ -1317,9 +1317,8 @@
     const staleBanner = staleBooks.length ? `<div class="stale-note" role="status"><b>Odds are stale.</b> ${staleBooks.map(bk => `${esc(bk.name)} as of ${esc(fullET(B[bk.key].asOf))}`).join("; ")}. These are the last successful pulls, not a live board.</div>` : "";
     const ev = GEO() ? GEO().current() : null, out = ev && ev.state ? books.map(b => b.key).filter(k => !bookAvail(k)) : [];   // only books with a column here (BetMGM has no odds data)
     const outNote = !out.length ? ""
-      : ev.state === "FL" ? " Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison only."
       : ` ${out.map(k => BOOKNAME(k)).join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${esc(ev.stateName)}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.`;
-    const nHave = books.filter(bk => B[bk.key]).length;
+    const legalHave = books.filter(bk => B[bk.key] && bookAvail(bk.key)).length;
     const OA = META.oddsApi || {}, every = OA.gameInterval || (OA.cadence || {}).games || 30;
     const pace = OA.level === "stop" ? " Odds API pulls are paused for the rest of the billing month (credit budget reached); showing the last pull."
                : OA.level === "slow-games" ? ` Refresh slowed to about every ${every >= 60 ? `${+(every / 60).toFixed(1)} h` : `${every} min`} to stay within this month's credit budget.` : "";
@@ -1327,18 +1326,23 @@
     // newest of the meta stamp and this game's own book stamps (an edge-cached meta.json can lag the game file)
     const lastPull = [HR.asOf, ...Object.values(B).map(b => b.asOf)].filter(Boolean).sort().pop();
     const everyLabel = every >= 60 ? `${+(every / 60).toFixed(1)} h` : `${every} min`;
-    const asof = lastPull ? `<p class="books-asof">Lines as of ${esc(timeET(lastPull))} · refreshed about every ${esc(everyLabel)}</p>` : "";
     const hrNote = (HR.asOf ? `Hard Rock Bet, FanDuel and DraftKings via The Odds API. Pre-game lines only: they're hidden once a game starts.`
                             : "Hard Rock Bet, FanDuel and DraftKings via The Odds API; no pull yet.") + pace;
     const dkNote = dkPaid ? "DraftKings' opening line (line movement) comes from ESPN. "
                  : B.draftkings ? "DraftKings here is ESPN's copy (The Odds API had no DraftKings line for this game at the last pull). " : "";
+    const fl = ev && ev.state === "FL";
+    const sourceDetail = `${hrNote}${missNote}${dkNote ? " " + dkNote.trim() : ""}`.replace(/\s+/g, " ").trim();
+    const asofLead = lastPull ? `Lines as of ${esc(timeET(lastPull))} · refreshed about every ${esc(everyLabel)}` : "";
+    const asof = (asofLead || (fl && sourceDetail)) ? `<p class="books-asof">${asofLead}${fl && sourceDetail ? `${asofLead ? ". " : ""}${sourceDetail}` : ""}</p>` : "";
+    const FL_FOOT = "Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison only.";
+    const note = fl ? FL_FOOT : `${legalHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}`;
     if (!books.length) {   // no book has a current line: say why instead of a table of N/A
       const closed = allBooks.some(bk => staleB[bk.key] && staleB[bk.key].stale);
       const why = closed ? "Pre-game lines closed when the game started." : HR.asOf ? "No sportsbook posted a line for this game at the last pull." : "No sportsbook lines yet.";
       return `<div class="card"><h3>Odds comparison</h3><div class="note">${why} ${hrNote}</div>${affLine()}</div>`;
     }
     return `<div class="card"><h3>Odds comparison</h3>${staleBanner}${pkCard(g, kind)}${asof}<div class="tbl-wrap"><table class="books${lvOn ? " lv-on" : ""}"><thead><tr><th>Market</th>${head}${lvOn ? `<th class="lv-fair">Fair line<span class="src">no-vig consensus</span></th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="note">${nHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}</div>${lvOn ? LV.note : ""}${affLine()}</div>`;
+      <div class="note">${note}</div>${lvOn ? LV.note : ""}${affLine()}</div>`;
   }
 
   function lastFive(t, det, ts) {

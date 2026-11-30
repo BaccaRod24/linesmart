@@ -2083,7 +2083,7 @@ a.contact-cta:hover{color:var(--accent)}
 .footer .tool-links a{color:var(--mute);font-weight:600;font-size:var(--fs-sm)}
 .footer .tool-links a:hover{color:var(--accent)}
 @media (max-width:760px){
-  .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .tool{flex-direction:column;align-items:flex-start;gap:6px;padding:10px}
   .tool::after{display:none}
   .tool small{display:none}
@@ -2982,9 +2982,24 @@ h1,.phero h1,.legal h1,.pv-h1{
 .intro h1,html.ls-js .intro h1,.intro.js h1{
   font-size:var(--fs-xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
-#intro > h1{font-size:var(--fs-lg);font-weight:700;line-height:1.25;letter-spacing:-.01em;margin:0 0 6px}
+#intro > h1{font-size:var(--fs-lg);font-weight:700;line-height:1.25;letter-spacing:-.01em;margin:0 0 6px;padding-top:18px}
 .more-odds{margin-top:8px}
 .more-odds > h2.section-title{font-size:var(--fs-14);font-weight:700;letter-spacing:0;text-transform:none;color:var(--txt)}
+.more-odds > p{font-size:var(--fs-sm);line-height:1.55;color:var(--mute);margin:0 0 8px;max-width:760px}
+/* First paint matches the reordered home: H1, 21+ line, then #app, then the lists.
+   #app keeps the skeleton and a reserved slate height so it cannot collapse to 0. */
+body.app #intro{display:contents}
+body.app #intro > h1{order:1}
+body.app #intro > .intro-rg{order:2}
+body.app #app{order:3;min-height:max(280px,calc(100dvh - 240px))}
+body.app #intro > :not(h1):not(.intro-rg),body.app #moreOdds{order:4}
+body.app #homeStates{order:5}
+body.app > .footer{order:6}
+body.app #intro > h1,body.app #intro > .intro-rg,body.app #intro > p,body.app #intro > .sx-pre,body.app #intro > .home-cards,body.app #intro > .sx-discover,body.app > #moreOdds{
+  width:100%;max-width:1280px;margin-left:auto;margin-right:auto;box-sizing:border-box;
+  padding-left:max(20px,var(--sl));padding-right:max(20px,var(--sr));
+}
+#app #moreOdds{max-width:none;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
 @media (max-width:640px){
   h1,.phero h1,.legal h1,.pv-h1,.page-head h1,.wx-page h1{font-size:var(--fs-xl)}
 }

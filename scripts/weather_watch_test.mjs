@@ -87,7 +87,7 @@ try {
       days,
       rows: cards.map(a => {
         const r = a.getBoundingClientRect();
-        const chips = [...a.querySelectorAll(".wx-f")].map(c => ({ k: c.dataset.k, on: c.classList.contains("is-on"), t: c.textContent.replace(/\s+/g, " ").trim(), icons: c.querySelectorAll("svg").length }));
+        const chips = [...a.querySelectorAll(".wx-f")].map(c => ({ k: c.dataset.k, on: c.classList.contains("is-on"), t: c.textContent.replace(/\s+/g, " ").trim(), icons: c.querySelectorAll("svg").length, sized: [...c.querySelectorAll("svg.wx-fi")].every(s => s.getAttribute("width") === "14" && s.getAttribute("height") === "14" && Math.round(s.getBoundingClientRect().width) === 14) }));
         return {
           href: a.getAttribute("href"),
           aria: a.getAttribute("aria-label") || "",
@@ -122,7 +122,7 @@ try {
   check(!!live && live.live && live.when === "10:45 - 1st" && live.cls.includes("is-multi") && live.cls.includes("is-wind") && live.cls.includes("is-cold"), `live clock is the time pill (${live && live.when}; ${live && live.cls})`);
   const cold = wideInfo.rows.find(r => r.nm === "Cold @ Snap");
   check(!!cold && cold.chips.find(c => c.k === "wind").t === "4 mph" && cold.chips.find(c => c.k === "cold").t === "−6°F (feels −12°F)" && cold.chips.find(c => c.k === "cold").on, `no gusts when equal, unicode minus (${cold && cold.chips.map(c => c.t).join(" / ")})`);
-  check(wideInfo.rows.every(r => r.chips.length === 3 && r.chips.every(c => c.icons === 1)), "each card has wind, temp, and precip chips with icons");
+  check(wideInfo.rows.every(r => r.chips.length === 3 && r.chips.every(c => c.icons === 1 && c.sized)), "each chip icon is a 14px svg in the markup and on screen");
   check(wideInfo.rows[0].x !== wideInfo.rows[1].x && Math.abs(wideInfo.rows[0].y - wideInfo.rows[1].y) <= 1, "first two cards of a day sit side by side");
   check(cold.w === wideInfo.rows[0].w && cold.x === wideInfo.rows[0].x, `a day with one game stays one card wide (${cold.w} vs ${wideInfo.rows[0].w})`);
   check(wideInfo.rows.every(r => (r.nm.match(/@/g) || []).length === 1), "each card names one matchup");

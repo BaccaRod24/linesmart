@@ -2377,10 +2377,61 @@
     const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
     document.documentElement.classList.toggle("ls-sub", h0 === "props" || h0 === "stats" || h0 === "value" || h0 === "live");
   }
+  // Home order is visual only. Crawlable nodes stay in #intro in the raw HTML and are moved after load.
+  // Nothing is hidden. The empty newsletter slot can go; the footer signup stays.
+  function parkHomeSeo() {
+    const intro = document.getElementById("intro");
+    if (!intro) return;
+    const rg = intro.querySelector(".intro-rg") || document.querySelector(".intro-rg");
+    const pre = document.querySelector(".sx-pre");
+    const hc = document.getElementById("homeCards");
+    const disc = document.querySelector(".sx-discover");
+    const paras = [...document.querySelectorAll("#intro > p:not(.intro-rg), #moreOdds > p")];
+    const ordered = [pre, hc, disc, ...paras].filter((n, i, a) => n && a.indexOf(n) === i);
+    const anchor = rg && rg.parentNode === intro ? rg : null;
+    for (const n of ordered) {
+      if (anchor) intro.insertBefore(n, anchor);
+      else intro.appendChild(n);
+    }
+    const more = document.getElementById("moreOdds");
+    if (more) more.remove();
+  }
+  function placeHome() {
+    const intro = document.getElementById("intro");
+    const appEl = document.getElementById("app");
+    if (!intro || !appEl || intro.hidden || !appEl.querySelector(".slate")) return;
+    const h1 = intro.querySelector("h1");
+    const rg = intro.querySelector(".intro-rg");
+    if (h1 && rg && h1.nextElementSibling !== rg) h1.after(rg);
+    const tools = appEl.querySelector(".tools");
+    const hc = document.getElementById("homeCards");
+    if (hc && tools) tools.after(hc);
+    else if (hc && appEl.querySelector(".slate")) appEl.querySelector(".slate").after(hc);
+    let more = document.getElementById("moreOdds");
+    if (!more) {
+      more = document.createElement("section");
+      more.id = "moreOdds";
+      more.className = "more-odds";
+      const h = document.createElement("h2");
+      h.className = "section-title";
+      h.id = "moreOddsTitle";
+      h.textContent = "More odds today";
+      more.appendChild(h);
+    }
+    const pre = document.querySelector(".sx-pre");
+    const disc = document.querySelector(".sx-discover");
+    const paras = [...intro.querySelectorAll(":scope > p:not(.intro-rg)")];
+    appEl.appendChild(more);
+    [pre, disc, ...paras].forEach(n => { if (n) more.appendChild(n); });
+    const news = intro.querySelector(".news-intro");
+    if (news && !news.textContent.trim() && !news.querySelector("a, form, input")) news.remove();
+  }
   async function route() {
+    parkHomeSeo();
     syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
     await routeBody();
+    placeHome();
     const P = window.LSProApp, Gt = window.LSProGate;
     if (!P || !P.enhance || !Gt || !Gt.context) return;
     try { await P.enhance(Gt.context()); } catch (e) { console.warn(e); }

@@ -1820,7 +1820,30 @@ def schedule_retirement_tests():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def home_order_tests():
+    """PR-8: visual reorder only. Raw HTML keeps #intro, the H1, both paragraphs, and the links."""
+    src = (ROOT / "site" / "index.html").read_text()
+    app = (ROOT / "site" / "assets" / "app.js").read_text()
+    h1 = "Free sports odds comparison, player props and matchups"
+    check(src.find('id="intro"') < src.find('id="app"'), "raw HTML: #intro stays before the #app shell")
+    check(f"<h1 id=\"introTitle\">{h1}</h1>" in src, "raw HTML: H1 text unchanged")
+    check(src.count("LineSmart compares <strong>Hard Rock Bet</strong>") == 1, "raw HTML: first intro paragraph stays")
+    check('class="intro-more"' in src and 'href="nfl/"' in src and 'href="ufc/"' in src, "raw HTML: second intro paragraph and hub links stay")
+    check('class="intro-rg"' in src and "1-800-GAMBLER" in src and "1-833-PLAYWISE" in src, "raw HTML: 21+ line stays")
+    check("noindex" not in src.lower(), "raw HTML: no noindex")
+    check("<title>LineSmart: Free Sports Odds Comparison, Props &amp; Matchups</title>" in src, "title unchanged")
+    check('name="description" content="Free sports odds comparison: Hard Rock Bet, DraftKings and FanDuel lines side by side, plus props with hit rates, matchups, weather and a bet tracker. 21+."' in src, "meta description unchanged")
+    check('rel="canonical" href="https://linesmart.app/"' in src, "canonical unchanged")
+    check('type="application/ld+json"' in src and '"@type":"Organization"' in src and '"@type":"WebSite"' in src, "structured data unchanged")
+    check('data-news-signup="home"' not in src and 'data-news-signup="footer"' in src, "empty home newsletter dropped; footer signup stays")
+    check('createElement("h2")' in app and 'moreOddsTitle' in app and "More odds today" in app, "More odds today is an H2 created after load")
+    check("sx-pre-h" not in app or ".remove()" not in app.split("placeHome")[1].split("function route")[0], "the reorder does not delete the Odds heading")
+    moved = app.split("function placeHome")[1].split("async function route")[0]
+    check("style.display" not in moved and ".hidden =" not in moved and "display:none" not in moved, "placeHome does not hide the moved lists")
+
+
 def main():
+    home_order_tests()
     age_notice_shell_tests()
     board_link_tests()
     schedule_retirement_tests()
@@ -2421,6 +2444,14 @@ def main():
         check(not OFFER.search(block), "homepage cards: no hard-coded offers")
         src_ix = (ROOT / "site" / "index.html").read_text()
         check(re.search(re.escape(SP.HOME_START) + re.escape(SP.HOME_END), src_ix), "committed site/index.html keeps empty homepage markers")
+        intro_at, app_at = ih.find('id="intro"'), ih.find('id="app"')
+        check(0 < intro_at < app_at, "built home: #intro stays before the empty #app shell")
+        check("Free sports odds comparison, player props and matchups" in ih, "built home: H1 text unchanged")
+        check(ih.split('id="intro"', 1)[1].split('id="app"', 1)[0].count("<p") >= 2, "built home: intro paragraphs stay in #intro")
+        check('class="sx-pre-h"' in block and ">Odds</h2>" in block, "built home: Odds stays an H2")
+        check('id="homeCards"' in block and 'class="sx-discover"' in block, "built home: cards and weekly lists stay in the HTML")
+        check("display:none" not in block and "display: none" not in block, "built home: odds lists are not display:none")
+        check('id="moreOdds"' not in ih, "built home: More odds today is not baked into the raw HTML")
         check(not (ROOT / "site" / "nfl").exists() or not os.popen(f"git -C {ROOT} ls-files site/nfl site/ufc site/data/pages.json").read().strip(), "generated pages are not committed")
 
         # ---- archive: closing lines -> final -> past page -> pruned

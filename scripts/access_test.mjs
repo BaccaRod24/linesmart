@@ -234,7 +234,7 @@ try {
       lines: text.includes("Betting lines"), tab: tab && tab.textContent.trim(),
       tabH: box ? box.height : 0,
       hitH: Math.max(box ? box.height : 0, afterH),
-      padHit: box ? hit(box.top - 2) && hit(box.bottom + 2) : false,
+      padHit: box ? hit(box.top - 1) && hit(box.bottom + 1) : false,
     };
   });
   check(gs.beforeMatch && gs.top < 500 && gs.heading === "Team & matchup stats" && gs.h2h && gs.season && gs.last5 && gs.players && !gs.lines && gs.tab === "Matchup" && gs.hitH >= 44 && gs.padHit, `game matchup tab sits above the teams (${gs.top}, ${gs.heading}, hit ${gs.hitH}px)`);

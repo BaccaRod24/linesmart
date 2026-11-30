@@ -266,11 +266,11 @@
     const lose = !held && g.state === "post" && isNum(t.score) && isNum(other.score) && +t.score < +other.score;
     let chips = "";
     if (showOdds && o) {
-      const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, am(o.overOdds), totalArrow(g))
-                                  : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, am(o.underOdds));
-      const open = lineBook ? "" : openHtml(g, side);
-      chips = kind === "soccer" ? chip(am(o[side + "ML"])) + tot
-        : chip(line(o[side + "Spread"]), am(o[side + "SpreadOdds"]), spreadArrow(g, side), open) + chip(am(o[side + "ML"])) + tot;
+      const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, cardSpread(o.overOdds), totalArrow(g))
+                                  : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, cardSpread(o.underOdds));
+      const open = openHtml(g, side);
+      chips = kind === "soccer" ? chip(cardSpread(o[side + "ML"])) + tot
+        : chip(cardSpread(o[side + "Spread"]), cardSpread(o[side + "SpreadOdds"]), spreadArrow(g, side), open) + chip(cardSpread(o[side + "ML"])) + tot;
     }
     const poss = g.state === "in" && g.live && g.live.situation && g.live.situation.possession && String(g.live.situation.possession) === String(t.id) ? `<span class="poss" title="Possession"><span class="sr-only">(has the ball)</span></span>` : "";
     return `<div class="trow ${lose ? "lose" : ""}">${logo(t, "tl")}<div class="tn"><div class="tname">${t.rank ? `<span class="rk">#${t.rank}</span>` : ""}<span class="nm-l">${esc(t.name)}</span><span class="nm-s">${esc(t.short || t.name)}</span>${poss}</div>
@@ -2390,7 +2390,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, teamRow, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

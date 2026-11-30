@@ -332,7 +332,7 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
   .page-head .seg.seg-3{flex-wrap:wrap}
   .page-head .seg.seg-3 button{flex:1 1 0;min-height:44px;padding:0 6px;font-size:var(--fs-sm);line-height:1.15;text-align:center;white-space:normal}
   .page-head .seg.seg-stand{width:100%}
-  .page-head .seg.seg-stand button,.page-head .seg.seg-stand a{flex:1 1 0;min-width:0;min-height:42px;padding:5px 3px;font-size:var(--fs-xs);line-height:1.15;text-align:center;white-space:normal}
+  .page-head .seg.seg-stand button,.page-head .seg.seg-stand a{flex:1 1 0;min-width:0;min-height:42px;padding:5px 2px;font-size:var(--fs-2xs);line-height:1.15;text-align:center;white-space:nowrap}
   .grid,.cols{grid-template-columns:minmax(0,1fr)}
   .c3 .trow,.c3 .gt-head{grid-template-columns:30px minmax(0,1fr) auto repeat(3,62px);column-gap:6px}
   .c2 .trow,.c2 .gt-head{grid-template-columns:30px minmax(0,1fr) auto repeat(2,66px);column-gap:6px}
@@ -2866,8 +2866,8 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-game{min-height:44px;align-items:center}
 }
 
-/* Home intro is 24px at every width. Hub, props, and stats titles (.page-head h1) stay 30px,
-   including on a phone. Other H1s are 30px above 640px and 24px at 640 and under. */
+/* Home intro is 24px at every width. Hub, props, and stats titles are 30px above 640px
+   and 24px at 640 and under, the same as the weather page. */
 h1,.phero h1,.legal h1,.pv-h1{
   font-size:var(--fs-2xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
@@ -2878,10 +2878,7 @@ h1,.phero h1,.legal h1,.pv-h1{
   font-size:var(--fs-xl);font-weight:800;line-height:1.15;letter-spacing:-.03em;
 }
 @media (max-width:640px){
-  h1,.phero h1,.legal h1,.pv-h1{font-size:var(--fs-xl)}
-  .page-head h1{font-size:var(--fs-2xl)}
-  /* Weather watch keeps the 24px phone heading from its own page. Hub, props, and stats stay 30. */
-  .wx-page h1{font-size:var(--fs-xl)}
+  h1,.phero h1,.legal h1,.pv-h1,.page-head h1,.wx-page h1{font-size:var(--fs-xl)}
 }
 /* Active league chip: a flat ring instead of the soft blue glow. Blur stays on the sticky header and the bottom nav. */
 .tab.active{box-shadow:0 0 0 1px var(--accent)}

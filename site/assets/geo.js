@@ -192,7 +192,7 @@
         <div class="of-list">${ev.offers.map(o => {
           const rel = o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener";
           const lines = o.offer
-            ? `<span class="of-nm">${esc(o.offer)}</span><span class="of-sub">${esc(o.name)}</span>${o.detail ? `<span class="of-sub">${esc(o.detail)}</span>` : ""}`
+            ? `<span class="of-nm">${esc(o.offer)}</span><span class="of-sub">${esc(o.name)} · legal online in ${esc(ev.state)}</span>${o.detail ? `<span class="of-sub">${esc(o.detail)}</span>` : ""}`
             : `<span class="of-nm">Bet on ${esc(o.name)}</span><span class="of-sub">${o.affiliate ? "Partner link" : "Official site"} · legal online in ${esc(ev.state)}</span>`;
           return `<a class="of-book of-${esc(o.key)}" data-book="${esc(o.key)}" href="${esc(o.url)}" target="_blank" rel="${rel}"><span class="of-txt">${lines}${AD}</span><span class="of-go" aria-hidden="true">↗</span></a>`;
         }).join("")}</div>

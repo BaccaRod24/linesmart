@@ -514,7 +514,7 @@ for (const lg of ["nfl", "nba"]) {
     check(o && /may earn a commission from sportsbook links/.test(o.text) && /never changes the odds/.test(o.text) && /state-specific/.test(o.text), "FL offer: short affiliate disclosure", "geo");
     const flFoot = await p.$eval("[data-rg-local]", e => ({ hidden: e.hidden, t: e.innerText }));
     check(!flFoot.hidden && /PLAYWISE/.test(flFoot.t), "FL footer: Florida helpline line shown", "geo");
-    check(o && o.hrefs[0] === "https://www.hardrock.bet/" && !/\$\d|bonus|promo/i.test(o.text), "FL offer: official site, no bonus/promo claims", "geo");
+    check(o && o.hrefs[0] === "https://www.hardrock.bet/" && /Bet \$5, get up to \$500 in No Sweat Bets/.test(o.text) && /Hard Rock Bet · legal online in FL/.test(o.text) && !/free bets?/i.test(o.text) && !/DraftKings|FanDuel/.test(o.text), "FL offer: Hard Rock $500 line, legal in FL, no free bet", "geo");
     check(!(await dkfdLinks(p)).length, "FL home: no DraftKings/FanDuel/BetMGM links", "geo");
     check((await p.$eval("#stateBtn .st-l", e => e.textContent)) === "FL" && seen.some(u => /ipdata/.test(u)), "FL: lookup used (stubbed) and header shows FL", "geo");
     const cached = await p.evaluate(() => JSON.parse(localStorage.getItem("ls-geo") || "{}"));

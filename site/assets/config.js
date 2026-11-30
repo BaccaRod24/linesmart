@@ -46,14 +46,18 @@ window.SITE_CONFIG = {
     enabled: true,
     order: ["hardrockbet", "draftkings", "fanduel", "betmgm"],
     books: {
-      hardrockbet: { name: "Hard Rock Bet", officialUrl: "https://www.hardrock.bet/", affiliateUrl: "" },
+      hardrockbet: {
+        name: "Hard Rock Bet", officialUrl: "https://www.hardrock.bet/", affiliateUrl: "",
+        offer: "Bet $5, get up to $500 in No Sweat Bets",
+        detail: "New users. Through December 31.",
+      },
       draftkings: {
         name: "DraftKings Sportsbook", officialUrl: "https://sportsbook.draftkings.com/", affiliateUrl: "",
         offer: "Bet $5, get $150 in bonus bets",
         detail: "Paid out over 14 days. Ends Jan 10, 2027.",
         endsAt: "2027-01-10T23:59:00-05:00",
       },
-      fanduel: { name: "FanDuel Sportsbook", officialUrl: "https://sportsbook.fanduel.com/", affiliateUrl: "", endsAt: "2026-11-30T23:59:00-05:00" },
+      fanduel: { name: "FanDuel Sportsbook", officialUrl: "https://sportsbook.fanduel.com/", affiliateUrl: "" },
       // BetMGM: offers + state book list only (no BetMGM odds data, so no odds column). Never shown in FL.
       betmgm: { name: "BetMGM Sportsbook", officialUrl: "https://sports.betmgm.com/", affiliateUrl: "" },
     },

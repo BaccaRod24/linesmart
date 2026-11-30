@@ -51,8 +51,20 @@ const BONUS_LABEL = /\bBonus bets?\b/g;
 const copyFiles = [...fs.readdirSync("site").filter(f => f.endsWith(".html")), ...fs.readdirSync("site/assets").filter(f => f.endsWith(".js") && f !== "slip-core.js").map(f => "assets/" + f)];
 check(read("assets/bets-core.js").includes('const BONUS_LABEL = "Bonus bet"'), "bets-core.js: Bonus bet is the tracker label constant");
 check(read("assets/bets.js").includes("BONUS_LABEL"), "bets.js: review and list use the Bonus bet label");
+const DK_OFFER = "Bet $5, get $150 in bonus bets";
+const HR_OFFER = "Bet $5, get up to $500 in No Sweat Bets";
+check(PROMO.test("free bet") && PROMO.test("free bets") && !PROMO.test("sweatshirt"), "compliance still blocks free bet wording");
 for (const f of copyFiles) {
   let src = read(f);
+  if (f === "assets/config.js") {
+    check(src.includes(DK_OFFER), "config.js: DraftKings card is Bet $5, get $150 in bonus bets");
+    check(src.includes("Paid out over 14 days. Ends Jan 10, 2027."), "config.js: DraftKings detail line");
+    check(src.includes('endsAt: "2027-01-10T23:59:00-05:00"'), "config.js: DraftKings card ends Jan 10, 2027 at 11:59 PM ET");
+    check(src.includes(HR_OFFER) && src.includes("New users. Through December 31."), "config.js: Hard Rock card is the $500 No Sweat line");
+    check(/fanduel:\s*\{[^}]*\}/.test(src) && !/fanduel:\s*\{[^}]*endsAt/.test(src), "config.js: FanDuel card has no endsAt");
+    check(!/free bets?/i.test(src) && !/League Pass/.test(src) && !/\$200/.test(src), "config.js: no free bet, $200, or League Pass offer");
+    src = src.split(DK_OFFER).join("").split(HR_OFFER).join("");
+  }
   if (TRACKER_LABEL_FILES.has(f)) {
     const promoHits = src.match(PROMO) || [];
     check(promoHits.every(h => /^Bonus bets?$/.test(h)), `${f}: the only promo phrase allowed is the Bonus bet label (${promoHits.join(", ") || "none"})`);

@@ -37,16 +37,26 @@ window.SITE_CONFIG = {
     ttlHours: 24,
     hosts: ["linesmart.app", "www.linesmart.app"],
   },
-  // Sportsbook offers, shown only in states where that book runs a legal online sportsbook
-  // (assets/books-by-state.js). `affiliateUrl`: put the real tracking link here once approved; until then
-  // the card links to the book's official public site with no promo claims. Never add bonus amounts that
-  // aren't in an approved, current offer. When any affiliateUrl is set, also set affiliate.enabled = true.
+  // Sportsbook cards, shown only in states where that book runs a legal online sportsbook
+  // (assets/books-by-state.js). `offer` and `detail` are the approved current line for that card.
+  // `endsAt` is an ISO time with the ET offset; the card drops out at that instant (geo-core.js).
+  // The book stays in the odds either way. `affiliateUrl`: the tracking link once approved; until then
+  // the card links to the official site. When any affiliateUrl is set, also set affiliate.enabled = true.
   offers: {
     enabled: true,
     order: ["hardrockbet", "draftkings", "fanduel", "betmgm"],
     books: {
-      hardrockbet: { name: "Hard Rock Bet", officialUrl: "https://www.hardrock.bet/", affiliateUrl: "" },
-      draftkings: { name: "DraftKings Sportsbook", officialUrl: "https://sportsbook.draftkings.com/", affiliateUrl: "" },
+      hardrockbet: {
+        name: "Hard Rock Bet", officialUrl: "https://www.hardrock.bet/", affiliateUrl: "",
+        offer: "Bet $5, get up to $500 in No Sweat Bets",
+        detail: "New users. Through December 31.",
+      },
+      draftkings: {
+        name: "DraftKings Sportsbook", officialUrl: "https://sportsbook.draftkings.com/", affiliateUrl: "",
+        offer: "Bet $5, get $150 in bonus bets",
+        detail: "Paid out over 14 days. Ends Jan 10, 2027.",
+        endsAt: "2027-01-10T23:59:00-05:00",
+      },
       fanduel: { name: "FanDuel Sportsbook", officialUrl: "https://sportsbook.fanduel.com/", affiliateUrl: "" },
       // BetMGM: offers + state book list only (no BetMGM odds data, so no odds column). Never shown in FL.
       betmgm: { name: "BetMGM Sportsbook", officialUrl: "https://sports.betmgm.com/", affiliateUrl: "" },

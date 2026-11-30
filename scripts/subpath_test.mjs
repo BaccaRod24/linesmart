@@ -500,7 +500,9 @@ for (const lg of ["nfl", "nba"]) {
     p.on("pageerror", e => errors.push("geo: " + e.message));
     return { ctx, p, seen };
   };
-  const offers = p => p.evaluate(() => { const c = document.querySelector("[data-offers]"); return c ? { status: c.dataset.status || "ok", books: [...c.querySelectorAll("[data-book]")].map(a => a.dataset.book), text: c.innerText, hrefs: [...c.querySelectorAll("a[data-book]")].map(a => a.href) } : null; });
+  const offers = p => p.evaluate(() => { const c = document.querySelector("[data-offers]"); if (!c) return null;
+    const cards = [...c.querySelectorAll("a[data-book]")].map(a => ({ book: a.dataset.book, text: a.innerText, href: a.href }));
+    return { status: c.dataset.status || "ok", books: cards.map(a => a.book), text: c.innerText, hrefs: cards.map(a => a.href), cards }; });
   // any link to DraftKings/FanDuel/BetMGM: sportsbook URLs or bet-tracker quick-log shortcuts (bk=draftkings)
   const dkfdLinks = p => p.$$eval("a[href]", as => as.map(a => a.href).filter(h => /draftkings|fanduel|betmgm/i.test(h)));
   { // Florida visitor via (stubbed) geo-IP lookup
@@ -512,7 +514,7 @@ for (const lg of ["nfl", "nba"]) {
     check(o && /may earn a commission from sportsbook links/.test(o.text) && /never changes the odds/.test(o.text) && /state-specific/.test(o.text), "FL offer: short affiliate disclosure", "geo");
     const flFoot = await p.$eval("[data-rg-local]", e => ({ hidden: e.hidden, t: e.innerText }));
     check(!flFoot.hidden && /PLAYWISE/.test(flFoot.t), "FL footer: Florida helpline line shown", "geo");
-    check(o && o.hrefs[0] === "https://www.hardrock.bet/" && !/\$\d|bonus|promo/i.test(o.text), "FL offer: official site, no bonus/promo claims", "geo");
+    check(o && o.hrefs[0] === "https://www.hardrock.bet/" && /Bet \$5, get up to \$500 in No Sweat Bets/.test(o.text) && /Hard Rock Bet · legal online in FL/.test(o.text) && !/free bets?/i.test(o.text) && !/DraftKings|FanDuel/.test(o.text), "FL offer: Hard Rock $500 line, legal in FL, no free bet", "geo");
     check(!(await dkfdLinks(p)).length, "FL home: no DraftKings/FanDuel/BetMGM links", "geo");
     check((await p.$eval("#stateBtn .st-l", e => e.textContent)) === "FL" && seen.some(u => /ipdata/.test(u)), "FL: lookup used (stubbed) and header shows FL", "geo");
     const cached = await p.evaluate(() => JSON.parse(localStorage.getItem("ls-geo") || "{}"));
@@ -530,7 +532,8 @@ for (const lg of ["nfl", "nba"]) {
       await p.selectOption("#stSel", "NJ"); await p.click("#stSave"); await p.waitForTimeout(600);
       const nj = await offers(p);
       check(nj && JSON.stringify([...nj.books].sort()) === '["betmgm","draftkings","fanduel","hardrockbet"]', `override NJ: all four offers incl. BetMGM (${nj && nj.books})`, "geo");
-      check(nj && nj.hrefs.includes("https://sports.betmgm.com/") && /21\+/.test(nj.text) && /1-800-GAMBLER/.test(nj.text) && !/\$\d|bonus|promo/i.test(nj.text), "NJ: BetMGM official link, 21+ and helpline, no bonus claims", "geo");
+      const mgm = nj && nj.cards.find(c => c.book === "betmgm");
+      check(mgm && mgm.href === "https://sports.betmgm.com/" && /21\+/.test(nj.text) && /1-800-GAMBLER/.test(nj.text) && !/\$\d|bonus|promo/i.test(mgm.text), "NJ: BetMGM official link, 21+ and helpline, no bonus claims on the BetMGM card", "geo");
       check(!(await p.$$eval(".books thead th", ths => ths.filter(t => /BetMGM/i.test(t.innerText)).length)), "NJ game: no BetMGM odds column", "geo");
       check(nj && /Call or text 1-800-GAMBLER/.test(nj.text) && !/PLAYWISE/.test(nj.text) && /may earn a commission/.test(nj.text), "NJ offer: 1-800-GAMBLER only + affiliate disclosure", "geo");
       check(await p.$eval("[data-rg-local]", e => e.hidden && getComputedStyle(e).display === "none"), "NJ footer: Florida helpline line hidden", "geo");

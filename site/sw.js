@@ -78,10 +78,11 @@ async function cacheFirst(req) {
   if (res.ok) (await caches.open(SHELL)).put(req, res.clone());
   return res;
 }
-// These scripts decide Pro and routing. Cache-first kept the previous deploy's copy for the whole
-// visit that discovered the update. Online, fetch the new file and refresh the cache. Offline, the
-// cached copy still runs.
-const FRESH = new Set(["assets/pro-gate.js", "assets/pro-gate-core.js", "assets/account.js", "assets/app.js", "assets/load.js", "assets/access-core.js", "assets/box-core.js", "assets/week-core.js"]);
+// These files change together. Cache-first kept the previous deploy's copy for the whole visit that
+// discovered the update, so new markup (app.js, weather.js) could paint against yesterday's stylesheet
+// and an unsized SVG jumped to the 300px default. Online, fetch the new file and refresh the cache.
+// Offline, the cached copy still runs.
+const FRESH = new Set(["assets/pro-gate.js", "assets/pro-gate-core.js", "assets/account.js", "assets/app.js", "assets/load.js", "assets/access-core.js", "assets/box-core.js", "assets/week-core.js", "assets/weather.js", "assets/styles.css"]);
 async function networkFirstAsset(req) {
   const cache = await caches.open(SHELL);
   try {

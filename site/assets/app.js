@@ -2027,10 +2027,12 @@
   function wxFoot() {
     return `<p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p>`;
   }
-  function wxShell(n, body) {
+  function wxShell(n, body, error) {
+    // A failed load is not an empty slate. Leave the count line off so "0 outdoor games" does not sit over the error.
+    const sub = error ? "" : `<div class="sub">${n} outdoor game${n === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div>`;
     return `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
       <h1>Weather watch</h1>
-      <div class="sub">${n} outdoor game${n === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
+      ${sub}</div></div>
       ${body}
       ${wxFoot()}</div>`;
   }
@@ -2046,7 +2048,7 @@
     const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
     const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
     if (order.length && failed === order.length) {
-      app.innerHTML = wxShell(0, `<div class="empty"><h3>Couldn't load weather watches</h3><p>Try again in a moment.</p></div>`);
+      app.innerHTML = wxShell(0, `<div class="empty"><h3>Couldn't load weather watches</h3><p>Try again in a moment.</p></div>`, true);
       window.scrollTo(0, 0);
       return;
     }
@@ -2407,7 +2409,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, teamRow, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

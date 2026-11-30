@@ -171,10 +171,12 @@ try {
   const errInfo = await broken.page.evaluate(() => ({
     h: document.querySelector(".wx-page .empty h3")?.textContent || "",
     p: document.querySelector(".wx-page .empty p")?.textContent || "",
+    sub: document.querySelector(".wx-page .sub")?.textContent || "",
     note: /Open-Meteo\.com/.test(document.querySelector(".wx-page .note")?.textContent || ""),
     cards: document.querySelectorAll(".wx-list > li > a.wx-row").length,
   }));
   check(errInfo.h === "Couldn't load weather watches" && errInfo.p === "Try again in a moment." && errInfo.note && errInfo.cards === 0 && !/No weather watches right now/.test(errInfo.h), `error state when every index fails (${errInfo.h} / ${errInfo.p})`);
+  check(!errInfo.sub && !/outdoor game/.test(errInfo.sub), `error state drops the game-count line (${errInfo.sub || "none"})`);
   await broken.ctx.close();
 } finally {
   await browser.close();

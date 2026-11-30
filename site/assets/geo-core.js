@@ -7,8 +7,10 @@
  *         | "nobooks" (legal online, but none of our books) | "ok",
  *   state, stateName, source ("override" | "lookup" | null),
  *   available: book keys legal there (offer order; Hard Rock first), unavailable: book keys NOT legal there
- *   (only when the state is known), offers: [{ key, name, url, affiliate }], defaultBook, note }
- * Offers are only ever built for books in `available`, so a state where a book isn't legal can't get its CTA. */
+ *   (only when the state is known), offers: [{ key, name, url, affiliate, offer, detail, endsAt }], defaultBook, note }
+ * Offers are only ever built for books in `available`, so a state where a book isn't legal can't get its CTA.
+ * A book with endsAt drops out of offers at that instant. It stays in available, so the odds column is unchanged.
+ * evaluate(doc, offersCfg, loc, now): now is a ms timestamp or Date; omitted means Date.now(). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.GeoCore = factory();
@@ -43,15 +45,25 @@
     return { country: country.toUpperCase(), region: region && /^[A-Z]{2}$/.test(region) ? region : null };
   }
 
-  function offerFor(key, cfg) {
+  // Hidden at and after endsAt. A missing endsAt stays up. An unparseable endsAt stays down.
+  function offerOpen(b, now) {
+    if (!b || !b.endsAt) return true;
+    const end = Date.parse(b.endsAt);
+    if (!Number.isFinite(end)) return false;
+    return now < end;
+  }
+
+  function offerFor(key, cfg, now) {
     const b = ((cfg || {}).books || {})[key];
     if (!b) return null;
     const url = b.affiliateUrl || b.officialUrl || "";
     if (!/^https:\/\//.test(url)) return null;
-    return { key, name: b.name || key, url, affiliate: !!b.affiliateUrl };
+    const t = now == null ? Date.now() : (now instanceof Date ? now.getTime() : Number(now));
+    if (!offerOpen(b, t)) return null;
+    return { key, name: b.name || key, url, affiliate: !!b.affiliateUrl, offer: b.offer || "", detail: b.detail || "", endsAt: b.endsAt || "" };
   }
 
-  function evaluate(doc, cfg, loc) {
+  function evaluate(doc, cfg, loc, now) {
     const states = (doc && doc.states) || {};
     const order = ((cfg && cfg.order) || BOOK_KEYS).filter(k => BOOK_KEYS.includes(k));
     const base = { status: "unknown", state: null, stateName: null, source: loc ? loc.source : null, available: [], unavailable: [], offers: [], defaultBook: null, note: null };
@@ -64,7 +76,7 @@
     const available = order.filter(k => legalBooks.has(k));
     const unavailable = BOOK_KEYS.filter(k => !legalBooks.has(k));
     const status = !st.onlineLegal ? "notlegal" : available.length ? "ok" : "nobooks";
-    const offers = cfg && cfg.enabled === false ? [] : available.map(k => offerFor(k, cfg)).filter(Boolean);
+    const offers = cfg && cfg.enabled === false ? [] : available.map(k => offerFor(k, cfg, now)).filter(Boolean);
     return { ...base, status, state: code, stateName: st.name, available, unavailable, offers, defaultBook: available[0] || null, note: st.note || null, uncertain: !!st.uncertain };
   }
 

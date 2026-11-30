@@ -189,8 +189,13 @@
       const aff = ev.offers.some(o => o.affiliate) && window.LineSmart && window.LineSmart.affDisclosure ? window.LineSmart.affDisclosure("of-aff") : "";
       return `<section class="card offers" data-offers="${esc(ctx)}" aria-label="Sportsbooks in ${esc(ev.stateName)}">
         <div class="of-head"><h3>Sportsbooks in ${esc(ev.stateName)}</h3>${change}</div>
-        <div class="of-list">${ev.offers.map(o => `<a class="of-book of-${esc(o.key)}" data-book="${esc(o.key)}" href="${esc(o.url)}" target="_blank" rel="${o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener"}">
-          <span class="of-txt"><span class="of-nm">Bet on ${esc(o.name)}</span><span class="of-sub">${o.affiliate ? "Partner link" : "Official site"} · legal online in ${esc(ev.state)}</span>${AD}</span><span class="of-go" aria-hidden="true">↗</span></a>`).join("")}</div>
+        <div class="of-list">${ev.offers.map(o => {
+          const rel = o.affiliate ? "sponsored nofollow noopener" : "nofollow noopener";
+          const lines = o.offer
+            ? `<span class="of-nm">${esc(o.offer)}</span><span class="of-sub">${esc(o.name)}</span>${o.detail ? `<span class="of-sub">${esc(o.detail)}</span>` : ""}`
+            : `<span class="of-nm">Bet on ${esc(o.name)}</span><span class="of-sub">${o.affiliate ? "Partner link" : "Official site"} · legal online in ${esc(ev.state)}</span>`;
+          return `<a class="of-book of-${esc(o.key)}" data-book="${esc(o.key)}" href="${esc(o.url)}" target="_blank" rel="${rel}"><span class="of-txt">${lines}${AD}</span><span class="of-go" aria-hidden="true">↗</span></a>`;
+        }).join("")}</div>
         ${RG(ev.stateName, ev.state)}${aff || DISC}</section>`;
     }
     const msg = ev.status === "notlegal" ? `Online sports betting isn't legal in ${esc(ev.stateName)}, so we don't show sportsbook offers there. Odds and stats are for reference only.`

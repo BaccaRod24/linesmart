@@ -10,7 +10,9 @@ const OFFERS = window.SITE_CONFIG.offers;
 let pass = 0, fail = 0;
 const check = (ok, msg) => { if (ok) pass++; else { fail++; console.log("✗ " + msg); } };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const ev = (override, lookup) => G.evaluate(DOC, OFFERS, G.resolve(override, lookup));
+// Pinned before both welcome-card deadlines so the state checks stay about legality, not the clock.
+const SHOWN = Date.parse("2026-11-30T18:00:00-05:00");
+const ev = (override, lookup, now = SHOWN) => G.evaluate(DOC, OFFERS, G.resolve(override, lookup), now);
 const keys = e => e.offers.map(o => o.key);
 check(JSON.stringify(DOC) === JSON.stringify(RAW), "books-by-state.js matches data/books-by-state.json");
 check(G.helpline("FL").name === RAW.helplines.FL.name && G.helpline("NY").tel === RAW.helplines.NY.tel, "geo-core helplines come from the JSON");
@@ -91,7 +93,13 @@ const bad = Object.entries(DOC.states).filter(([, s]) => !s.onlineLegal && s.boo
 check(bad.length === 0, "no books listed in a state without legal online betting");
 check(Object.keys(DOC.states).length === 52 && DOC.asOf && DOC.sources.hardrockbet.length && DOC.sources.draftkings.length && DOC.sources.fanduel.length && DOC.sources.betmgm.length, "data file: 50 states + DC + PR, dated, sourced");
 check(eq(DOC.states.FL.books, ["hardrockbet"]), "data: Florida = Hard Rock Bet only");
-check(!JSON.stringify(OFFERS).match(/\$\d|bonus|promo/i), "offers config has no bonus or promo claims");
+const DK_OFFER = "Bet $5, get $150 in bonus bets";
+const cfgText = JSON.stringify(OFFERS);
+check(OFFERS.books.draftkings.offer === DK_OFFER && OFFERS.books.draftkings.detail === "Paid out over 14 days. Ends Jan 10, 2027." && OFFERS.books.draftkings.endsAt === "2027-01-10T23:59:00-05:00", "DraftKings card: $150 in bonus bets, paid over 14 days, ends Jan 10, 2027 11:59 PM ET");
+check(OFFERS.books.fanduel.endsAt === "2026-11-30T23:59:00-05:00" && !OFFERS.books.fanduel.offer, "FanDuel card keeps its link and ends Nov 30, 2026 11:59 PM ET");
+check(!OFFERS.books.hardrockbet.offer && !OFFERS.books.hardrockbet.detail && !OFFERS.books.hardrockbet.endsAt, "Hard Rock card copy is unchanged");
+check(!/free bets?/i.test(cfgText) && !/League Pass/.test(cfgText) && !/\$200/.test(cfgText), "offers config: no free bet, no $200, no League Pass");
+check(!cfgText.replace(DK_OFFER, "").match(/\$\d|bonus|promo/i), "the DraftKings line is the only bonus claim in the offers config");
 check(OFFERS.books.betmgm && OFFERS.books.betmgm.affiliateUrl === "" && OFFERS.books.betmgm.officialUrl === "https://sports.betmgm.com/", "BetMGM config: official URL, no affiliate link");
 check(eq(G.BOOK_KEYS, ["hardrockbet", "draftkings", "fanduel", "betmgm"]), "BOOK_KEYS include BetMGM");
 
@@ -103,6 +111,20 @@ check(G.helpline("fl").name === "1-833-PLAYWISE", "helpline: case-insensitive");
 // Nevada hides BetMGM
 check(!ev("NV").offers.some(o => o.key === "betmgm"), "Nevada: no BetMGM offer");
 check(eq(keys(ev("FL")), ["hardrockbet"]), "Florida: Hard Rock Bet offer only");
+
+// Date gates. Hidden at and after endsAt. FanDuel's card goes; the book stays legal for odds.
+const beforeFd = Date.parse("2026-11-30T23:58:00-05:00");
+const atFd = Date.parse("2026-11-30T23:59:00-05:00");
+const afterFd = Date.parse("2026-12-01T00:00:00-05:00");
+const beforeDk = Date.parse("2027-01-10T23:58:00-05:00");
+const atDk = Date.parse("2027-01-10T23:59:00-05:00");
+check(keys(ev("PA", null, beforeFd)).includes("fanduel") && keys(ev("PA", null, beforeFd)).includes("draftkings"), "PA before the FanDuel deadline: FanDuel and DraftKings cards show");
+check(!keys(ev("PA", null, atFd)).includes("fanduel") && keys(ev("PA", null, afterFd)).includes("draftkings") && !keys(ev("PA", null, afterFd)).includes("fanduel"), "PA at and after 2026-11-30 11:59 PM ET: FanDuel card hidden, DraftKings stays");
+check(ev("PA", null, afterFd).available.includes("fanduel"), "FanDuel stays a legal PA book after its card ends");
+check(keys(ev("PA", null, beforeDk)).includes("draftkings") && !keys(ev("PA", null, atDk)).includes("draftkings"), "DraftKings card hides at 2027-01-10 11:59 PM ET");
+check(!keys(ev("FL", null, beforeFd)).includes("draftkings") && !keys(ev("FL", null, beforeFd)).includes("fanduel") && eq(keys(ev("FL", null, afterFd)), ["hardrockbet"]), "FL: no DraftKings or FanDuel card before or after the deadline");
+const dk = ev("PA").offers.find(o => o.key === "draftkings");
+check(dk && dk.offer === DK_OFFER && dk.detail === "Paid out over 14 days. Ends Jan 10, 2027.", "PA DraftKings card carries the $150 line and the 14-day detail");
 
 console.log(`${fail ? "FAIL" : "PASS"} geo: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

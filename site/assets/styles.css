@@ -33,6 +33,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:120px}
 html,body{margin:0;color:var(--txt);font-family:var(--font);font-weight:500;font-size:var(--fs-base);line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+b,strong{font-weight:700}
 body{background:var(--bg) radial-gradient(1100px 520px at 15% -120px,color-mix(in srgb,var(--accent) var(--glow-a),transparent),transparent 65%) no-repeat;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 main{flex:1;min-width:0;width:100%}
 /* Props, stats, value, live: the intro is home-only. Hide it before first paint and keep #app
@@ -983,9 +984,9 @@ a[href^="tel:"]{white-space:nowrap}
 .uf-evh .sub{color:var(--mute);font-size:var(--fs-sm)}
 .uf-evh .status{flex:none;font-size:var(--fs-xs);font-weight:600;color:var(--dim)}
 .uf-evh .status.live{color:var(--live-txt)}
-.trow .uf-flag,.uf-flag{width:30px;height:20px;object-fit:cover;border-radius:var(--r-tile);box-shadow:0 0 0 1px var(--line);filter:none;align-self:center;justify-self:center}
+.trow .uf-flag,.uf-flag{width:30px;height:20px;object-fit:cover;border-radius:calc(var(--r-tile) / 2);box-shadow:0 0 0 1px var(--line);filter:none;align-self:center;justify-self:center}
 .uf-flag.lg{width:72px!important;height:48px!important;object-fit:cover!important;border-radius:var(--r-tile)}
-.uf-flag.xs{width:18px;height:12px;border-radius:var(--r-tile);margin-right:6px;vertical-align:-1px}
+.uf-flag.xs{width:18px;height:12px;border-radius:calc(var(--r-tile) / 2);margin-right:6px;vertical-align:-1px}
 h3 .uf-flag{width:24px;height:16px;vertical-align:-2px;margin-right:6px}
 .uf-tag{font-size:var(--fs-2xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:var(--r-pill);border:1px solid var(--accent-line);color:var(--accent);white-space:nowrap}
 .uf-tag.ti{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}

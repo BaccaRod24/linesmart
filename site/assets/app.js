@@ -55,8 +55,9 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const NA = '<span class="na">N/A</span>';
   const isNum = v => v !== null && v !== undefined && v !== "" && !isNaN(v);
-  const am = v => (isNum(v) ? (v > 0 ? "+" + v : String(v)) : null);
-  const line = v => (isNum(v) ? (v > 0 ? "+" + v : v === 0 ? "PK" : String(v)) : null);
+  const MINUS = "\u2212";
+  const am = v => (isNum(v) ? (v > 0 ? "+" + v : MINUS + String(Math.abs(v))) : null);
+  const line = v => (isNum(v) ? (v > 0 ? "+" + v : v === 0 ? "PK" : MINUS + String(Math.abs(v))) : null);
   const fx = (v, d = 1) => (isNum(v) ? Number(v).toFixed(d) : null);
   const getJSON = async url => {
     if (cache[url] && Date.now() - (cacheAt[url] || 0) < DATA_TTL_MS) return cache[url];
@@ -184,14 +185,14 @@
     if (isNum(o.totalOpen) && isNum(o.total)) m.total = { open: o.totalOpen, cur: o.total, delta: o.total - o.totalOpen };
     return m;
   }
-  const arrow = (delta, title) => (!isNum(delta) || Math.abs(delta) < 1e-9 ? "" : `<i class="mv ${delta > 0 ? "up" : "dn"}" title="${esc(title + ` (${delta > 0 ? "+" : ""}${+delta.toFixed(2)})`)}">${delta > 0 ? "▲" : "▼"}</i>`);
+  const arrow = (delta, title) => (!isNum(delta) || Math.abs(delta) < 1e-9 ? "" : `<i class="mv ${delta > 0 ? "up" : "dn"}" aria-hidden="true" title="${esc(title + ` (${delta > 0 ? "+" : ""}${+delta.toFixed(2)})`)}"></i>`);
   const spreadArrow = (g, side) => {
     const m = moveOf(g); if (!m || !m.spread) return "";
     const sgn = side === "home" ? 1 : -1, t = g[side];
     return arrow(sgn * m.spread.delta, `${t.abbr} opened ${line(sgn * m.spread.open)}, now ${line(sgn * m.spread.cur)}`);
   };
   const totalArrow = g => { const m = moveOf(g); return m && m.total ? arrow(m.total.delta, `Total opened ${m.total.open}, now ${m.total.cur}`) : ""; };
-  const notableBadge = g => { const m = moveOf(g); return m && (m.notable || []).length ? `<span class="mvbadge" title="${esc(m.notable.join(" · "))}">⚡ Line move</span>` : ""; };
+  const notableBadge = g => { const m = moveOf(g); return m && (m.notable || []).length ? `<span class="mvbadge" title="${esc(m.notable.join(" · "))}">${ICON("bolt")}Line move</span>` : ""; };
   // pick'em note (assets/pickem-core.js): close game where books disagree on the spread favorite. Display only; lines untouched.
   const PK_TEXT = "Pick'em: books differ on the favorite";
   const pkSplit = (g, kind) => (window.PickemCore ? window.PickemCore.split(g, kind) : null);
@@ -226,19 +227,23 @@
   const chip = (main, sub, extra = "", open = "") => (main === null || main === undefined
     ? `<span class="oc na-oc" aria-label="not available">—</span>`
     : `<span class="oc${open ? " has-open" : ""}"><b>${main}${extra}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`);
-  // Home spread we first recorded. move.first is that snapshot. A one-point history has no separate
-  // first field on older builds: move.spread.cur is that only point, while move.spread.open can still be ESPN's.
-  function firstHomeSpread(g) {
+  // Recorded line-history open (move.spread.open). Never the current line, and never a missing field.
+  function recordedHomeOpen(g) {
     const m = moveOf(g);
-    if (!m) return null;
-    if (m.first && isNum(m.first.spread)) return +m.first.spread;
-    if (m.points === 1 && m.spread && isNum(m.spread.cur)) return +m.spread.cur;
-    return null;
+    const o = m && m.spread && m.spread.open;
+    return isNum(o) ? +o : null;
   }
+  // Negative spreads on these cards use a true minus (U+2212), not a hyphen.
+  const cardSpread = v => {
+    if (!isNum(v)) return null;
+    const n = +v;
+    if (n === 0) return "PK";
+    return (n > 0 ? "+" : "\u2212") + String(Math.abs(n));
+  };
   const openHtml = (g, side) => {
-    const hs = firstHomeSpread(g);
+    const hs = recordedHomeOpen(g);
     if (!isNum(hs)) return "";
-    return `<span class="oc-open">Open ${esc(line(side === "home" ? hs : -hs))}</span>`;
+    return `<span class="oc-open">Open ${esc(cardSpread(side === "home" ? hs : -hs))}</span>`;
   };
   const spreadLabelOf = kind => (kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread");
 
@@ -256,16 +261,17 @@
     return `<span class="status">${timeET(g.date)}</span>`;
   }
 
-  function teamRow(t, g, side, kind, showOdds = true) {
-    const o = g.odds, held = heldGame(g), showScore = !held && g.state !== "pre" && t.score != null;
+  function teamRow(t, g, side, kind, showOdds = true, lineBook = null) {
+    const o = lineBook || g.odds, held = heldGame(g), showScore = !held && g.state !== "pre" && t.score != null;
     const other = side === "home" ? g.away : g.home;
     const lose = !held && g.state === "post" && isNum(t.score) && isNum(other.score) && +t.score < +other.score;
     let chips = "";
     if (showOdds && o) {
-      const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, am(o.overOdds), totalArrow(g))
-                                  : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, am(o.underOdds));
-      chips = kind === "soccer" ? chip(am(o[side + "ML"])) + tot
-        : chip(line(o[side + "Spread"]), am(o[side + "SpreadOdds"]), spreadArrow(g, side), openHtml(g, side)) + chip(am(o[side + "ML"])) + tot;
+      const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, cardSpread(o.overOdds), totalArrow(g))
+                                  : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, cardSpread(o.underOdds));
+      const open = openHtml(g, side);
+      chips = kind === "soccer" ? chip(cardSpread(o[side + "ML"])) + tot
+        : chip(cardSpread(o[side + "Spread"]), cardSpread(o[side + "SpreadOdds"]), spreadArrow(g, side), open) + chip(cardSpread(o[side + "ML"])) + tot;
     }
     const poss = g.state === "in" && g.live && g.live.situation && g.live.situation.possession && String(g.live.situation.possession) === String(t.id) ? `<span class="poss" title="Possession"><span class="sr-only">(has the ball)</span></span>` : "";
     return `<div class="trow ${lose ? "lose" : ""}">${logo(t, "tl")}<div class="tn"><div class="tname">${t.rank ? `<span class="rk">#${t.rank}</span>` : ""}<span class="nm-l">${esc(t.name)}</span><span class="nm-s">${esc(t.short || t.name)}</span>${poss}</div>
@@ -299,10 +305,13 @@
     const soccer = kind === "soccer", mma = kind === "mma";
     const mv = (moveOf(g) || {}).book;
     const abbr = t => t.abbr || t.short || "";
-    const ln = (main, sub) => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}</span>`;
-    const cell = (rows, na) => (!rows || !rows.length
-      ? `<span class="bk3-c na-oc${na}">—</span>`
-      : `<span class="bk3-c${na}">${rows.join("")}</span>`);
+    const ln = (main, sub, open = "") => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`;
+    const cell = (rows, na, spread) => {
+      const cls = `${spread ? " bk3-sp" : ""}${na}`;
+      return !rows || !rows.length
+        ? `<span class="bk3-c na-oc${cls}">—</span>`
+        : `<span class="bk3-c${cls}">${rows.join("")}</span>`;
+    };
     const head = order.map(bk => {
       const naTxt = bookAvail(bk.key) ? "" : (GEO() ? GEO().naLabel(bk.key) : "");
       const na = naTxt ? " is-na" : "";
@@ -310,9 +319,14 @@
     }).join("");
     const markets = [];
     if (!soccer && !mma) markets.push(["Spread", b => {
+      const tracked = !!(mv && b === postedBook(g, mv));
       const rows = [];
-      if (isNum(b.awaySpread)) rows.push(ln(`${esc(abbr(g.away))} ${line(b.awaySpread)}${b === postedBook(g, mv) ? spreadArrow(g, "away") : ""}`, am(b.awaySpreadOdds)));
-      if (isNum(b.homeSpread)) rows.push(ln(`${esc(abbr(g.home))} ${line(b.homeSpread)}${b === postedBook(g, mv) ? spreadArrow(g, "home") : ""}`, am(b.homeSpreadOdds)));
+      const side = (which, spread, price) => {
+        if (!isNum(spread)) return;
+        rows.push(ln(`${esc(abbr(g[which]))} ${cardSpread(spread)}${tracked ? spreadArrow(g, which) : ""}`, am(price), tracked ? openHtml(g, which) : ""));
+      };
+      side("away", b.awaySpread, b.awaySpreadOdds);
+      side("home", b.homeSpread, b.homeSpreadOdds);
       return rows;
     }]);
     markets.push([soccer ? "1X2" : "Money", b => {
@@ -330,26 +344,44 @@
     const body = markets.map(([lab, fn]) => `<div class="bk3-r"><span class="bk3-lab">${esc(lab)}</span>${order.map(bk => {
       const b = postedBook(g, bk.key);
       const na = bookAvail(bk.key) ? "" : " is-na";
-      return cell(b ? fn(b) : [], na);
+      return cell(b ? fn(b) : [], na, lab === "Spread");
     }).join("")}</div>`).join("");
     return `<div class="bk3" role="group" aria-label="Hard Rock Bet, DraftKings and FanDuel"><div class="bk3-h"><span></span>${head}</div>${body}</div>`;
   }
+  const visitorFlorida = () => {
+    const ev = GEO() && GEO().current ? GEO().current() : null;
+    return !!(ev && ev.state === "FL");
+  };
   function gameTile(g, key, kind, home = false) {
     TILES[`${key}/${g.id}`] = { g, kind, home: !!home }; g = liveG(key, g);
-    const o = g.odds, soccer = kind === "soccer";
-    const priced = !!(o || CARD_BOOKS.some(b => postedBook(g, b.key)));
+    const soccer = kind === "soccer";
+    const fl = visitorFlorida();
+    // Florida league and home cards show only Hard Rock Bet. No DraftKings or FanDuel number
+    // stands in when Hard Rock has not posted. Other states keep the three-book grid.
+    const hr = fl ? postedBook(g, "hardrockbet") : null;
+    const priced = fl ? !!hr : !!(g.odds || CARD_BOOKS.some(b => postedBook(g, b.key)));
     const mv = moveOf(g), hasMv = mv && (mv.spread || mv.total);
     const wx = window.LSWeather && g.state !== "post" ? window.LSWeather.chip(g) : "";
-    const extra = `${sparks(g)}${hasMv ? `<span class="hint">▲▼ move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
-    const foot = priced
-      ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
-      : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`;
+    const extra = `${sparks(g)}${hasMv ? `<span class="hint"><i class="mv up" aria-hidden="true"></i><i class="mv dn" aria-hidden="true"></i> move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
+    const foot = fl
+      ? (hr
+        ? `<div class="tfoot${wx ? " has-wx" : ""}"><span class="bk">Hard Rock Bet</span>${extra}</div>`
+        : `<div class="noline">No Hard Rock Bet line for this game.</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`)
+      : (priced
+        ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
+        : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`);
+    const cols = fl && hr ? (soccer ? ["1X2", "Total"] : [spreadLabelOf(kind), "Money", "Total"]) : [];
+    const head = cols.length ? `<div class="gt-head"><span></span><span></span><span></span>${cols.map(c => `<span>${esc(c)}</span>`).join("")}</div>` : "";
+    const draw = fl && soccer && hr ? `<div class="trow draw"><span class="tl"></span><div class="tn"><div class="tname">Draw</div></div><div class="tscore"></div>${chip(am(hr.drawML))}<span></span></div>` : "";
+    const rows = fl
+      ? `${head}${teamRow(g.away, g, "away", kind, !!hr, hr)}${draw}${teamRow(g.home, g, "home", kind, !!hr, hr)}`
+      : `${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}${priced ? booksGrid(g, kind) : ""}`;
     const net = esc([g.note, (g.broadcasts || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "));
     const links = home ? tileLinks(key, g.id) : "";
     const bell = window.LSAlerts && priced ? window.LSAlerts.tileBell(key, g) : "", pv = previewLink(key, g), wrap = bell || pv || links;
-    return `${wrap ? `<div class="gwrap${pv ? " has-pv" : ""}${bell ? " has-bell" : ""}${links ? " has-ps" : ""}">` : ""}<a class="game c0${g.state === "in" ? " is-live" : ""}" href="#/g/${key}/${g.id}" aria-label="${esc(g.away.name)} at ${esc(g.home.name)}">
+    return `${wrap ? `<div class="gwrap${pv ? " has-pv" : ""}${bell ? " has-bell" : ""}${links ? " has-ps" : ""}">` : ""}<a class="game c${fl ? cols.length : 0}${g.state === "in" ? " is-live" : ""}" href="#/g/${key}/${g.id}" aria-label="${esc(g.away.name)} at ${esc(g.home.name)}">
       <div class="game-top">${statusHtml(g)}${g.state === "pre" ? notableBadge(g) : ""}<span class="net">${net}</span></div>
-      ${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}${sitLine(g)}${priced ? booksGrid(g, kind) : ""}${foot}${priced ? pkTile(g, kind) : ""}</a>${wrap ? `${links}${bell}${pv}</div>` : ""}`;
+      ${rows}${sitLine(g)}${foot}${priced && !fl ? pkTile(g, kind) : ""}</a>${wrap ? `${links}${bell}${pv}</div>` : ""}`;
   }
 
   // ---------- live scores: hero, box score, poller wiring
@@ -591,13 +623,23 @@
     games.forEach(g => (days[dayKey(g.date)] ||= []).push(g));
     const weekMeta = data.week && Array.isArray(data.week.games) ? data.week : null;
     const weekLabel = weekMeta ? [weekMeta.label, weekMeta.detail].filter(Boolean).join(" · ") : "Finals still on this slate";
+    const flHub = GEO() && GEO().current && GEO().current().state === "FL";
     const chips = filter === "all"
       ? `<div class="chips"><span class="chip">${esc(weekLabel)}</span><span class="chip">Finals open the box score</span></div>${staleNote(data.stale)}`
-      : `<div class="chips lg-sum">
-      <span class="chip lg-count"><b>${data.report.upcoming}</b> upcoming</span>
-      <span class="chip lg-count"><b>${data.report.withOdds}</b> with lines</span>
-      <span class="chip lg-book">Lines: <b>${esc((data.report.providers || []).map(bookLabel).filter(Boolean).join(", ") || "none")}</b></span>
-      <span class="chip lg-window">Next ${data.windowDays} days</span></div>${staleNote(data.stale)}${oddsStaleNote(key)}`;
+      : flHub
+      ? `<div class="chips chips-fl">
+      <span class="chip"><b>${data.report.upcoming}</b> upcoming</span>
+      <span class="chip"><b>${data.report.withOdds}</b> with lines</span>
+      <span class="chip">Next ${data.windowDays} days</span>
+      <span class="chip-break" aria-hidden="true"></span>
+      <span class="chip">Lines: <b>Hard Rock Bet</b></span>
+      <span class="chip" aria-label="DraftKings and FanDuel are not available in Florida">DK &amp; FD not in FL</span>
+      </div>${staleNote(data.stale)}${oddsStaleNote(key)}`
+      : `<div class="chips">
+      <span class="chip"><b>${data.report.upcoming}</b> upcoming</span>
+      <span class="chip"><b>${data.report.withOdds}</b> with lines</span>
+      <span class="chip">Lines: <b>${esc((data.report.providers || []).map(bookLabel).filter(Boolean).join(", ") || "none")}</b></span>
+      <span class="chip">Next ${data.windowDays} days</span></div>${staleNote(data.stale)}${oddsStaleNote(key)}`;
     const seg = leagueSeg(key, filter);
     let rankDoc = null;
     if (filter === "top25") { try { rankDoc = await getJSON("data/ncaaf/rankings.json"); } catch (e) { rankDoc = null; } }
@@ -1172,7 +1214,7 @@
         const star = !isNum(op[s.key]) || op.src === "first recorded line" || (s.key === "tot" && op.totSrc === "first recorded line") ? '<span class="na">*</span>' : "";
         return `<tr><td><i class="sw" style="background:${s.color}"></i>${esc(s.name)}</td><td class="num">${esc(M.f(open) ?? "")}${star}</td>
           <td class="num"><b>${esc(M.f(cur.v[s.key]) ?? "")}</b></td>
-          <td class="num ${ch ? "chg" : ""}">${ch ? (dlt > 0 ? "▲ " : "▼ ") + ch : "—"}</td>
+          <td class="num ${ch ? "chg" : ""}">${ch ? `<i class="mv ${dlt > 0 ? "up" : "dn"}" aria-hidden="true"></i> ` + ch : "—"}</td>
           <td class="num">${bg ? `${esc(M.f(big))} <span class="na">(${bg})</span>` : "—"}</td>
           <td class="num na">${lc ? shortET(lc) + " " + TZL : fromOdds ? "—" : "no change tracked"}</td></tr>`;
       }).join("");
@@ -1227,7 +1269,7 @@
         : "Open = opening line as reported by ESPN (DraftKings).";
       const totSentence = !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
       el.innerHTML = `<div class="lmhead"><h3>${esc(MARKETS[st.mk].label)} movement <span class="na">· ${esc(fromOdds ? bookLabel(o.provider) || "" : BOOKNAME(st.bk))}</span></h3><div class="lmctl">${segB}<div class="seg">${segM}</div></div></div>
-        ${notes.length ? `<div class="lmnotes">${notes.map(n => `<span class="mvbadge">⚡ ${esc(n)}</span>`).join("")}</div>` : ""}
+        ${notes.length ? `<div class="lmnotes">${notes.map(n => `<span class="mvbadge">${ICON("bolt")}${esc(n)}</span>`).join("")}</div>` : ""}
         <div class="lmplot"></div>
         <div class="tbl-wrap"><table class="lmstats"><thead><tr><th>Line</th><th>Open</th><th>Current</th><th>Change</th><th>Biggest move</th><th>Last change</th></tr></thead><tbody>${stats()}</tbody></table></div>
         ${changes()}
@@ -1252,13 +1294,16 @@
   }
 
   function linesCard(g, kind) {
-    const o = g.odds;
+    const fl = visitorFlorida();
+    const hr = fl ? postedBook(g, "hardrockbet") : null;
+    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">No Hard Rock Bet line for this game.</div></div>`;
+    const o = fl ? hr : g.odds;
     if (!o) return `<div class="card"><h3>Current line</h3><div class="note">No line posted yet by the sportsbook ESPN reports. Lines usually appear closer to game time.</div></div>`;
     const mv = (cur, open, isSpread) => {
       if (!isNum(open)) return "";
       const f = isSpread ? line(open) : am(open);
       if (!isNum(cur) || cur === open) return `<div class="move">open ${esc(f)}</div>`;
-      return `<div class="move ${cur > open ? "up" : "down"}">open ${esc(f)} → ${esc(isSpread ? line(cur) : am(cur))}</div>`;
+      return `<div class="move ${cur > open ? "up" : "down"}">open ${esc(f)} ${ICON("arrow", "ic ic-arr")} ${esc(isSpread ? line(cur) : am(cur))}</div>`;
     };
     const r = (label, a, h, extra = "") => `<tr><td>${label}</td><td class="num">${a}</td><td class="num">${h}</td>${extra}</tr>`;
     const spreadLabel = kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread";
@@ -1267,11 +1312,44 @@
       body += r(spreadLabel, `${line(o.awaySpread) ?? NA} <span class="na">${am(o.awaySpreadOdds) ?? ""}</span>${mv(o.awaySpread, o.awaySpreadOpen, true)}`, `${line(o.homeSpread) ?? NA} <span class="na">${am(o.homeSpreadOdds) ?? ""}</span>${mv(o.homeSpread, o.homeSpreadOpen, true)}`);
     body += r(kind === "soccer" ? "Moneyline (3-way)" : "Moneyline", `${am(o.awayML) ?? NA}${mv(o.awayML, o.awayMLOpen, false)}`, `${am(o.homeML) ?? NA}${mv(o.homeML, o.homeMLOpen, false)}`);
     if (kind === "soccer") body += `<tr><td>Draw</td><td class="num" colspan="2" style="text-align:center">${am(o.drawML) ?? NA}${mv(o.drawML, o.drawMLOpen, false)}</td></tr>`;
-    body += `<tr><td>${kind === "mma" ? "Total rounds" : "Total"}</td><td class="num">O ${fx(o.total) ?? NA} <span class="na">${am(o.overOdds) ?? ""}</span></td><td class="num">U ${fx(o.total) ?? NA} <span class="na">${am(o.underOdds) ?? ""}</span>${isNum(o.totalOpen) && o.totalOpen !== o.total ? `<div class="move">open ${o.totalOpen} → ${o.total}</div>` : ""}</td></tr>`;
-    const pk = GEO() ? GEO().providerKey(o.provider) : null, pNa = pk && !bookAvail(pk);
-    return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(bookLabel(o.provider) || "provider n/a")}${pk ? naTag(pk) : ""}</h3>
+    body += `<tr><td>${kind === "mma" ? "Total rounds" : "Total"}</td><td class="num">O ${fx(o.total) ?? NA} <span class="na">${am(o.overOdds) ?? ""}</span></td><td class="num">U ${fx(o.total) ?? NA} <span class="na">${am(o.underOdds) ?? ""}</span>${isNum(o.totalOpen) && o.totalOpen !== o.total ? `<div class="move">open ${o.totalOpen} ${ICON("arrow", "ic ic-arr")} ${o.total}</div>` : ""}</td></tr>`;
+    const pk = fl ? "hardrockbet" : (GEO() ? GEO().providerKey(o.provider) : null), pNa = !fl && pk && !bookAvail(pk);
+    const title = fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "provider n/a");
+    const source = fl ? (o.source || "The Odds API") : (g.oddsSource || "ESPN");
+    return `<div class="card${pNa ? " na-st-card" : ""}"><h3>Current line · ${esc(title)}${!fl && pk ? naTag(pk) : ""}</h3>
       <table class="books"><thead><tr><th>Market</th><th>${esc(g.away.abbr)}</th><th>${esc(g.home.abbr)}</th></tr></thead><tbody>${body}</tbody></table>
-      <div class="note">Source: ${esc(g.oddsSource || "ESPN")} — as reported by ${esc(bookLabel(o.provider) || "the listed book")}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
+      <div class="note">Source: ${esc(source)} — as reported by ${esc(fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "the listed book"))}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
+  }
+
+  // Florida with no Hard Rock line: out-of-state prices stay, but not as a one-column book table.
+  function outOfStateSnapshot(g, kind, B) {
+    const MINUS = "\u2212";
+    const neg = s => (s == null || s === "" ? "" : String(s).replace(/-/g, MINUS));
+    const priced = v => (isNum(v) ? neg(v > 0 ? "+" + v : String(v)) : "");
+    const pair = (abbr, n, odds) => {
+      if (!isNum(n) && !isNum(odds)) return "N/A";
+      const main = isNum(n) ? neg(n > 0 ? "+" + n : n === 0 ? "PK" : String(n)) : "";
+      const o = isNum(odds) ? ` (${priced(odds)})` : "";
+      return `${esc(abbr)}${main ? " " + main : ""}${o}`;
+    };
+    const keys = ["draftkings", "fanduel"].filter(k => B[k] && bookHasLine(B[k]));
+    if (!keys.length) return "";
+    const spreadLabel = kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread";
+    const blocks = keys.map(k => {
+      const b = B[k], name = BOOKNAME(k);
+      const src = k === "draftkings" && b.source !== "The Odds API" ? `${name} · ESPN copy` : `${name} · ${b.source || "The Odds API"}`;
+      const rows = [];
+      if (kind !== "soccer" && kind !== "mma" && (isNum(b.awaySpread) || isNum(b.homeSpread)))
+        rows.push(`<li><span>${spreadLabel}</span><span>${pair(g.away.abbr, b.awaySpread, b.awaySpreadOdds)}</span><span>${pair(g.home.abbr, b.homeSpread, b.homeSpreadOdds)}</span></li>`);
+      if (isNum(b.awayML) || isNum(b.homeML))
+        rows.push(`<li><span>Moneyline</span><span>${esc(g.away.abbr)} ${priced(b.awayML) || "N/A"}</span><span>${esc(g.home.abbr)} ${priced(b.homeML) || "N/A"}</span></li>`);
+      if (kind === "soccer" && isNum(b.drawML))
+        rows.push(`<li><span>Draw</span><span>${priced(b.drawML)}</span><span></span></li>`);
+      if (isNum(b.total))
+        rows.push(`<li><span>${kind === "mma" ? "Total rounds" : "Total"}</span><span>O ${b.total}${isNum(b.overOdds) ? ` (${priced(b.overOdds)})` : ""}</span><span>U ${b.total}${isNum(b.underOdds) ? ` (${priced(b.underOdds)})` : ""}</span></li>`);
+      return `<div class="cmp-out"><p class="cmp-out-src">${esc(src)}</p><ul class="cmp-out-rows">${rows.join("")}</ul></div><p class="note">${esc(name)} is not a legal online sportsbook in Florida. These prices are a market reference only.</p>`;
+    }).join("");
+    return `<div class="card"><h3>Odds comparison</h3><div class="noline">No Hard Rock Bet line for this game.</div><p class="cmp-out-kicker">Out-of-state prices below are for comparison only. Not available in Florida.</p>${blocks}${affLine()}</div>`;
   }
 
   function booksCard(g, kind, lg) {
@@ -1285,20 +1363,26 @@
     // some MLS lines) would render an all-"N/A" column. The footnote names the books left out.
     const allBooks = books;
     books = books.filter(bk => B[bk.key]);
+    if (visitorFlorida() && !postedBook(g, "hardrockbet")) {
+      const snap = outOfStateSnapshot(g, kind, B);
+      if (snap) return snap;
+    }
     const missing = allBooks.filter(bk => !B[bk.key]);
     const missNote = !books.length ? "" : missing.length ? ` No ${missing.map(bk => bk.name).join(" or ")} line for this game at the last pull, so ${missing.length > 1 ? "those columns are" : "that column is"} hidden.` : "";
     const markets = [];
     const LV = window.LSAdv && kind !== "mma" ? window.LSAdv.booksExtra(B, kind) : null;   // implied %, fair line, edge, outliers (assets/adv.js)
-    const sp = s => b => (isNum(b?.[s + "Spread"]) ? { disp: `${line(b[s + "Spread"])} <span class="na">${am(b[s + "SpreadOdds"]) ?? ""}</span>`, score: b[s + "Spread"] * 1000 + (b[s + "SpreadOdds"] ?? -110) } : null);
-    const ml = s => b => (isNum(b?.[s + "ML"]) ? { disp: am(b[s + "ML"]), score: b[s + "ML"] } : null);
-    const ov = b => (isNum(b?.total) ? { disp: `O ${b.total} <span class="na">${am(b.overOdds) ?? ""}</span>`, score: -b.total * 1000 + (b.overOdds ?? -110) } : null);
-    const un = b => (isNum(b?.total) ? { disp: `U ${b.total} <span class="na">${am(b.underOdds) ?? ""}</span>`, score: b.total * 1000 + (b.underOdds ?? -110) } : null);
+    // Odds use U+2212, the same minus the font already ships, so a price never falls back to a hyphen.
+    const neg = s => (s == null || s === "" ? "" : String(s).replace(/-/g, "\u2212"));
+    const sp = s => b => (isNum(b?.[s + "Spread"]) ? { disp: `${neg(line(b[s + "Spread"]))} <span class="na">${neg(am(b[s + "SpreadOdds"]))}</span>`, score: b[s + "Spread"] * 1000 + (b[s + "SpreadOdds"] ?? -110) } : null);
+    const ml = s => b => (isNum(b?.[s + "ML"]) ? { disp: neg(am(b[s + "ML"])), score: b[s + "ML"] } : null);
+    const ov = b => (isNum(b?.total) ? { disp: `O ${b.total} <span class="na">${neg(am(b.overOdds))}</span>`, score: -b.total * 1000 + (b.overOdds ?? -110) } : null);
+    const un = b => (isNum(b?.total) ? { disp: `U ${b.total} <span class="na">${neg(am(b.underOdds))}</span>`, score: b.total * 1000 + (b.underOdds ?? -110) } : null);
     if (kind !== "soccer" && kind !== "mma") { markets.push([`${g.away.abbr} spread`, sp("away"), "spread", "away"], [`${g.home.abbr} spread`, sp("home"), "spread", "home"]); }
     markets.push([`${g.away.abbr} ML`, ml("away"), "ml", "away"]);
     if (kind === "soccer") markets.push(["Draw", ml("draw"), "ml", "draw"]);
     markets.push([`${g.home.abbr} ML`, ml("home"), "ml", "home"], ["Over", ov, "total", "over"], ["Under", un, "total", "under"]);
     const lvOn = LV && LV.anyFair;
-    // "+" on each price you can bet in your state: opens My Bets' add sheet prefilled with that book, line and price (CSS draws the "+", so cell text is unchanged)
+    // The whole price cell opens My Bets' add sheet. The link is an overlay, so the price text stays put and there is no separate + circle.
     const TB = lg && g.state === "pre" && window.LSBets && window.LSBets.cellHref ? window.LSBets : null;
     const trk = (bk, mk, o, label) => { const h = TB && bookAvail(bk.key) ? TB.cellHref(lg, g, bk.key, mk, o) : ""; return h ? `<a class="trk" href="${esc(h)}" aria-label="${esc(`Track ${label} at ${bk.name}`)}" title="Track this bet"></a>` : ""; };
     const rows = markets.map(([label, fn, mk, o]) => {
@@ -1308,40 +1392,38 @@
       const best = have.length > 1 ? Math.max(...have.map(v => v.score)) : null;
       return `<tr><td>${esc(label)}${lvOn ? LV.fairInline(mk, o) : ""}</td>${vals.map((v, i) => { const na = bookAvail(books[i].key) ? "" : " na-col"; return v ? `<td class="num${na} ${best !== null && v.score === best && !na ? "best" : ""}"><span class="px">${v.disp}</span>${trk(books[i], mk, o, label)}${lvOn ? LV.cell(mk, o, books[i].key) : ""}</td>` : `<td class="${na.trim()}">${NA}</td>`; }).join("")}${lvOn ? LV.fairCell(mk, o) : ""}</tr>`;
     }).join("");
-    const sub = bk => {
-      const b = B[bk.key], sb = staleB[bk.key];
-      if (b && b.asOf) return `${oddsOlderThan(b.asOf) ? "Stale · as of " : "as of "}${esc(fullET(b.asOf))}`;
-      if (b) return esc(bookLabel(b.source || ""));
-      if (sb && sb.stale) return `closed · game started`;
-      if (bk.key === "hardrockbet" || bk.key === "fanduel") return HR.asOf ? "not posted at last pull" : "no pull yet";
-      return "no data";
-    };
-    const head = books.map(bk => {
-      const old = B[bk.key] && B[bk.key].asOf && oddsOlderThan(B[bk.key].asOf);
-      return `<th${bookAvail(bk.key) ? "" : ' class="na-col"'}>${esc(bk.name)}${naTag(bk.key)}<span class="src${old ? " src-stale" : ""}">${sub(bk)}</span></th>`;
-    }).join("");
+    // One freshness line for the whole table. The old per-column "as of" sat at 9px and repeated the same clock.
+    const head = books.map(bk => `<th${bookAvail(bk.key) ? "" : ' class="na-col"'}>${esc(bk.name)}${naTag(bk.key)}</th>`).join("");
     const staleBooks = books.filter(bk => B[bk.key] && B[bk.key].asOf && oddsOlderThan(B[bk.key].asOf));
     const staleBanner = staleBooks.length ? `<div class="stale-note" role="status"><b>Odds are stale.</b> ${staleBooks.map(bk => `${esc(bk.name)} as of ${esc(fullET(B[bk.key].asOf))}`).join("; ")}. These are the last successful pulls, not a live board.</div>` : "";
     const ev = GEO() ? GEO().current() : null, out = ev && ev.state ? books.map(b => b.key).filter(k => !bookAvail(k)) : [];   // only books with a column here (BetMGM has no odds data)
-    const outNote = out.length ? ` ${out.map(k => BOOKNAME(k)).join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${esc(ev.stateName)}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.` : "";
-    const nHave = books.filter(bk => B[bk.key]).length;
+    const outNote = !out.length ? ""
+      : ` ${out.map(k => BOOKNAME(k)).join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${esc(ev.stateName)}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.`;
+    const legalHave = books.filter(bk => B[bk.key] && bookAvail(bk.key)).length;
     const OA = META.oddsApi || {}, every = OA.gameInterval || (OA.cadence || {}).games || 30;
     const pace = OA.level === "stop" ? " Odds API pulls are paused for the rest of the billing month (credit budget reached); showing the last pull."
                : OA.level === "slow-games" ? ` Refresh slowed to about every ${every >= 60 ? `${+(every / 60).toFixed(1)} h` : `${every} min`} to stay within this month's credit budget.` : "";
     const dkPaid = B.draftkings && B.draftkings.source === "The Odds API";
     // newest of the meta stamp and this game's own book stamps (an edge-cached meta.json can lag the game file)
     const lastPull = [HR.asOf, ...Object.values(B).map(b => b.asOf)].filter(Boolean).sort().pop();
-    const hrNote = (HR.asOf ? `Hard Rock Bet, FanDuel and DraftKings via The Odds API, refreshed about every ${every >= 60 ? `${+(every / 60).toFixed(1)} h` : `${every} min`}; last pull ${esc(fullET(lastPull))}. Pre-game lines only: they're hidden once a game starts.`
+    const everyLabel = every >= 60 ? `${+(every / 60).toFixed(1)} h` : `${every} min`;
+    const hrNote = (HR.asOf ? `Hard Rock Bet, FanDuel and DraftKings via The Odds API. Pre-game lines only: they're hidden once a game starts.`
                             : "Hard Rock Bet, FanDuel and DraftKings via The Odds API; no pull yet.") + pace;
     const dkNote = dkPaid ? "DraftKings' opening line (line movement) comes from ESPN. "
                  : B.draftkings ? "DraftKings here is ESPN's copy (The Odds API had no DraftKings line for this game at the last pull). " : "";
+    const fl = ev && ev.state === "FL";
+    const sourceDetail = `${hrNote}${missNote}${dkNote ? " " + dkNote.trim() : ""}`.replace(/\s+/g, " ").trim();
+    const asofLead = lastPull ? `Lines as of ${esc(timeET(lastPull))} · refreshed about every ${esc(everyLabel)}` : "";
+    const asof = `${asofLead ? `<p class="books-asof">${asofLead}</p>` : ""}${fl && sourceDetail ? `<p class="books-src">${sourceDetail}</p>` : ""}`;
+    const FL_FOOT = "Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison only.";
+    const note = fl ? FL_FOOT : `${legalHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}`;
     if (!books.length) {   // no book has a current line: say why instead of a table of N/A
       const closed = allBooks.some(bk => staleB[bk.key] && staleB[bk.key].stale);
       const why = closed ? "Pre-game lines closed when the game started." : HR.asOf ? "No sportsbook posted a line for this game at the last pull." : "No sportsbook lines yet.";
       return `<div class="card"><h3>Odds comparison</h3><div class="note">${why} ${hrNote}</div>${affLine()}</div>`;
     }
-    return `<div class="card"><h3>Odds comparison</h3>${staleBanner}${pkCard(g, kind)}<div class="tbl-wrap"><table class="books${lvOn ? " lv-on" : ""}"><thead><tr><th>Market</th>${head}${lvOn ? `<th class="lv-fair">Fair line<span class="src">no-vig consensus</span></th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="note">${nHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}</div>${lvOn ? LV.note : ""}${affLine()}</div>`;
+    return `<div class="card"><h3>Odds comparison</h3>${staleBanner}${pkCard(g, kind)}${asof}<div class="tbl-wrap"><table class="books${lvOn ? " lv-on" : ""}"><thead><tr><th>Market</th>${head}${lvOn ? `<th class="lv-fair">Fair line<span class="src">no-vig consensus</span></th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="note">${note}</div>${lvOn ? LV.note : ""}${affLine()}</div>`;
   }
 
   function lastFive(t, det, ts) {
@@ -1889,20 +1971,85 @@
     // Same rule as scripts/slate.py: a forecast with flags, and not a retractable roof (it may be closed).
     return w.kind === "forecast" && Array.isArray(w.watch) && w.watch.length > 0 && w.roof !== "retractable";
   }
-  function wxFlagText(g) {
+  // True minus (U+2212), never a hyphen, for a negative temperature.
+  function degF(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "";
+    const n = Math.round(v);
+    return (n < 0 ? "\u2212" : "") + Math.abs(n) + "\u00B0F";
+  }
+  // Chips use the game-window extremes (max wind / gust / pop, min temp / feels), the same source as the flags.
+  function wxChipModel(g) {
     const w = (g && g.weather) || {};
-    if (Array.isArray(w.watch) && w.watch.length) return w.watch.map(f => f && f.text).filter(Boolean);
-    const W = window.WxCore;
-    return W ? W.watchFlags(w).map(f => f.text) : [];
+    const mx = w.max || {}, mn = w.min || {};
+    const num = v => typeof v === "number" && isFinite(v);
+    const wind = num(mx.wind) ? mx.wind : w.wind;
+    const gust = num(mx.gust) ? mx.gust : w.gust;
+    const temp = num(mn.temp) ? mn.temp : w.temp;
+    const feels = num(mn.feels) ? mn.feels : w.feels;
+    const pop = num(mx.pop) ? mx.pop : w.pop;
+    const snow = w.precipType === "snow";
+    const flags = Array.isArray(w.watch) && w.watch.length ? w.watch : (window.WxCore ? window.WxCore.watchFlags(w) : []);
+    const on = new Set(flags.map(f => f && f.k).filter(Boolean));
+    const chips = [];
+    if (num(wind) || num(gust)) {
+      let label = num(wind) ? `${Math.round(wind)} mph` : "";
+      if (num(gust) && (!num(wind) || gust > wind)) label += (label ? ", " : "") + `gusts ${Math.round(gust)}`;
+      chips.push({ k: "wind", icon: "wind", label, on: on.has("wind") });
+    }
+    if (num(temp)) {
+      let label = degF(temp);
+      if (num(feels) && feels < temp) label += ` (feels ${degF(feels)})`;
+      chips.push({ k: "cold", icon: "temp", label, on: on.has("cold") });
+    }
+    if (num(pop)) {
+      const k = snow ? "snow" : "rain";
+      chips.push({ k, icon: snow ? "snow" : "drop", label: `${snow ? "Snow" : "Rain"} ${Math.round(pop)}%`, on: on.has(k) });
+    }
+    const rowCls = on.size > 1 ? "is-multi " + [...on].map(k => "is-" + k).join(" ") : (on.size ? "is-" + [...on][0] : "");
+    return { chips, rowCls };
+  }
+  function wxDayKey(iso) {
+    const d = new Date(iso);
+    if (isNaN(+d)) return "";
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+    const get = t => (parts.find(p => p.type === t) || {}).value;
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  }
+  function wxDayLabel(iso) {
+    const d = new Date(iso);
+    if (isNaN(+d)) return "";
+    return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: TZ });
+  }
+  function wxSkel() {
+    const card = `<li><div class="wx-row"><span class="sk"></span><span class="sk nm"></span><span class="sk when"></span><span class="sk-flags"><span class="sk"></span><span class="sk"></span><span class="sk"></span></span></div></li>`;
+    return `<div class="wx-page wx-skel" aria-busy="true"><div class="page-head"><div><span class="sk" style="width:140px;height:12px"></span><span class="sk" style="width:min(280px,70%);height:28px;margin-top:8px;display:block"></span><span class="sk" style="width:min(420px,90%);height:14px;margin-top:8px;display:block"></span></div></div><ul class="wx-list">${card.repeat(6)}</ul><span class="sr-only">Loading weather watches…</span></div>`;
+  }
+  function wxFoot() {
+    return `<p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p>`;
+  }
+  function wxShell(n, body) {
+    return `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
+      <h1>Weather watch</h1>
+      <div class="sub">${n} outdoor game${n === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
+      ${body}
+      ${wxFoot()}</div>`;
   }
   async function viewWeather() {
     renderTabs(null);
     const tok = NAV;
-    if (!app.querySelector(".wx-page")) showSkel(skelLeague());
+    if (!app.querySelector(".wx-page")) app.innerHTML = wxSkel();
     const order = (META && META.order) || [];
     const idx = {};
-    await Promise.all(order.map(lg => getJSON(`data/${lg}/index.json`).then(d => { idx[lg] = d; }, () => {})));
+    let failed = 0;
+    await Promise.all(order.map(lg => getJSON(`data/${lg}/index.json`).then(d => { idx[lg] = d; }, () => { failed++; })));
     if (tok !== NAV) return;
+    const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
+    const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
+    if (order.length && failed === order.length) {
+      app.innerHTML = wxShell(0, `<div class="empty"><h3>Couldn't load weather watches</h3><p>Try again in a moment.</p></div>`);
+      window.scrollTo(0, 0);
+      return;
+    }
     const rows = [];
     for (const lg of order) {
       const d = idx[lg];
@@ -1910,16 +2057,28 @@
       for (const g of d.games || []) if (wxOnWatch(g)) rows.push({ lg, g });
     }
     rows.sort((a, b) => String(a.g.date || "").localeCompare(String(b.g.date || "")));
-    const nameOf = lg => ((META.leagues || {})[lg] || {}).name || String(lg || "").toUpperCase();
-    const side = t => (t && (t.short || t.abbr || t.name)) || "TBD";
+    let blocks = "", prevDay = "";
+    for (const { lg, g } of rows) {
+      const key = wxDayKey(g.date);
+      if (key !== prevDay) {
+        const label = wxDayLabel(g.date);
+        if (label) blocks += `<li class="wx-day"><h2 class="day">${esc(label)}</h2></li>`;
+        prevDay = key;
+      }
+      const model = wxChipModel(g);
+      const away = side(g.away), home = side(g.home);
+      const live = g.state === "in";
+      const whenTxt = live ? (g.statusDetail || "Live") : fullET(g.date);
+      const flagged = model.chips.filter(c => c.on).map(c => c.label);
+      const aria = [nameOf(lg), `${away} at ${home}`, whenTxt, ...flagged].filter(Boolean).join(", ");
+      const icon = name => (window.LSWeather && window.LSWeather.icon ? window.LSWeather.icon(name, "wx-fi") : "");
+      const flags = model.chips.map(c => `<span class="wx-f${c.on ? " is-on" : ""}" data-k="${esc(c.k)}">${icon(c.icon)}${esc(c.label)}</span>`).join("");
+      blocks += `<li><a class="wx-row${model.rowCls ? " " + model.rowCls : ""}" href="#/g/${esc(lg)}/${esc(g.id)}" aria-label="${esc(aria)}"><span class="wx-main"><span class="wx-lg">${esc(nameOf(lg))}</span><span class="wx-nm">${esc(away)} @ ${esc(home)}</span><span class="wx-when${live ? " is-live" : ""}">${esc(whenTxt)}</span></span><span class="wx-flags">${flags}</span></a></li>`;
+    }
     const list = rows.length
-      ? `<div class="wx-list">${rows.map(({ lg, g }) => `<a class="wx-row" href="#/g/${esc(lg)}/${esc(g.id)}"><span class="wx-main"><span class="wx-lg">${esc(nameOf(lg))}</span><span class="wx-nm">${esc(side(g.away))} @ ${esc(side(g.home))}</span><span class="wx-when">${esc(g.state === "in" ? (g.statusDetail || "Live") : fullET(g.date))}</span></span><span class="wx-flags">${wxFlagText(g).map(esc).join(" · ")}</span></a>`).join("")}</div>`
+      ? `<ul class="wx-list">${blocks}</ul>`
       : `<div class="empty"><h3>No weather watches right now</h3><p>Wind, cold, and rain or snow flags for outdoor games show up here. A retractable roof stays off this list.</p></div>`;
-    app.innerHTML = `<div class="wx-page"><div class="page-head"><div><span class="eyebrow">${ICON("cloud", "ic")}Weather watch</span>
-      <h1>Weather watch</h1>
-      <div class="sub">${rows.length} outdoor game${rows.length === 1 ? "" : "s"} flagged for wind, cold, or rain · tap a game for its lines · times in ${TZL}</div></div></div>
-      ${list}
-      <p class="note">Same flags as each game page. A retractable roof is left off, because it may be closed. <a class="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>.</p></div>`;
+    app.innerHTML = wxShell(rows.length, list);
     window.scrollTo(0, 0);
   }
 
@@ -2196,7 +2355,12 @@
     const def = (META.leagues[CFG.defaultLeague]?.upcoming ? CFG.defaultLeague : META.order.find(k => META.leagues[k]?.upcoming)) || META.order[0];
     return viewLeague(def, true);
   }
+  function syncSubRoute() {
+    const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
+    document.documentElement.classList.toggle("ls-sub", h0 === "props" || h0 === "stats" || h0 === "value" || h0 === "live");
+  }
   async function route() {
+    syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
     await routeBody();
     const P = window.LSProApp, Gt = window.LSProGate;
@@ -2227,7 +2391,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, teamRow, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

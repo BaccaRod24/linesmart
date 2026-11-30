@@ -138,6 +138,9 @@ button{font-family:inherit}
 .tfoot .hint{margin-left:auto}
 /* Three books on a league card. Columns shrink to the card so 390px does not scroll sideways. */
 .bk3{margin-top:8px;min-width:0}
+/* Wide one-game cards stretch the three-book grid. Cap the books, right-aligned. The card itself stays full width. */
+.game{container-type:inline-size;container-name:gamecard}
+@container gamecard (min-width:800px){.bk3{max-width:560px;width:100%;margin-left:auto}}
 .bk3-h,.bk3-r{display:grid;grid-template-columns:42px repeat(3,minmax(0,1fr));column-gap:4px;align-items:stretch}
 .bk3-h{margin-bottom:3px}
 .bk3-bk{font-size:9px;font-weight:800;line-height:1.15;text-align:center;color:var(--mute);padding-top:1px}
@@ -2934,7 +2937,7 @@ td.num,td .num,.num{font-variant-numeric:tabular-nums}
   .pp-row:not(.sx-prop) .pp-acts{flex-direction:row;gap:8px;justify-content:flex-end;justify-self:end;align-items:center;align-self:center;min-width:176px}
   .pp-row:not(.sx-prop) .pp-acts .pp-trk,
   .pp-row:not(.sx-prop) .pp-acts .pp-al{
-    position:relative;display:inline-flex;align-items:center;height:34px;margin-top:0;padding:0 14px;font-size:13px;font-weight:650;
+    position:relative;display:inline-flex;align-items:center;height:34px;margin-top:0;padding:0 14px;font-size:13px;font-weight:600;
   }
   .pp-row:not(.sx-prop) .pp-acts .pp-trk::after,
   .pp-row:not(.sx-prop) .pp-acts .pp-al::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}

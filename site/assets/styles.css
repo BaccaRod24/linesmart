@@ -2064,7 +2064,7 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .tool{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);color:var(--txt);text-decoration:none;transition:border-color .15s,background .15s}
 .tool:hover{border-color:var(--accent-line);background:var(--surface2)}
-.tool .ic{flex:none;width:var(--ic-lg);height:var(--ic-lg);padding:0;border-radius:9px;background:var(--accent-soft);color:var(--accent2);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool .ic{flex:none;width:var(--ic-md);height:var(--ic-md);padding:6px;box-sizing:content-box;border-radius:9px;background:var(--accent-soft);color:var(--accent2);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tool span{display:flex;flex-direction:column;min-width:0}
 .tool b{font-size:var(--fs-14);font-weight:700;white-space:nowrap}
 .tool small{font-size:var(--fs-xs);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

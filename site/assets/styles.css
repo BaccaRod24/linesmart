@@ -3096,3 +3096,14 @@ body::after{
   .tab.active{background:var(--accent);color:var(--accent-ink)}
   .chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--bestTxt)}
 }
+/* Desktop header only. The phone header, the bar height, and --bnav-h stay as they are. */
+@media (min-width:761px){
+  .topbar .search-btn:not(.state-btn):not(.acct-btn){border-color:transparent;background:transparent;box-shadow:none;color:var(--mute)}
+  .topbar .search-btn:not(.state-btn):not(.acct-btn):hover{color:var(--txt);background:transparent}
+  .topbar .search-btn.on:not(.state-btn):not(.acct-btn){color:var(--txt);background:var(--sel-bg);border-color:transparent}
+  .topbar .state-btn,.topbar .acct-btn{border-color:var(--line2);color:var(--txt);background:var(--surface)}
+  .top-about{display:none}
+  .updated{border-color:transparent;background:transparent;box-shadow:none}
+  .music-btn{border-color:transparent;background:transparent;box-shadow:none}
+  .music-btn:hover{background:transparent;color:var(--txt)}
+}

@@ -861,7 +861,8 @@ def strip_html(log, mk, ln, n=5):
         d = str(b["d"] or "")
         md = f"{int(d[5:7])}/{int(d[8:10])}" if re.match(r"\d{4}-\d{2}-\d{2}", d) else ""   # ET date string as-is, no tz shift
         da = f' data-d="{md}"' if md else ""
-        boxes.append(f'<span class="pp-b pp-{b["r"]}" role="listitem"{da} title="{esc(md or d)} {esc(b["ha"])} {esc(b["opp"])}: {esc(word)}{" (latest)" if last else ""}"><b>{esc(val)}</b><i>{esc(b["opp"])}</i></span>')
+        when = f'<span class="pp-d" aria-hidden="true">{esc(md)}</span>' if md else ""
+        boxes.append(f'<span class="pp-col" role="listitem"><span class="pp-b pp-{b["r"]}"{da} title="{esc(md or d)} {esc(b["ha"])} {esc(b["opp"])}: {esc(word)}{" (latest)" if last else ""}"><b>{esc(val)}</b><i>{esc(b["opp"])}</i></span>{when}</span>')
     return f'<div class="pp-strip pp-l5" role="list" aria-label="Last {n} games against this line, oldest to newest">{"".join(boxes)}</div>'
 
 

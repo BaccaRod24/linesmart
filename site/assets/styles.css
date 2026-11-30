@@ -297,10 +297,17 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
 .footer strong{color:var(--mute)}
 .footer .rg{color:var(--mute)}
 .footer a{color:var(--accent);font-weight:600}
+.footer .ft-h{margin:16px 0 4px;font-size:var(--fs-xs);font-weight:600;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--dim)}
+.footer summary.ft-h{display:flex;align-items:center;min-height:44px;margin:8px 0 0;cursor:pointer}
+.footer summary.ft-h::-webkit-details-marker{display:none}
+.footer summary.ft-h::marker{content:""}
+@media (min-width:761px){
+  .footer .ft-states>.state-links{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:16px;row-gap:2px}
+  .footer summary.ft-h{pointer-events:none;cursor:default}
+}
 @media (max-width:760px){
   .footer .legal-links,.footer .hub-links,.footer .state-links,.footer .tool-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
-  .footer .legal-links a,.footer .rg a,.footer .fl a{display:inline-flex;align-items:center;min-height:44px}
-  .footer .state-links a,.footer .hub-links a{display:inline-flex;align-items:center;padding-block:10px}
+  .footer .legal-links a,.footer .rg a,.footer .fl a,.footer .hub-links a,.footer .tool-links a,.footer .state-links a{display:inline-flex;align-items:center;min-height:44px}
 }
 
 /* keep wide tables from pushing cards past the viewport on phones */
@@ -788,6 +795,8 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 .footer .src{color:var(--dim)}
 .ls-build{margin:8px 0 0;color:var(--dim);font-size:var(--fs-2xs);font-weight:500;letter-spacing:.01em}
 .bt-head .ls-build{margin:2px 0 0}
+/* Public pages keep the stamp in the HTML for deploy checks (meta ls-build-label and data-ls-build). It is not shown. owner.html has no footer or .bt-head, so its stamp stays visible. */
+.footer .ls-build,.bt-head .ls-build{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
 .ls-update{position:fixed;z-index:60;left:50%;bottom:calc(var(--bnav-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);max-width:calc(100vw - 24px);min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:700 var(--fs-14) var(--font);cursor:pointer;box-shadow:var(--shadow)}
 .aff-disc{font-size:var(--fs-xs);color:var(--mute);margin:10px 0 0;line-height:1.5}
 .aff-disc[hidden],.footer .rg[hidden]{display:none}

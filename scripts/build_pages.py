@@ -93,10 +93,12 @@ FOOTER = f"""<footer class="footer" id="siteFooter">
     <p class="biz">LineSmart · <a href="mailto:{CONTACT}">{CONTACT}</a></p>
     <p class="contact-row"><a class="contact-cta" href="mailto:{CONTACT}?subject=LineSmart%20issue">Contact / Report an issue</a> <a href="contact.html">What to include</a></p>
     <p class="aff-disc" data-aff-disclosure hidden></p>
-    <nav class="legal-links" aria-label="Legal">{" ".join(f'<a href="{f}">{n}</a>' for f, n in PAGES)}</nav>
-    <nav class="hub-links" aria-label="Sports">{" ".join(f'<a href="{f}">{n}</a>' for f, n in HUBS)}</nav>
+    <nav class="legal-links" aria-label="Site"><h2 class="ft-h">Site</h2>{" ".join(f'<a href="{f}">{n}</a>' for f, n in PAGES)}</nav>
+    <nav class="hub-links" aria-label="Odds"><h2 class="ft-h">Odds</h2>{" ".join(f'<a href="{f}">{n}</a>' for f, n in HUBS)}</nav>
+    <nav class="tool-links" aria-label="Tools"><h2 class="ft-h">Tools</h2>{" ".join(f'<a href="{f}">{n}</a>' for f, n in TOOLS)}</nav>
+    <details class="ft-states"><summary class="ft-h">Sports betting by state</summary>
     {state_footer_links()}
-    <nav class="tool-links" aria-label="Tools">{" ".join(f'<a href="{f}">{n}</a>' for f, n in TOOLS)}</nav>
+    </details>
     <p class="src">Data: ESPN public endpoints (schedules, stats, DraftKings opening lines and fallback lines); Hard Rock Bet, FanDuel and DraftKings lines and props via The Odds API; weather by Open-Meteo. Independent: not owned by or affiliated with any league or sportsbook. Times shown in US Eastern (ET).</p>
     <p class="ls-build" data-ls-build>Build dev</p>
   </div>

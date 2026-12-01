@@ -303,7 +303,7 @@
     if (showOdds && o) {
       const tot = side === "away" ? chip(isNum(o.total) ? "O " + fx(o.total, 1) : null, cardSpread(o.overOdds), totalArrow(g))
                                   : chip(isNum(o.total) ? "U " + fx(o.total, 1) : null, cardSpread(o.underOdds));
-      const open = openHtml(g, side);
+      const open = visitorFlorida() ? "" : openHtml(g, side);
       chips = kind === "soccer" ? chip(cardSpread(o[side + "ML"])) + tot
         : chip(cardSpread(o[side + "Spread"]), cardSpread(o[side + "SpreadOdds"]), spreadArrow(g, side), open) + chip(cardSpread(o[side + "ML"])) + tot;
     }
@@ -372,22 +372,25 @@
     if (soccer) money.push({ lab: "Draw", cell: b => (isNum(b.drawML) ? num(am(b.drawML)) : "") });
     money.push({ lab: abbr(g.home), cell: b => (isNum(b.homeML) ? num(am(b.homeML)) : "") });
     groups.push(group(soccer ? "1X2" : "Money", money));
-    if (!mma) groups.push(group("Total", [
+    const anyTotal = order.some(bk => { const b = postedBook(g, bk.key); return b && isNum(b.total); });
+    if (!mma && (!soccer || anyTotal)) groups.push(group("Total", [
       { lab: "O", cell: (b, bk) => (isNum(b.total) ? num(fx(b.total, 1), am(b.overOdds), tracked(bk) ? totalArrow(g) : "") : "") },
       { lab: "U", cell: b => (isNum(b.total) ? num(fx(b.total, 1), am(b.underOdds)) : "") },
     ]));
+    const caption = openCaption(g, visitorFlorida());
+    return `<div class="bk3" role="table" aria-label="${esc(aria)}"><div class="bk3-h" role="row"><span></span><span></span>${head}</div>${groups.join("")}${caption}</div>`;
+  }
+  function openCaption(g, bare) {
+    const move = moveOf(g) || {};
     const homeOpen = recordedHomeOpen(g);
     const totOpen = move.total && isNum(move.total.open) ? +move.total.open : null;
-    let caption = "";
-    if (homeOpen != null || totOpen != null) {
-      const bits = [];
-      if (homeOpen != null) bits.push(`<b>${esc(abbr(g.home))} ${cardSpread(homeOpen)}</b>`);
-      if (totOpen != null) bits.push(`total <b>${esc(fx(totOpen, 1))}</b>`);
-      // Florida cards never name DraftKings or FanDuel. Other states may say "DraftKings open".
-      const lead = visitorFlorida() || !mv ? "Open" : (BOOKNAME(mv) ? `${BOOKNAME(mv)} open` : "Open");
-      caption = `<p class="bk3-open">${esc(lead)}: ${bits.join(" · ")}</p>`;
-    }
-    return `<div class="bk3" role="table" aria-label="${esc(aria)}"><div class="bk3-h" role="row"><span></span><span></span>${head}</div>${groups.join("")}${caption}</div>`;
+    if (homeOpen == null && totOpen == null) return "";
+    const abbr = (g.home && (g.home.abbr || g.home.short)) || "";
+    const bits = [];
+    if (homeOpen != null) bits.push(`<b>${esc(abbr)} ${cardSpread(homeOpen)}</b>`);
+    if (totOpen != null) bits.push(`total <b>${esc(fx(totOpen, 1))}</b>`);
+    const lead = bare || !move.book ? "Open" : (BOOKNAME(move.book) ? `${BOOKNAME(move.book)} open` : "Open");
+    return `<p class="bk3-open">${esc(lead)}: ${bits.join(" · ")}</p>`;
   }
   const visitorFlorida = () => {
     const ev = GEO() && GEO().current ? GEO().current() : null;
@@ -415,8 +418,8 @@
     const head = cols.length ? `<div class="gt-head"><span class="gt-bk">Hard Rock Bet</span>${cols.map(c => `<span>${esc(c)}</span>`).join("")}</div>` : "";
     const draw = fl && soccer && hr ? `<div class="trow draw"><span class="tl"></span><div class="tn"><div class="tname">Draw</div></div><div class="tscore"></div>${chip(am(hr.drawML))}<span></span></div>` : "";
     const rows = fl
-      ? `${head}${teamRow(g.away, g, "away", kind, !!hr, hr)}${draw}${teamRow(g.home, g, "home", kind, !!hr, hr)}`
-      : `<div class="tside">${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}</div>${priced ? booksGrid(g, kind) : ""}`;
+      ? `${head}${teamRow(g.away, g, "away", kind, !!hr, hr)}${draw}${teamRow(g.home, g, "home", kind, !!hr, hr)}${hr ? openCaption(g, true) : ""}`
+      : `<div class="gbody"><div class="tside">${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}</div>${priced ? booksGrid(g, kind) : ""}</div>`;
     const net = esc([g.note, (g.broadcasts || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "));
     const links = home ? tileLinks(key, g.id) : "";
     const bell = window.LSAlerts && priced ? window.LSAlerts.tileBell(key, g) : "", pv = previewLink(key, g), wrap = bell || pv || links;
@@ -2557,7 +2560,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, gameTile, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

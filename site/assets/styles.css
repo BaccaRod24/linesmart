@@ -98,7 +98,7 @@ button{font-family:inherit}
 .day{display:flex;align-items:center;gap:12px;margin:26px 0 12px;color:var(--txt);font-weight:700;font-size:var(--fs-base);letter-spacing:-.01em}
 .day::after{content:"";flex:1;height:1px;background:var(--line)}
 .day .dn{color:var(--dim);font-weight:600;font-size:var(--fs-sm);order:2}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px;container-type:inline-size;container-name:gamecard}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}
 .game{display:block;position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 2.5%,transparent),transparent 40%),var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 12px;box-shadow:var(--shadow);transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
 .game:hover{border-color:var(--accent-line);transform:translateY(-2px);box-shadow:var(--shadow),0 18px 40px -24px color-mix(in srgb,var(--accent) 35%,transparent)}
 .game:active{transform:translateY(0) scale(.995)}
@@ -143,28 +143,33 @@ button{font-family:inherit}
 .bk3{margin-top:10px;min-width:0;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .game{container-type:inline-size;container-name:gamecard}
 @container gamecard (min-width:800px){
-  .game.c0{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,756px);column-gap:0;align-items:start}
-  .game.c0>:not(.tside):not(.bk3){grid-column:1/-1}
-  .game.c0>.tside{grid-column:1;grid-row:2;min-width:0}
-  .game.c0>.bk3{grid-column:2;grid-row:2;margin-top:0;min-width:0;align-self:start}
+  .game.c0 .gbody{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,756px);align-items:start}
+  .game.c0 .gbody>.bk3{margin-top:0;min-width:0}
 }
-.bk3-h,.bk3-g{display:grid;grid-template-columns:50px minmax(28px,auto) repeat(3,minmax(0,1fr));align-items:center}
+.bk3-h,.bk3-g{display:grid;grid-template-columns:54px minmax(28px,auto) repeat(3,minmax(0,1fr));align-items:center}
 .bk3-h{align-items:end;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .bk3-bk{font-size:var(--fs-xs);font-weight:700;line-height:1.25;text-align:center;color:var(--mute)}
 .bk3-bk .bk3-na{display:block;font-size:var(--fs-2xs);font-weight:600;line-height:1.3;color:var(--dim)}
 .bk3-g{grid-auto-rows:25px;padding:5px 0;border-bottom:1px solid var(--line)}
 .bk3-g:last-of-type{border-bottom:0}
 .bk3-g.r3 .bk3-lab{grid-row:span 3}
-.bk3-lab{grid-row:span 2;font-size:var(--fs-2xs);font-weight:700;letter-spacing:.06em;line-height:1.2;text-transform:uppercase;color:var(--dim)}
+.bk3-lab{grid-row:span 2;font-size:var(--fs-2xs);font-weight:700;letter-spacing:.04em;line-height:1.2;text-transform:uppercase;color:var(--dim)}
 .bk3-t{padding-right:6px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
 .bk3-v{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0;white-space:nowrap}
 .bk3-v b{font-size:var(--fs-base);font-weight:700;letter-spacing:-.01em;color:var(--txt)}
 .bk3-v small{font-size:var(--fs-xs);font-weight:600;color:var(--dim)}
-.bk3-v .mv{margin-left:1px;margin-right:-4px}
+.bk3-v .mv{margin-left:1px;margin-right:0}
 .bk3-v.is-na b{color:var(--mute)}
 .bk3-v.na-oc{color:var(--dim);font-weight:700;font-size:var(--fs-sm)}
 .bk3-open{margin:2px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:var(--fs-xs);font-weight:500;line-height:1.4;color:var(--dim)}
 .bk3-open b{font-weight:600;color:var(--mute)}
+@media (max-width:400px){
+  .bk3-h,.bk3-g{grid-template-columns:50px minmax(26px,auto) repeat(3,minmax(0,1fr))}
+  .bk3-lab{letter-spacing:.02em}
+  .bk3-t{padding-right:4px}
+  .bk3-v{gap:3px}
+  .bk3-v small{font-size:var(--fs-2xs)}
+}
 /* pick'em note: books disagree on the spread favorite in a close game (pickem-core.js) */
 .pk-note{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:var(--fs-xs);font-weight:600;color:var(--mute);line-height:1.4}
 .pk-note::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 22%,transparent)}

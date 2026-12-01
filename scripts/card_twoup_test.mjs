@@ -11,14 +11,14 @@ delete process.env.ODDS_API_KEY;
 let pass = 0, fail = 0;
 const check = (ok, msg) => { if (ok) pass++; else { fail++; console.log("FAIL " + msg); } };
 
-const book = (homeSpread) => ({
+const book = (homeSpread, juice = -110) => ({
   homeSpread, awaySpread: -homeSpread,
-  homeSpreadOdds: -110, awaySpreadOdds: -110,
-  homeML: -150, awayML: 130, total: 45.5, overOdds: -110, underOdds: -110,
+  homeSpreadOdds: juice, awaySpreadOdds: juice,
+  homeML: -150, awayML: 130, total: 45.5, overOdds: juice, underOdds: juice,
 });
 const side = (abbr) => ({ id: abbr, abbr, name: abbr + " Team", short: abbr, record: "1-1" });
-function game(id, away, home, when) {
-  const dk = book(-3.5);
+function game(id, away, home, when, homeSpread = -3.5, juice = -110) {
+  const dk = book(homeSpread, juice);
   return {
     id, state: "pre", completed: false, date: when,
     note: "", broadcasts: ["ESPN"], neutral: false,
@@ -35,7 +35,7 @@ const fixture = {
   teams: {},
   report: { upcoming: 3, withOdds: 3, providers: ["DraftKings"] },
   games: [
-    game("a", "CAR", "TB", "2026-11-29T18:00:00Z"),
+    game("a", "CAR", "TB", "2026-11-29T18:00:00Z", -14.5, -106),
     game("b", "KC", "LAR", "2026-11-29T21:00:00Z"),
     game("c", "BUF", "NE", "2026-11-30T18:00:00Z"),
   ],
@@ -95,8 +95,6 @@ const cards = await page.evaluate(() => [...document.querySelectorAll("#app a.ga
     cells: cells.length,
   };
 }));
-await browser.close();
-srv.close();
 
 const narrow = cards.filter(c => c.w < 800);
 const wide = cards.filter(c => c.w >= 800);
@@ -105,6 +103,42 @@ check(narrow.every(c => c.display !== "grid" && c.stacked && !c.beside), `cards 
 check(wide.length >= 1 && wide.every(c => c.display === "grid" && c.beside), `a card at least 800px wide sits side by side (${JSON.stringify(wide)})`);
 check(cards.every(c => c.cells > 0 && !c.overflow), `no value overflows its cell (${JSON.stringify(cards.map(c => c.w + (c.overflow ? " OVER" : "")))})`);
 check(!errors.length, `no page errors (${errors[0] || ""})`);
+
+async function phone(width) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(base + "#/l/nfl", { waitUntil: "load" });
+  await page.waitForSelector("#app a.game .bk3-v b", { timeout: 15000 });
+  return page.evaluate(() => {
+    const card = [...document.querySelectorAll("#app a.game")].find(a => a.innerText.includes("14.5"));
+    const row = card && card.querySelector(".bk3-g");
+    const vals = row ? [...row.querySelectorAll(".bk3-v")] : [];
+    const boxes = vals.map(el => {
+      const cr = el.getBoundingClientRect();
+      const bits = [...el.querySelectorAll("b, small")].map(k => k.getBoundingClientRect());
+      return {
+        top: cr.top,
+        left: Math.min(...bits.map(r => r.left)),
+        right: Math.max(...bits.map(r => r.right)),
+        dir: getComputedStyle(el).flexDirection,
+        spill: bits.some(r => r.right > cr.right + 1 || r.left < cr.left - 1),
+      };
+    });
+    const lines = [];
+    for (const b of boxes) {
+      const line = lines.find(row => Math.abs(row[0].top - b.top) < 8);
+      if (line) line.push(b); else lines.push([b]);
+    }
+    const gaps = lines.flatMap(line => line.slice(1).map((b, i) => b.left - line[i].right));
+    return { gaps, dir: boxes[0] && boxes[0].dir, spill: boxes.some(b => b.spill), n: boxes.length };
+  });
+}
+const at360 = await phone(360);
+const at390 = await phone(390);
+check(at360.n === 6 && at360.gaps.length >= 4 && Math.min(...at360.gaps) >= 26 && !at360.spill, `360 two-digit spread keeps about 26px between values (${JSON.stringify(at360)})`);
+check(at390.dir === "row" && !at390.spill, `390 keeps the price on one line (${JSON.stringify(at390)})`);
+
+await browser.close();
+srv.close();
 
 console.log(fail ? `FAIL two-up: ${pass} passed, ${fail} failed` : `PASS two-up: ${pass}/${pass}`);
 process.exit(fail ? 1 : 0);

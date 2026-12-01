@@ -43,7 +43,7 @@ const rd = p => fs.readFileSync(new URL(p, import.meta.url), "utf8");
   const copy = JSON.stringify([N.MESSAGES, N.CONFIRM, N.UNSUB]) + rd("../site/assets/news.js");
   check(!L.bannedIn(copy).length, "signup copy has no banned wording", T);
   const idx = rd("../site/index.html");
-  check(/data-news-signup="home"/.test(idx) && /data-news-signup="footer"/.test(idx) && /assets\/news-core\.js/.test(idx) && /assets\/news\.js/.test(idx), "homepage + footer slots and scripts", T);
+  check(!/data-news-signup="home"/.test(idx) && /data-news-signup="footer"/.test(idx) && /assets\/news-core\.js/.test(idx) && /assets\/news\.js/.test(idx), "footer newsletter only; the home duplicate is gone", T);
   check(/data-news-signup="bets"/.test(rd("../site/assets/bets.js")), "My Bets slot", T);
   check(/Get the weekly LineSmart email: best lines, hot props, line moves\. Free\./.test(rd("../site/assets/news.js").replace(/<[^>]+>/g, "")), "signup headline copy", T);
   const sw = rd("../site/sw.js");

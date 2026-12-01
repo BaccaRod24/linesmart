@@ -3,6 +3,34 @@
   const CFG = window.SITE_CONFIG || { name: "LineSmart", timeZone: "America/New_York", tzLabel: "ET" };
   const TZ = CFG.timeZone, TZL = CFG.tzLabel || "ET";
   const app = document.getElementById("app");
+  // Run the home reorder before any await so the first paint already has the slate slot
+  // under the H1, not a full-height odds list that later jumps. #app keeps its skeleton.
+  if (document.getElementById("intro") && document.body.classList.contains("app")) {
+    const intro0 = document.getElementById("intro");
+    const h1_0 = intro0.querySelector("h1");
+    const rg0 = intro0.querySelector(".intro-rg");
+    if (h1_0 && rg0) h1_0.after(rg0);
+    const pre0 = intro0.querySelector(".sx-pre");
+    const disc0 = intro0.querySelector(".sx-discover");
+    const paras0 = [...intro0.querySelectorAll(":scope > p:not(.intro-rg)")];
+    if (pre0 || disc0 || paras0.length || document.getElementById("homeCards")) {
+      let more0 = document.getElementById("moreOdds");
+      if (!more0) {
+        more0 = document.createElement("section");
+        more0.id = "moreOdds";
+        more0.className = "more-odds";
+        const hh = document.createElement("h2");
+        hh.className = "section-title";
+        hh.id = "moreOddsTitle";
+        hh.textContent = "More odds today";
+        more0.appendChild(hh);
+      }
+      [pre0, disc0, ...paras0].forEach(n => { if (n) more0.appendChild(n); });
+      const states0 = document.getElementById("homeStates");
+      if (states0) states0.before(more0);
+      else app.after(more0);
+    }
+  }
   const cache = {}, cacheAt = {};
   const DATA_TTL_MS = 60000;   // parsed data/*.json is reused for 60 s, then revalidated (was: kept until a full reload)
   let netGen = 0;  // bumped when the browser comes back online
@@ -2412,13 +2440,91 @@
     const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
     document.documentElement.classList.toggle("ls-sub", h0 === "props" || h0 === "stats" || h0 === "value" || h0 === "live");
   }
+  // Home order is visual only. Crawlable nodes stay in #intro in the raw HTML.
+  // The first move runs synchronously, before the data fetch, so the slate slot is already
+  // on screen and the lists sit below it. Off home, #moreOdds follows #intro's hidden flag.
+  function moreOddsEl() {
+    let more = document.getElementById("moreOdds");
+    if (more) return more;
+    more = document.createElement("section");
+    more.id = "moreOdds";
+    more.className = "more-odds";
+    const h = document.createElement("h2");
+    h.className = "section-title";
+    h.id = "moreOddsTitle";
+    h.textContent = "More odds today";
+    more.appendChild(h);
+    return more;
+  }
+  function parkBelowApp(more) {
+    const appEl = document.getElementById("app");
+    const states = document.getElementById("homeStates");
+    if (!appEl || !more) return;
+    // Outside #app so a later innerHTML cannot delete the lists, and after #app so the skeleton stays put.
+    if (more.parentNode !== appEl) {
+      if (!more.parentNode) { if (states) states.before(more); else appEl.after(more); }
+      return;
+    }
+    if (states) states.before(more);
+    else appEl.after(more);
+  }
+  function parkHomeSeo() {
+    const intro = document.getElementById("intro");
+    const appEl = document.getElementById("app");
+    if (!intro || !appEl) return;
+    const h1 = intro.querySelector("h1");
+    const rg = intro.querySelector(".intro-rg") || document.querySelector(".intro-rg");
+    if (h1 && rg && rg.parentNode === intro && h1.nextElementSibling !== rg) h1.after(rg);
+    const more = moreOddsEl();
+    parkBelowApp(more);
+    const pre = document.querySelector(".sx-pre");
+    const disc = document.querySelector(".sx-discover");
+    const paras = [...document.querySelectorAll("#intro > p:not(.intro-rg)")];
+    [pre, disc, ...paras].forEach(n => { if (n) more.appendChild(n); });
+    const hc = document.getElementById("homeCards");
+    if (hc && appEl.contains(hc)) more.appendChild(hc);
+    const news = intro.querySelector(".news-intro");
+    if (news && !news.textContent.trim() && !news.querySelector("a, form, input")) news.remove();
+  }
+  function placeHome() {
+    const intro = document.getElementById("intro");
+    const appEl = document.getElementById("app");
+    if (!intro || !appEl || intro.hidden || !appEl.querySelector(".slate")) return;
+    const h1 = intro.querySelector("h1");
+    const rg = intro.querySelector(".intro-rg");
+    if (h1 && rg && h1.nextElementSibling !== rg) h1.after(rg);
+    const tools = appEl.querySelector(".tools");
+    const hc = document.getElementById("homeCards");
+    if (hc && tools) tools.after(hc);
+    else if (hc && appEl.querySelector(".slate")) appEl.querySelector(".slate").after(hc);
+    const more = moreOddsEl();
+    const pre = document.querySelector(".sx-pre");
+    const disc = document.querySelector(".sx-discover");
+    const paras = [...document.querySelectorAll("#intro > p:not(.intro-rg), #moreOdds > p")];
+    [pre, disc, ...paras].forEach(n => { if (n && !more.contains(n)) more.appendChild(n); });
+    const sj = appEl.querySelector(".st-jump");
+    if (sj) appEl.insertBefore(more, sj);
+    else appEl.appendChild(more);
+  }
   async function route() {
+    parkHomeSeo();
+    const introEl = document.getElementById("intro");
+    const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
+    if (introEl) introEl.hidden = h0 !== "";
+    syncMoreOdds();
     syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
     await routeBody();
+    placeHome();
+    syncMoreOdds();
     const P = window.LSProApp, Gt = window.LSProGate;
     if (!P || !P.enhance || !Gt || !Gt.context) return;
     try { await P.enhance(Gt.context()); } catch (e) { console.warn(e); }
+  }
+  function syncMoreOdds() {
+    const moreOdds = document.getElementById("moreOdds");
+    const introEl = document.getElementById("intro");
+    if (moreOdds && introEl) moreOdds.hidden = introEl.hidden;
   }
   window.addEventListener("hashchange", route);
   // A game row inside Pro used to follow the public game URL and drop the owner out of Pro.

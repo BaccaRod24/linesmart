@@ -169,4 +169,8 @@
       ready.then(r => { if (r && r.update) return r.update(); }).catch(() => {});
     });
   }
+  // State links ship open for desktop. A phone starts them folded; the summary stays a 44px control.
+  if (window.matchMedia("(max-width:760px)").matches) {
+    document.querySelectorAll("details.ft-states").forEach(d => { d.open = false; });
+  }
 })();

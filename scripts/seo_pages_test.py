@@ -1820,7 +1820,69 @@ def schedule_retirement_tests():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def home_order_tests():
+    """PR-8: visual reorder only. Raw HTML keeps #intro, the H1, both paragraphs, and the links."""
+    src = (ROOT / "site" / "index.html").read_text()
+    app = (ROOT / "site" / "assets" / "app.js").read_text()
+    h1 = "Free sports odds comparison, player props and matchups"
+    check(src.find('id="intro"') < src.find('id="app"'), "raw HTML: #intro stays before the #app shell")
+    check(f"<h1 id=\"introTitle\">{h1}</h1>" in src, "raw HTML: H1 text unchanged")
+    check(src.count("LineSmart compares <strong>Hard Rock Bet</strong>") == 1, "raw HTML: first intro paragraph stays")
+    check('class="intro-more"' in src and 'href="nfl/"' in src and 'href="ufc/"' in src, "raw HTML: second intro paragraph and hub links stay")
+    check('class="intro-rg"' in src and "1-800-GAMBLER" in src and "1-833-PLAYWISE" in src, "raw HTML: 21+ line stays")
+    check("noindex" not in src.lower(), "raw HTML: no noindex")
+    check("<title>LineSmart: Free Sports Odds Comparison, Props &amp; Matchups</title>" in src, "title unchanged")
+    check('name="description" content="Free sports odds comparison: Hard Rock Bet, DraftKings and FanDuel lines side by side, plus props with hit rates, matchups, weather and a bet tracker. 21+."' in src, "meta description unchanged")
+    check('rel="canonical" href="https://linesmart.app/"' in src, "canonical unchanged")
+    check('type="application/ld+json"' in src and '"@type":"Organization"' in src and '"@type":"WebSite"' in src, "structured data unchanged")
+    check('data-news-signup="home"' not in src and 'data-news-signup="footer"' in src, "empty home newsletter dropped; footer signup stays")
+    check('createElement("h2")' in app and 'moreOddsTitle' in app and "More odds today" in app, "More odds today is an H2 created after load")
+    check("sx-pre-h" not in app or ".remove()" not in app.split("placeHome")[1].split("function route")[0], "the reorder does not delete the Odds heading")
+    moved = app.split("function placeHome")[1].split("async function route")[0]
+    check("style.display" not in moved and ".hidden =" not in moved and "display:none" not in moved, "placeHome does not hide the moved lists")
+    css = (ROOT / "site" / "assets" / "styles.css").read_text()
+    check("body.app #intro:not([hidden]){display:contents}" in css, "display:contents applies only while the intro is on screen")
+    check("#intro[hidden]{display:none}" in css and "#moreOdds[hidden]{display:none}" in css, "a hidden intro and More odds block stay display:none")
+    check("body.app #app:has(> .loading){min-height:max(280px,calc(100dvh - 240px))}" in css, "the slate slot is reserved only while the skeleton is showing")
+    check("moreOdds.hidden = introEl.hidden" in app, "More odds follows the intro on and off home")
+
+
+def plural_team_tests():
+    """Plural nicknames take 'are' (Buccaneers, Lakers, Red Sox, 49ers). Singular nicknames stay 'is'."""
+    check(SP.team_verb("Buccaneers") == "are" and SP.team_verb("Lakers") == "are", "Buccaneers and Lakers are plural")
+    check(SP.team_verb("Red Sox") == "are" and SP.team_verb("49ers") == "are", "Red Sox and 49ers are plural")
+    check(SP.team_verb("Heat") == "is" and SP.team_verb("Jazz") == "is" and SP.team_verb("Thunder") == "is" and SP.team_verb("Wild") == "is", "Heat, Jazz, Thunder and Wild stay singular")
+    for school in ("Saint Mary's", "St John's", "UC Davis", "Rutgers"):
+        check(SP.team_verb(school, "ncaaf") == "is" and SP.team_verb(school, "ncaab") == "is", f"{school} stays singular in college")
+    check(SP.team_verb("Jones", "ufc") == "is" and SP.team_verb("Edwards", "ufc") == "is", "UFC fighter names stay singular")
+
+    def line(home, away, lg="", **book):
+        g = {"away": {"short": away, "name": away, "abbr": "AWY"}, "home": {"short": home, "name": home, "abbr": "HOM"}}
+        return SP._intro_line(g, {"draftkings": book}, lg)
+
+    bucs = line("Buccaneers", "Falcons", homeSpread=-3, awaySpread=3, total=45.5)
+    check("Buccaneers are favored" in bucs and "is favored" not in bucs, f"plural spread verb ({bucs})")
+    heat = line("Heat", "Celtics", homeSpread=-4.5, awaySpread=4.5)
+    check("Heat is favored" in heat and "Heat are" not in heat, f"singular spread verb ({heat})")
+    sox = line("Red Sox", "Yankees", homeSpread=-1.5, awaySpread=1.5)
+    check("Red Sox are favored" in sox, f"Red Sox verb ({sox})")
+    niners = line("49ers", "Rams", homeSpread=-6, awaySpread=6)
+    check("49ers are favored" in niners and "Rams are" not in niners, f"49ers verb ({niners})")
+    lakers = line("Lakers", "Heat", homeML=-150, awayML=130)
+    check("Lakers are the moneyline favorite" in lakers, f"plural moneyline ({lakers})")
+    jazz = line("Jazz", "Lakers", homeML=-120, awayML=100)
+    check("Jazz is the moneyline favorite" in jazz, f"singular moneyline ({jazz})")
+    mary = line("Saint Mary's", "Gonzaga", "ncaab", homeSpread=-2.5, awaySpread=2.5)
+    check("Saint Mary's is favored" in mary and "are favored" not in mary, f"college school stays singular ({mary})")
+    jones = line("Jones", "Edwards", "ufc", homeML=-180, awayML=150)
+    check("Jones is the moneyline favorite" in jones and "are the moneyline" not in jones, f"UFC moneyline stays singular ({jones})")
+    src = (ROOT / "scripts" / "seo_pages.py").read_text()
+    check('f"{fav} is favored' not in src and 'f"{fav} is the moneyline' not in src, "generator no longer hard-codes a singular verb for the favorite")
+
+
 def main():
+    home_order_tests()
+    plural_team_tests()
     age_notice_shell_tests()
     board_link_tests()
     schedule_retirement_tests()
@@ -2008,7 +2070,7 @@ def main():
             check(any(s.endswith("assets/app.js") for s in d.scripts), f"{rel}: loads the app JS")
             check(d.meta.get("_base") == "../" * rel.count("/"), f"{rel}: <base> points at the site root")
             check("21+" in h and "1-800-GAMBLER" in h, f"{rel}: 21+ and 1-800-GAMBLER")
-            check("LineSmart · contact@linesmart.app" in re.sub(r"<[^>]+>", "", h), f"{rel}: privacy footer")
+            check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)
             check("Florida-based" not in h and not BAD_NAME.search(chrome), f"{rel}: no owner location or name")
@@ -2421,6 +2483,14 @@ def main():
         check(not OFFER.search(block), "homepage cards: no hard-coded offers")
         src_ix = (ROOT / "site" / "index.html").read_text()
         check(re.search(re.escape(SP.HOME_START) + re.escape(SP.HOME_END), src_ix), "committed site/index.html keeps empty homepage markers")
+        intro_at, app_at = ih.find('id="intro"'), ih.find('id="app"')
+        check(0 < intro_at < app_at, "built home: #intro stays before the empty #app shell")
+        check("Free sports odds comparison, player props and matchups" in ih, "built home: H1 text unchanged")
+        check(ih.split('id="intro"', 1)[1].split('id="app"', 1)[0].count("<p") >= 2, "built home: intro paragraphs stay in #intro")
+        check('class="sx-pre-h"' in block and ">Odds</h2>" in block, "built home: Odds stays an H2")
+        check('id="homeCards"' in block and 'class="sx-discover"' in block, "built home: cards and weekly lists stay in the HTML")
+        check("display:none" not in block and "display: none" not in block, "built home: odds lists are not display:none")
+        check('id="moreOdds"' not in ih, "built home: More odds today is not baked into the raw HTML")
         check(not (ROOT / "site" / "nfl").exists() or not os.popen(f"git -C {ROOT} ls-files site/nfl site/ufc site/data/pages.json").read().strip(), "generated pages are not committed")
 
         # ---- archive: closing lines -> final -> past page -> pruned

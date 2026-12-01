@@ -169,7 +169,6 @@
       ready.then(r => { if (r && r.update) return r.update(); }).catch(() => {});
     });
   }
-
   // More sheet on the phone bar. Stats, Search, Value and Account live here.
   // Closes on an outside tap or Esc. Focus stays inside while it is open.
   const moreBtn = document.getElementById("bnavMore");
@@ -225,5 +224,10 @@
     });
     window.addEventListener("hashchange", () => setTimeout(mark, 0));
     mark();
+  }
+
+  // State links ship open for desktop. A phone starts them folded; the summary stays a 44px control.
+  if (window.matchMedia("(max-width:760px)").matches) {
+    document.querySelectorAll("details.ft-states").forEach(d => { d.open = false; });
   }
 })();

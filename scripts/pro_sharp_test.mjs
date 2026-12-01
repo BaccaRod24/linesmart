@@ -1,4 +1,4 @@
-// Where the Pro Sharp bubble is allowed to appear, and that every game keeps one slot.
+// Where the Pro Sharp bubble is allowed to appear. Slate cards get a slot only when the flag is sharp.
 // No network, no Odds API, no Pro account.
 // Usage: env -u ODDS_API_KEY node scripts/pro_sharp_test.mjs
 import { createRequire } from "module";
@@ -13,16 +13,19 @@ const css = fs.readFileSync("pro/pro.css", "utf8");
 const hist = fs.readFileSync("scripts/line_history.py", "utf8");
 
 const slate = ui.slice(ui.indexOf("function slateSlot"), ui.indexOf("function watchApp"));
-check(/function enhanceSlate/.test(slate) && !/if \(!pub\) return/.test(slate), "every slate card gets a Sharp slot, including one with no public chip");
+check(/function enhanceSlate/.test(slate) && /if \(slot\.show !== "sharp"\) return/.test(slate), "slate cards skip the slot when there is no sharp flag");
 check(/sharpSlot\(/.test(slate), "the slot uses the shared sharp rule");
-check(/pro-sharp-empty/.test(slate) && /slot\.label/.test(slate), "an empty game uses the same bubble and the slot's own label");
+check(!/pro-sharp-empty/.test(slate) && /slot\.label/.test(slate), "a game with no flag is not given an empty bubble");
 check(/className = "pro-sharp pro-frame"/.test(slate), "the bubble keeps the emerald sharp classes");
 check(/data-pro-badge/.test(slate), "the slot is marked so a later paint does not add a second one");
+check(/querySelector\("\.status"\)/.test(slate) && /status\.after\(s\)/.test(slate), "a sharp flag is inserted in the time row, after .status");
+check(/pub\.hidden = true/.test(slate), "the public line-move chip hides when the sharp flag shows");
 
-check(/a\.game \.pro-sharp\{position:absolute;top:46px;right:16px/.test(css), "the bubble is pinned under the kickoff line, at the card's right padding");
-check(/a\.game:has\(\.pro-sharp\) \.game-top\{margin-bottom:40px\}/.test(css), "every card with a slot leaves that corner clear");
+check(/a\.game \.game-top \.pro-sharp\{[^}]*position:static/.test(css), "the slot is a child of .game-top, position static");
+check(!/margin-bottom:40px/.test(css), "no 40px margin under the header");
+check(!/position:absolute;top:46px/.test(css), "the bubble is not pinned in the corner");
 check(!/\.game-top:has\(\.pro-sharp\)\{flex-wrap:wrap/.test(css), "the header no longer wraps the bubble onto a random line");
-check(/white-space:nowrap/.test(css.slice(css.indexOf("a.game .pro-sharp"))), "the label stays one line so the corner height does not change");
+check(/a\.game \.game-top \.pro-sharp\{[^}]*white-space:nowrap/.test(css), "the label stays one line");
 check(/\.pro-sharp\{[^}]*-webkit-backdrop-filter:saturate\(170%\) blur\(12px\)/.test(css) || /pro-sharp,[\s\S]{0,500}-webkit-backdrop-filter:saturate\(170%\) blur\(12px\)/.test(css), "emerald glass blur still applies to the bubble");
 
 check(/abs\(sp\["delta"\]\) >= 1\.5/.test(hist), "football and basketball spreads flag at 1.5 points");

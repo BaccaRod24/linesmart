@@ -13,9 +13,9 @@ let pass = 0, fail = 0;
 const check = (ok, msg) => { if (ok) pass++; else { fail++; console.log("FAIL " + msg); } };
 
 const css = fs.readFileSync("site/assets/styles.css", "utf8");
-check(css.includes(".bk3-ln .oc-open{font-size:11px;font-weight:500;letter-spacing:.01em;color:var(--mute);margin-top:1px;max-width:100%}"), "open label CSS is the reviewed rule");
-check(css.includes(".bk3-c.is-na{opacity:1;color:var(--mute)}"), "unavailable book cells stay full opacity");
-check(css.includes(".bk3-c.bk3-sp{justify-content:flex-start}"), "spread cells align to the top");
+check(css.includes(".bk3-open{margin:2px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:var(--fs-xs);font-weight:500;line-height:1.4;color:var(--dim)}"), "open caption CSS is the reviewed rule");
+check(css.includes(".bk3-open b{font-weight:600;color:var(--mute)}"), "open caption numbers use mute");
+check(!css.includes("opacity:.48"), "book columns are not dimmed");
 
 const book = (homeSpread) => ({
   homeSpread, awaySpread: -homeSpread,
@@ -83,22 +83,21 @@ await page.goto(base + "#/l/nfl", { waitUntil: "load" });
 await page.waitForSelector("#app a.game", { timeout: 15000 });
 const cards = await page.evaluate(() => [...document.querySelectorAll("#app a.game")].map(a => ({
   text: a.innerText,
-  spreadJustify: getComputedStyle(a.querySelector(".bk3-sp") || a).justifyContent,
+  open: (a.querySelector(".bk3-open") || {}).innerText || "",
 })));
 await browser.close();
 srv.close();
 
-const by = (abbr) => cards.find(c => c.text.includes(abbr)) || { text: "", spreadJustify: "" };
+const by = (abbr) => cards.find(c => c.text.includes(abbr)) || { text: "", open: "" };
 const dal = by("DAL");
 const cin = by("CIN");
 const buf = by("BUF");
-check(dal.text.includes("Open +4.5") && dal.text.includes("Open " + MINUS + "4.5"), `DAL@SEA open is +4.5 and ${MINUS}4.5 (${dal.text.slice(0, 220)})`);
-check(!dal.text.includes("Open +6") && !dal.text.includes("Open " + MINUS + "6") && !dal.text.includes("Open -6") && !dal.text.includes("Open -4.5"), "DAL@SEA does not label the current line as Open");
-check(dal.text.includes("SEA " + MINUS + "6") && !dal.text.includes("SEA -6"), "DAL@SEA spread uses a true minus");
-check(cin.text.includes("Open " + MINUS + "10") && cin.text.includes("Open +10"), `NO@CIN open is ${MINUS}10 (${cin.text.slice(0, 180)})`);
-check(!cin.text.includes("Open -10"), "NO@CIN open minus is not a hyphen");
-check(!buf.text.includes("Open"), `a game with no recorded open has no Open label (${buf.text.slice(0, 120)})`);
-check(dal.spreadJustify === "flex-start", `spread cells align to the top (${dal.spreadJustify})`);
+check(dal.open.includes("DraftKings open:") && dal.open.includes("SEA " + MINUS + "4.5"), `DAL@SEA caption uses the recorded open SEA ${MINUS}4.5 (${dal.open})`);
+check(!dal.open.includes(MINUS + "6") && !dal.open.includes("-6") && !dal.open.includes("-4.5") && !dal.text.includes("Open -4.5"), "DAL@SEA caption is the recorded open, not the current line");
+check(dal.text.includes(MINUS + "6") && !dal.text.includes("-6"), "DAL@SEA spread uses a true minus");
+check(cin.open.includes("DraftKings open:") && cin.open.includes("CIN " + MINUS + "10"), `NO@CIN caption is the recorded open ${MINUS}10 (${cin.open})`);
+check(!cin.open.includes("-10") && !cin.text.includes("Open -10"), "NO@CIN open minus is not a hyphen");
+check(!buf.open && !buf.text.includes("Open"), `a game with no recorded open has no Open label (${buf.text.slice(0, 120)})`);
 check(!errors.length, `no page errors (${errors[0] || ""})`);
 
 console.log(fail ? `FAIL card open: ${pass} passed, ${fail} failed` : `PASS card open: ${pass}/${pass}`);

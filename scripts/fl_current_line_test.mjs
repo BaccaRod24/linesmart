@@ -99,7 +99,7 @@ const oddsText = await page.evaluate(() => {
   };
   const textOf = (html, sel) => [...new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").querySelectorAll(sel)].map(e => e.textContent.replace(/\s+/g, " ").trim());
   window.LSGeo.setState("PA");
-  const grid = textOf(window.LSApp.booksGrid(g, "football"), ".bk3-ln b, .bk3-ln small");
+  const grid = textOf(window.LSApp.booksGrid(g, "football"), ".bk3-v b, .bk3-v small");
   window.LSGeo.setState("FL");
   const hero = textOf(window.LSApp.linesCard(g, "football"), "td.num");
   return { grid, hero };

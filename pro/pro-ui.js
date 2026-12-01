@@ -1113,12 +1113,17 @@
       const top = a.querySelector(".game-top");
       if (!top || top.querySelector("[data-pro-badge]")) return;
       const slot = slateSlot(a);
+      if (slot.show !== "sharp") return;
       const s = document.createElement("span");
-      s.className = "pro-sharp pro-frame" + (slot.show === "sharp" ? "" : " pro-sharp-empty");
+      s.className = "pro-sharp pro-frame";
       s.dataset.proBadge = slot.show;
-      s.title = slot.show === "sharp" ? "Pro · " + slot.why : slot.why;
+      s.title = "Pro · " + slot.why;
       s.innerHTML = `<span class="pro-pill">PRO</span><span class="pro-sharp-txt">${esc(slot.label)}</span><span class="sr-only"> ${esc(slot.why)}</span>`;
-      top.appendChild(s);
+      const pub = top.querySelector(".mvbadge");
+      if (pub) pub.hidden = true;
+      const status = top.querySelector(".status");
+      if (status) status.after(s);
+      else top.prepend(s);
     });
   }
   let appWatch = false;

@@ -337,50 +337,57 @@
   function booksGrid(g, kind) {
     const order = sortByState(CARD_BOOKS.map(b => b.key)).map(k => CARD_BOOKS.find(b => b.key === k));
     const soccer = kind === "soccer", mma = kind === "mma";
-    const mv = (moveOf(g) || {}).book;
-    const abbr = t => t.abbr || t.short || "";
-    const ln = (main, sub, open = "") => `<span class="bk3-ln"><b>${main}</b>${sub ? `<small>${sub}</small>` : ""}${open}</span>`;
-    const cell = (rows, na, spread) => {
-      const cls = `${spread ? " bk3-sp" : ""}${na}`;
-      return !rows || !rows.length
-        ? `<span class="bk3-c na-oc${cls}">—</span>`
-        : `<span class="bk3-c${cls}">${rows.join("")}</span>`;
-    };
+    const move = moveOf(g) || {};
+    const mv = move.book;
+    const abbr = t => (t && (t.abbr || t.short)) || "";
+    const naFor = bk => (bookAvail(bk.key) ? "" : (GEO() ? GEO().naLabel(bk.key) : ""));
+    const shortNa = txt => String(txt || "").replace(/^Not available in\s+/i, "Not in ");
     const head = order.map(bk => {
-      const naTxt = bookAvail(bk.key) ? "" : (GEO() ? GEO().naLabel(bk.key) : "");
-      const na = naTxt ? " is-na" : "";
-      return `<span class="bk3-bk${na}" title="${esc(naTxt ? `${bk.name}. ${naTxt}` : bk.name)}">${esc(bk.short)}${naTxt ? `<span class="sr-only"> (${esc(naTxt)})</span>` : ""}</span>`;
+      const naTxt = naFor(bk);
+      const title = naTxt ? `${bk.name}. ${naTxt}` : bk.name;
+      const note = naTxt ? `<small class="bk3-na">${esc(shortNa(naTxt))}</small><span class="sr-only"> (${esc(naTxt)})</span>` : "";
+      return `<span class="bk3-bk${naTxt ? " is-na" : ""}" role="columnheader" title="${esc(title)}">${esc(bk.short)}${note}</span>`;
     }).join("");
-    const markets = [];
-    if (!soccer && !mma) markets.push(["Spread", b => {
-      const tracked = !!(mv && b === postedBook(g, mv));
-      const rows = [];
-      const side = (which, spread, price) => {
-        if (!isNum(spread)) return;
-        rows.push(ln(`${esc(abbr(g[which]))} ${cardSpread(spread)}${tracked ? spreadArrow(g, which) : ""}`, am(price), tracked ? openHtml(g, which) : ""));
-      };
-      side("away", b.awaySpread, b.awaySpreadOdds);
-      side("home", b.homeSpread, b.homeSpreadOdds);
-      return rows;
-    }]);
-    markets.push([soccer ? "1X2" : "Money", b => {
-      const rows = [];
-      if (isNum(b.awayML)) rows.push(ln(`${esc(abbr(g.away))} ${am(b.awayML)}`, ""));
-      if (soccer && isNum(b.drawML)) rows.push(ln(`Draw ${am(b.drawML)}`, ""));
-      if (isNum(b.homeML)) rows.push(ln(`${esc(abbr(g.home))} ${am(b.homeML)}`, ""));
-      return rows;
-    }]);
-    if (!mma) markets.push(["Total", b => {
-      if (!isNum(b.total)) return [];
-      const arrow = b === postedBook(g, mv) ? totalArrow(g) : "";
-      return [ln(`O ${fx(b.total, 1)}${arrow}`, am(b.overOdds)), ln(`U ${fx(b.total, 1)}`, am(b.underOdds))];
-    }]);
-    const body = markets.map(([lab, fn]) => `<div class="bk3-r"><span class="bk3-lab">${esc(lab)}</span>${order.map(bk => {
-      const b = postedBook(g, bk.key);
-      const na = bookAvail(bk.key) ? "" : " is-na";
-      return cell(b ? fn(b) : [], na, lab === "Spread");
-    }).join("")}</div>`).join("");
-    return `<div class="bk3" role="group" aria-label="Hard Rock Bet, DraftKings and FanDuel"><div class="bk3-h"><span></span>${head}</div>${body}</div>`;
+    const names = order.map(b => b.name);
+    const aria = names.length > 1 ? `Lines at ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : `Lines at ${names[0] || "the books"}`;
+    const tracked = bk => { const b = postedBook(g, bk.key); return !!(b && mv && b === postedBook(g, mv)); };
+    const cell = (bk, html) => {
+      const na = naFor(bk) ? " is-na" : "";
+      return html ? `<span class="bk3-v${na}">${html}</span>` : `<span class="bk3-v na-oc${na}">—</span>`;
+    };
+    const num = (main, sub, arrow) => (main == null || main === "" ? "" : `<b>${main}${arrow || ""}</b>${sub ? `<small>${sub}</small>` : ""}`);
+    const group = (lab, rows) => {
+      const body = rows.map(row => `<span class="bk3-t">${esc(row.lab)}</span>${order.map(bk => {
+        const b = postedBook(g, bk.key);
+        return cell(bk, b ? row.cell(b, bk) : "");
+      }).join("")}`).join("");
+      return `<div class="bk3-g${rows.length === 3 ? " r3" : ""}" role="rowgroup"><span class="bk3-lab">${esc(lab)}</span>${body}</div>`;
+    };
+    const groups = [];
+    if (!soccer && !mma) groups.push(group(spreadLabelOf(kind), ["away", "home"].map(which => ({
+      lab: abbr(g[which]),
+      cell: (b, bk) => (isNum(b[which + "Spread"]) ? num(cardSpread(b[which + "Spread"]), am(b[which + "SpreadOdds"]), tracked(bk) ? spreadArrow(g, which) : "") : ""),
+    }))));
+    const money = [{ lab: abbr(g.away), cell: b => (isNum(b.awayML) ? num(am(b.awayML)) : "") }];
+    if (soccer) money.push({ lab: "Draw", cell: b => (isNum(b.drawML) ? num(am(b.drawML)) : "") });
+    money.push({ lab: abbr(g.home), cell: b => (isNum(b.homeML) ? num(am(b.homeML)) : "") });
+    groups.push(group(soccer ? "1X2" : "Money", money));
+    if (!mma) groups.push(group("Total", [
+      { lab: "O", cell: (b, bk) => (isNum(b.total) ? num(fx(b.total, 1), am(b.overOdds), tracked(bk) ? totalArrow(g) : "") : "") },
+      { lab: "U", cell: b => (isNum(b.total) ? num(fx(b.total, 1), am(b.underOdds)) : "") },
+    ]));
+    const homeOpen = recordedHomeOpen(g);
+    const totOpen = move.total && isNum(move.total.open) ? +move.total.open : null;
+    let caption = "";
+    if (homeOpen != null || totOpen != null) {
+      const bits = [];
+      if (homeOpen != null) bits.push(`<b>${esc(abbr(g.home))} ${cardSpread(homeOpen)}</b>`);
+      if (totOpen != null) bits.push(`total <b>${esc(fx(totOpen, 1))}</b>`);
+      // Florida cards never name DraftKings or FanDuel. Other states may say "DraftKings open".
+      const lead = visitorFlorida() || !mv ? "Open" : (BOOKNAME(mv) ? `${BOOKNAME(mv)} open` : "Open");
+      caption = `<p class="bk3-open">${esc(lead)}: ${bits.join(" · ")}</p>`;
+    }
+    return `<div class="bk3" role="table" aria-label="${esc(aria)}"><div class="bk3-h" role="row"><span></span><span></span>${head}</div>${groups.join("")}${caption}</div>`;
   }
   const visitorFlorida = () => {
     const ev = GEO() && GEO().current ? GEO().current() : null;
@@ -399,21 +406,21 @@
     const extra = `${sparks(g)}${hasMv ? `<span class="hint"><i class="mv up" aria-hidden="true"></i><i class="mv dn" aria-hidden="true"></i> move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
     const foot = fl
       ? (hr
-        ? `<div class="tfoot${wx ? " has-wx" : ""}"><span class="bk">Hard Rock Bet</span>${extra}</div>`
+        ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
         : `<div class="noline">No Hard Rock Bet line for this game.</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`)
       : (priced
         ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
         : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`);
     const cols = fl && hr ? (soccer ? ["1X2", "Total"] : [spreadLabelOf(kind), "Money", "Total"]) : [];
-    const head = cols.length ? `<div class="gt-head"><span></span><span></span><span></span>${cols.map(c => `<span>${esc(c)}</span>`).join("")}</div>` : "";
+    const head = cols.length ? `<div class="gt-head"><span class="gt-bk">Hard Rock Bet</span>${cols.map(c => `<span>${esc(c)}</span>`).join("")}</div>` : "";
     const draw = fl && soccer && hr ? `<div class="trow draw"><span class="tl"></span><div class="tn"><div class="tname">Draw</div></div><div class="tscore"></div>${chip(am(hr.drawML))}<span></span></div>` : "";
     const rows = fl
       ? `${head}${teamRow(g.away, g, "away", kind, !!hr, hr)}${draw}${teamRow(g.home, g, "home", kind, !!hr, hr)}`
-      : `${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}${priced ? booksGrid(g, kind) : ""}`;
+      : `<div class="tside">${teamRow(g.away, g, "away", kind, false)}${teamRow(g.home, g, "home", kind, false)}</div>${priced ? booksGrid(g, kind) : ""}`;
     const net = esc([g.note, (g.broadcasts || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "));
     const links = home ? tileLinks(key, g.id) : "";
     const bell = window.LSAlerts && priced ? window.LSAlerts.tileBell(key, g) : "", pv = previewLink(key, g), wrap = bell || pv || links;
-    return `${wrap ? `<div class="gwrap${pv ? " has-pv" : ""}${bell ? " has-bell" : ""}${links ? " has-ps" : ""}">` : ""}<a class="game c${fl ? cols.length : 0}${g.state === "in" ? " is-live" : ""}" href="#/g/${key}/${g.id}" aria-label="${esc(g.away.name)} at ${esc(g.home.name)}">
+    return `${wrap ? `<div class="gwrap${pv ? " has-pv" : ""}${bell ? " has-bell" : ""}${links ? " has-ps" : ""}">` : ""}<a class="game c${fl ? cols.length : 0}${fl ? " fl" : ""}${g.state === "in" ? " is-live" : ""}" href="#/g/${key}/${g.id}" aria-label="${esc(g.away.name)} at ${esc(g.home.name)}">
       <div class="game-top">${statusHtml(g)}${g.state === "pre" ? notableBadge(g) : ""}<span class="net">${net}</span></div>
       ${rows}${sitLine(g)}${foot}${priced && !fl ? pkTile(g, kind) : ""}</a>${wrap ? `${links}${bell}${pv}</div>` : ""}`;
   }

@@ -20,6 +20,8 @@
   const multi = doc => !!(doc && (doc.altAt || doc.dkPriced)) || ((doc && doc.books) || []).some(k => k !== "draftkings");
   let MULTI = false;   // set per render: the file carries Odds API lines (Hard Rock / FanDuel / DraftKings prices), so show every row's per-book lines
   const am = v => (C.isNum(v) ? (v > 0 ? `+${v}` : `${v}`) : "");
+  // Filled flame, one tip, inner cut-out. currentColor matches the badge. Not the emoji.
+  const FLAME = `<svg class="pp-flame" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M6.4.4 4.8 4.2 3.2 6.2Q2.2 8.5 2.6 11Q3.2 14.6 6.4 15.2Q10 16 13.2 13.6Q14.8 11.2 13.4 8.4L11.6 7.6 14.2 4.2 11.2 5.8 9.4 6.6 8.2 3.2zM8.1 9.6C7.3 10.5 7.3 11.8 8.1 12.5 8.9 13.2 10 12.8 10.2 11.8 10.4 10.8 9.6 9.8 8.8 9.4 8.6 9.3 8.3 9.4 8.1 9.6z"/></svg>`;
 
   /** One row's per-book lines: "Hard Rock 31.5  o-115 u-105 · FanDuel 30.5 ... · DK 30.5 (no prices)". */
   function bookLine(p) {
@@ -80,7 +82,7 @@
       <div class="pp-strip pp-l5" role="list" aria-label="Last 5 games vs this line, oldest to newest">${s.length ? s.slice().reverse().map((b, i, a) => box(b, p.mk, i === a.length - 1)).join("") : `<span class="pp-none">No games yet this season</span>`}</div>
       <div class="pp-sum">
         <div class="pp-band">
-          <span class="pp-hot-slot">${hot ? `<span class="pp-hot-tag">Hot</span>` : ""}</span>
+          <span class="pp-hot-slot">${hot ? `<span class="pp-hot-tag">${FLAME}Hot</span>` : ""}</span>
           <div class="pp-st pp-hit"><em>Hit rate</em><b class="pp-xs ${cls}">${esc(sm.text)}</b></div>
           <div class="pp-st pp-l10"><em>L10</em><span class="pp-full">L10 ${esc(l10v)}</span><b class="pp-v">${esc(l10v)}</b></div>
           <div class="pp-st pp-sea"><em>Season</em><span class="pp-full">Season ${esc(se.text)}</span><b class="pp-v">${esc(seaN)}</b>${seaPct ? `<span class="pp-pct">${esc(seaPct)}</span>` : ""}</div>
@@ -140,7 +142,7 @@
     const mkts = Object.keys(doc.markets || {}).filter(m => players.some(p => p.props.some(x => x.mk === m)));
     const nHot = players.reduce((a, p) => a + p.props.filter(x => C.isHot(p.log, x.mk, x.line)).length, 0);
     const tabs = `<div class="pp-tabs" role="group" aria-label="Team">${[["", "All"], ...teams].map(([id, ab], i) => `<button class="${i ? "" : "on"}" data-f="${esc(id)}" aria-pressed="${!i}">${esc(ab)}</button>`).join("")}`
-      + `<button class="pp-hot" data-hot aria-pressed="false" title="Only props that went over in at least 4 of his last 5 games (or all of them, with 2-4 games played)">Hot: 4/5+ over <span class="pp-n">${nHot}</span></button></div>`;
+      + `<button class="pp-hot" data-hot aria-pressed="false" title="Only props that went over in at least 4 of his last 5 games (or all of them, with 2-4 games played)"><span class="pp-hot-lab">${FLAME}Hot: 4/5+ over</span><span class="pp-n">${nHot}</span></button></div>`;
     const chips = mkts.length > 1 ? `<div class="pp-chips" role="group" aria-label="Prop type"><button class="on" data-m="" aria-pressed="true">All props</button>${mkts.map(m => `<button data-m="${esc(m)}" aria-pressed="false">${esc(doc.markets[m][1])}</button>`).join("")}</div>` : "";
     el.innerHTML = tabs + chips + legend + `<div class="pp-list">${players.map(p => playerCard(lg, p, { gid: g.id })).join("")}</div>`
       + `<div class="card note pp-empty" hidden></div><button class="pp-more" hidden></button>` + foot(doc);

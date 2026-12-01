@@ -2070,7 +2070,7 @@ def main():
             check(any(s.endswith("assets/app.js") for s in d.scripts), f"{rel}: loads the app JS")
             check(d.meta.get("_base") == "../" * rel.count("/"), f"{rel}: <base> points at the site root")
             check("21+" in h and "1-800-GAMBLER" in h, f"{rel}: 21+ and 1-800-GAMBLER")
-            check("LineSmart · contact@linesmart.app" in re.sub(r"<[^>]+>", "", h), f"{rel}: privacy footer")
+            check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)
             check("Florida-based" not in h and not BAD_NAME.search(chrome), f"{rel}: no owner location or name")

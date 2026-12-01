@@ -64,10 +64,8 @@ HUBS = [  # (href, label): crawlable league hubs built each refresh by scripts/s
     ("line-moves/", "Line moves"),
 ]
 
-TOOLS = [  # (href, label): footer quick links into the app (relative, so subpath hosting and preview pages' <base> work)
-    ("./#/value", "Value finder"),
+TOOLS = [  # (href, label): footer quick links. Value finder and My Bets stay in the tab bar.
     ("./#/account/alerts", "Line alerts"),
-    ("./#/bets", "My Bets"),
     ("./#/pro", "Pro: join the waitlist"),
 ]
 
@@ -81,24 +79,27 @@ def state_footer_links():
             rows.append((st["name"], st["slug"]))
     rows.sort()
     links = " ".join(f'<a href="{slug}/">{name}</a>' for name, slug in rows)
-    return f'<nav class="state-links" aria-label="Sports betting by state"><a href="states/">Sports betting by state</a> {links}</nav>'
+    return f'<nav class="state-links" aria-label="Sports betting by state"><a href="states/">All states</a> {links}</nav>'
 
 FOOTER = f"""<footer class="footer" id="siteFooter">
   <div class="wrap">
     <div class="news-foot" data-news-signup="footer"></div>
     <p class="rg"><span class="age-pill">21+</span> <strong>21+ only.</strong> Gambling problem? Call or text {GAMBLER_TEL} · {GAMBLER_WEB}</p>
-    <p class="rg fl" data-rg-local>Florida: call or text {PLAYWISE_TEL} ({PLAYWISE_WEB}), or the Florida Council on Compulsive Gambling helpline {ADMIT_TEL} ({ADMIT_WEB}).</p>
+    <p class="rg fl" data-rg-local>Florida: call or text <span class="nw">{PLAYWISE_TEL} ({PLAYWISE_WEB})</span>, or the Florida Council on Compulsive Gambling helpline <span class="nw">{ADMIT_TEL} ({ADMIT_WEB})</span>.</p>
     <noscript><p class="rg fl">New York: call <a href="tel:18778467369">1-877-8-HOPENY</a> or text <a href="sms:467369">HOPENY (467369)</a> (oasas.ny.gov).</p></noscript>
     <p><strong data-brand>LineSmart</strong> is an informational site and does not accept wagers. Odds are for reference and may change; confirm with the sportsbook.</p>
-    <p class="biz">LineSmart · <a href="mailto:{CONTACT}">{CONTACT}</a></p>
     <p class="contact-row"><a class="contact-cta" href="mailto:{CONTACT}?subject=LineSmart%20issue">Contact / Report an issue</a> <a href="contact.html">What to include</a></p>
     <p class="aff-disc" data-aff-disclosure hidden></p>
-    <nav class="legal-links" aria-label="Legal">{" ".join(f'<a href="{f}">{n}</a>' for f, n in PAGES)}</nav>
-    <nav class="hub-links" aria-label="Sports">{" ".join(f'<a href="{f}">{n}</a>' for f, n in HUBS)}</nav>
+    <div class="ft-cols">
+    <nav class="legal-links" aria-label="Site"><h2 class="ft-h">Site</h2>{" ".join(f'<a href="{f}">{n}</a>' for f, n in PAGES)}</nav>
+    <nav class="hub-links" aria-label="Odds"><h2 class="ft-h">Odds</h2>{" ".join(f'<a href="{f}">{n}</a>' for f, n in HUBS)}</nav>
+    <nav class="tool-links" aria-label="Tools"><h2 class="ft-h">Tools</h2>{" ".join(f'<a href="{f}">{n}</a>' for f, n in TOOLS)}</nav>
+    </div>
+    <details class="ft-states" open><summary class="ft-h">Sports betting by state</summary>
     {state_footer_links()}
-    <nav class="tool-links" aria-label="Tools">{" ".join(f'<a href="{f}">{n}</a>' for f, n in TOOLS)}</nav>
-    <p class="src">Data: ESPN public endpoints (schedules, stats, DraftKings opening lines and fallback lines); Hard Rock Bet, FanDuel and DraftKings lines and props via The Odds API; weather by Open-Meteo. Independent: not owned by or affiliated with any league or sportsbook. Times shown in US Eastern (ET).</p>
-    <p class="ls-build" data-ls-build>Build dev</p>
+    </details>
+    <p class="src">Odds and stats from The Odds API and ESPN; weather by Open-Meteo. Independent: not owned by or affiliated with any league or sportsbook. Times in US Eastern (ET).</p>
+    <p class="ls-build" aria-hidden="true" data-ls-build>Build dev</p>
   </div>
 </footer>"""
 

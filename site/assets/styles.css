@@ -298,10 +298,29 @@ td.pos{color:var(--pos);font-weight:600}td.neg{color:var(--neg);font-weight:600}
 .footer strong{color:var(--mute)}
 .footer .rg{color:var(--mute)}
 .footer a{color:var(--accent);font-weight:600}
+.footer .ft-h{margin:16px 0 4px;font-size:var(--fs-xs);font-weight:600;line-height:1.35;letter-spacing:0;text-transform:none;color:var(--dim)}
+.footer summary.ft-h{display:flex;align-items:center;min-height:44px;margin:8px 0 0;cursor:pointer;color:var(--mute)}
+.footer summary.ft-h::-webkit-details-marker{display:none}
+.footer summary.ft-h::marker{content:""}
+.footer summary.ft-h::after{content:"";width:7px;height:7px;margin-left:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);flex:none}
+.footer details[open]>summary.ft-h::after{transform:rotate(-135deg)}
+.footer .nw{white-space:nowrap}
+.footer .fl a{display:inline;padding-block:11px;min-height:0}
+@media (min-width:761px){
+  .footer .ft-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;border-top:1px solid var(--line);padding-top:16px}
+  .footer .ft-cols nav{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0;padding:0;border:0}
+  .footer .ft-cols .ft-h{margin:0 0 8px}
+  .footer .ft-states>.state-links{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:16px;row-gap:2px}
+}
 @media (max-width:760px){
-  .footer .legal-links,.footer .hub-links,.footer .state-links,.footer .tool-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
-  .footer .legal-links a,.footer .rg a,.footer .fl a{display:inline-flex;align-items:center;min-height:44px}
-  .footer .state-links a,.footer .hub-links a{display:inline-flex;align-items:center;padding-block:10px}
+  .footer .legal-links,.footer .hub-links,.footer .tool-links, .footer details[open]>.state-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+  .footer .legal-links a,.footer .rg a,.footer .hub-links a,.footer .tool-links a,.footer .state-links a{display:inline-flex;align-items:center;min-height:44px}
+  .footer .ft-h{flex:0 0 100%;margin:16px 0 0}
+  .footer .contact-row{flex-wrap:nowrap;align-items:center}
+  .footer a.contact-cta{width:auto;flex:1}
+  .footer .rg.fl a{display:inline;padding-block:11px;min-height:0}
+  .footer .ft-cols{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+  .footer .legal-links{margin-top:0;padding-top:0;border-top:0}
 }
 
 /* keep wide tables from pushing cards past the viewport on phones */
@@ -789,6 +808,8 @@ a.grow:hover{background:color-mix(in srgb,var(--tint) 2.5%,transparent)}
 .footer .src{color:var(--dim)}
 .ls-build{margin:8px 0 0;color:var(--dim);font-size:var(--fs-2xs);font-weight:500;letter-spacing:.01em}
 .bt-head .ls-build{margin:2px 0 0}
+/* Public pages keep the stamp in the HTML for deploy checks (meta ls-build-label and data-ls-build). It is not shown. owner.html has no footer or .bt-head, so its stamp stays visible. */
+.footer .ls-build,.bt-head .ls-build{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
 .ls-update{position:fixed;z-index:60;left:50%;bottom:calc(var(--bnav-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);max-width:calc(100vw - 24px);min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:700 var(--fs-14) var(--font);cursor:pointer;box-shadow:var(--shadow)}
 .aff-disc{font-size:var(--fs-xs);color:var(--mute);margin:10px 0 0;line-height:1.5}
 .aff-disc[hidden],.footer .rg[hidden]{display:none}
@@ -1282,7 +1303,7 @@ table.books th,table.books .lv,table.books .lv-e,table.books .lv-fair-m,table.bo
 .st-act .st-save{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .st-pages{display:flex;flex-wrap:wrap;gap:4px 10px;max-height:9.5em;overflow:auto;padding-top:4px}
 .st-pages a{font-size:var(--fs-sm);font-weight:600;color:var(--accent)}
-.footer .state-links{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0}
+.footer details[open]>.state-links{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 0}
 .footer .state-links a{color:var(--txt);font-weight:600;font-size:var(--fs-sm)}
 .footer .state-links a:hover{color:var(--accent)}
 .intro-states{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px}
@@ -1717,6 +1738,15 @@ html.ls-js .intro .news-box p.news-msg,.intro.js .news-box p.news-msg{font-size:
   .intro .news-box .news-form{display:none;padding:0 14px 14px}
   .intro .news-box.open .news-form{display:grid}
   .intro .news-box .news-copy{display:none}
+  /* Footer card starts as one row on phones. The form, 21+ line and fine print stay in the DOM. */
+  .footer .news-box{padding:0;margin:0 0 8px}
+  .footer .news-toggle{display:flex;width:100%;gap:10px;align-items:center;min-height:46px;padding:0 14px;border:0;background:transparent;color:var(--txt);font:600 var(--fs-14) var(--font);text-align:left;cursor:pointer}
+  .footer .news-toggle span{flex:1}
+  .footer .news-box.open .news-chev{transform:rotate(180deg)}
+  .footer .news-box .news-form{display:none;padding:0 14px 14px}
+  .footer .news-box.open .news-form{display:grid}
+  .footer .news-box .news-copy{display:none}
+  .footer .news-fine{font-size:var(--fs-xs)}
 }
 /* confirm / unsubscribe pages */
 .news-page{margin-top:18px}

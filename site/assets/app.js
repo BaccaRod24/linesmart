@@ -1242,6 +1242,13 @@
     const order = ["draftkings", "hardrockbet", "fanduel"];
     books.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     books = sortByState(books);   // books legal in the visitor's state first (Hard Rock Bet in FL)
+    // Florida UFC: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings
+    // moneyline, so a bout with no Hard Rock history shows no movement chart at all.
+    const flMma = kind === "mma" && visitorFlorida();
+    if (flMma) {
+      books = books.filter(b => b === "hardrockbet");
+      if (!books.length) return none;
+    }
     const fromOdds = !books.length;   // no history file: show ESPN open -> current only
     if (fromOdds) books = ["current"];
     const pointsFor = bk => {
@@ -1327,16 +1334,21 @@
       const since = !fromOdds && H.firstSeen ? `Tracking since ${esc(fullET(H.firstSeen))} · last checked ${esc(fullET(H.lastSeen))}` : "History not recorded for this game yet; showing ESPN's open vs current";
       const opNote = openFor(st.bk);
       const openIsFirst = opNote.src === "first recorded line" || (st.mk === "total" && opNote.totSrc === "first recorded line");
-      const openSentence = openIsFirst
+      const openSentence = flMma
+        ? (openIsFirst ? "Open = first recorded line." : "Open = the opening line.")
+        : openIsFirst
         ? "Open = first recorded line. The ESPN open was missing or never traded in our snapshots."
         : "Open = opening line as reported by ESPN (DraftKings).";
-      const totSentence = !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
+      const totSentence = !flMma && !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
+      const snapNote = flMma
+        ? "Lines are snapshotted about every 30 min (Hard Rock Bet); points mark recorded changes."
+        : "Lines are snapshotted about every 30 min (Hard Rock Bet, FanDuel and DraftKings via The Odds API, budget permitting; DraftKings via ESPN when the Odds API lacks it); points mark recorded changes.";
       el.innerHTML = `<div class="lmhead"><h3>${esc(MARKETS[st.mk].label)} movement <span class="na">· ${esc(fromOdds ? bookLabel(o.provider) || "" : BOOKNAME(st.bk))}</span></h3><div class="lmctl">${segB}<div class="seg">${segM}</div></div></div>
         ${notes.length ? `<div class="lmnotes">${notes.map(n => `<span class="mvbadge">${ICON("bolt")}${esc(n)}</span>`).join("")}</div>` : ""}
         <div class="lmplot"></div>
         <div class="tbl-wrap"><table class="lmstats"><thead><tr><th>Line</th><th>Open</th><th>Current</th><th>Change</th><th>Biggest move</th><th>Last change</th></tr></thead><tbody>${stats()}</tbody></table></div>
         ${changes()}
-        <div class="note">${since}. ${openSentence}${totSentence} (<span class="na">*</span> = that number is a first recorded value). Lines are snapshotted about every 30 min (Hard Rock Bet, FanDuel and DraftKings via The Odds API, budget permitting; DraftKings via ESPN when the Odds API lacks it); points mark recorded changes. Times in ${TZL}.</div>`;
+        <div class="note">${since}. ${openSentence}${totSentence} (<span class="na">*</span> = that number is a first recorded value). ${snapNote} Times in ${TZL}.</div>`;
       const plot = el.querySelector(".lmplot");
       plot.innerHTML = chart(Math.max(280, Math.floor(plot.clientWidth)));
       el.querySelectorAll("[data-mk]").forEach(b => (b.onclick = () => { st.mk = b.dataset.mk; draw(); }));

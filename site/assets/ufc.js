@@ -48,9 +48,27 @@
   };
   const tally = hist => { const t = { W: 0, L: 0, D: 0 }; (hist || []).slice(0, 5).forEach(h => (t[h.res === "W" ? "W" : h.res === "L" ? "L" : "D"]++)); return t; };
 
+  // Florida shows Hard Rock Bet only. A posted Hard Rock moneyline or total is the line.
+  // Anything else (ESPN's DraftKings moneyline, FanDuel) is not shown, not even unlabeled:
+  // those numbers are the other book's price. No Hard Rock line uses the same empty state as an NFL card.
+  function florida() {
+    const g = window.LSGeo, ev = g && g.current && g.current();
+    return !!(ev && ev.state === "FL");
+  }
+  function hardRockLine(g) {
+    const b = g && g.books && g.books.hardrockbet;
+    if (!b || b.stale) return null;
+    if (isNum(b.homeML) || isNum(b.awayML) || isNum(b.total) || isNum(b.homeSpread) || isNum(b.awaySpread)) return b;
+    return null;
+  }
+  // The line printed on a card. Florida: Hard Rock Bet, or nothing. Other states: ESPN's listed book.
+  function cardLine(g) {
+    return florida() ? hardRockLine(g) : (g && g.odds);
+  }
+
   // ---------- league view
   function fighterRow(g, side) {
-    const t = g[side], o = g.odds, r = g.result || {};
+    const t = g[side], o = cardLine(g), r = g.result || {};
     const held = heldGame(g);
     const won = !held && g.state === "post" && r.winner === side, lost = !held && g.state === "post" && r.winner && r.winner !== side;
     let chips = "";
@@ -59,13 +77,15 @@
       <div class="tmeta">${esc(t.record || "—")}${dots(t.form)}</div></div><div class="tscore">${won ? '<span class="uf-w">W</span>' : ""}</div>${chips}</div>`;
   }
   function boutTile(g, key) {
-    const o = g.odds;
+    const o = cardLine(g);
     const cols = o ? ["Money", "Rounds"] : [];
     const head = cols.length ? `<div class="gt-head"><span></span><span></span><span></span>${cols.map(c => `<span>${c}</span>`).join("")}</div>` : "";
     const st = heldGame(g) ? `<span class="status held">${esc(heldText(g))}</span>` : g.state === "in" ? `<span class="status live">LIVE · ${esc(g.statusDetail || "")}</span>` : g.state === "post" ? `<span class="status final">Final</span>` : `<span class="status">${A().timeET(g.date)}</span>`;
     const tag = [g.mainEvent ? '<span class="uf-tag me">Main event</span>' : "", g.title ? '<span class="uf-tag ti">Title</span>' : ""].join("");
     const foot = heldGame(g) ? `<div class="tfoot uf-res"><span>${esc(heldText(g))}</span></div>` : g.state === "post" ? `<div class="tfoot uf-res"><span>${esc(resultLine(g))}</span></div>`
-      : o ? `<div class="tfoot"><span class="bk${window.LSGeo && !window.LSGeo.isAvailable(window.LSGeo.providerKey(o.provider)) ? " bk-na" : ""}"${window.LSGeo && window.LSGeo.naLabel(window.LSGeo.providerKey(o.provider)) ? ` title="${esc(window.LSGeo.naLabel(window.LSGeo.providerKey(o.provider)))}"` : ""}>${esc(bookLabel(o.provider) || "provider n/a")}</span>${(g.books || {}).hardrockbet && !(g.books.hardrockbet.stale) ? '<span class="bk hr">Hard Rock Bet</span>' : ""}<span class="hint">${g.rounds || 3} rds</span></div>`
+      : florida()
+        ? (o ? `<div class="tfoot"><span class="bk">Hard Rock Bet</span><span class="hint">${g.rounds || 3} rds</span></div>` : `<div class="noline">No Hard Rock Bet line for this game.</div>`)
+        : o ? `<div class="tfoot"><span class="bk${window.LSGeo && !window.LSGeo.isAvailable(window.LSGeo.providerKey(o.provider)) ? " bk-na" : ""}"${window.LSGeo && window.LSGeo.naLabel(window.LSGeo.providerKey(o.provider)) ? ` title="${esc(window.LSGeo.naLabel(window.LSGeo.providerKey(o.provider)))}"` : ""}>${esc(bookLabel(o.provider) || "provider n/a")}</span>${(g.books || {}).hardrockbet && !(g.books.hardrockbet.stale) ? '<span class="bk hr">Hard Rock Bet</span>' : ""}<span class="hint">${g.rounds || 3} rds</span></div>`
       : `<div class="noline">Lines not posted yet</div>`;
     return `<a class="game bout c${cols.length}" href="#/g/${key}/${g.id}" aria-label="${esc(g.name)}">
       <div class="game-top">${st}${tag}<span class="net">${esc([g.weightClass, g.rounds ? g.rounds + " rounds" : ""].filter(Boolean).join(" · "))}</span></div>
@@ -175,7 +195,12 @@
     const sub = filter === "rankings" ? "Official UFC rankings by weight class" : `Fight cards, fighter moneylines and results · times in ${esc((window.SITE_CONFIG || {}).tzLabel || "ET")}`;
     let html = `<div class="page-head"><div><h1>${esc(data.league.full)}</h1><div class="sub">${sub}</div></div>${seg}</div>`;
     if (filter === "rankings") return html + `<div id="ufRank" aria-live="polite"><div class="loading" aria-busy="true"><span class="sr-only">Loading rankings…</span></div></div>`;
-    const chips = `<div class="chips"><span class="chip"><b>${data.report.upcoming}</b> upcoming bouts</span><span class="chip"><b>${data.report.withOdds}</b> with lines</span>
+    const fl = florida();
+    const hrUpcoming = fl ? (data.games || []).filter(g => g.state !== "post" && hardRockLine(g)).length : data.report.withOdds;
+    const chips = fl
+      ? `<div class="chips"><span class="chip"><b>${data.report.upcoming}</b> upcoming bouts</span><span class="chip"><b>${hrUpcoming}</b> with lines</span>
+      <span class="chip">Lines: <b>Hard Rock Bet</b></span><span class="chip">${(data.events || []).filter(e => e.state !== "post").length} upcoming cards</span></div>`
+      : `<div class="chips"><span class="chip"><b>${data.report.upcoming}</b> upcoming bouts</span><span class="chip"><b>${data.report.withOdds}</b> with lines</span>
       <span class="chip">Lines: <b>${esc((data.report.providers || []).map(bookLabel).filter(Boolean).join(", ") || "none")}</b></span><span class="chip">${(data.events || []).filter(e => e.state !== "post").length} upcoming cards</span></div>`;
     html += chips;
     if (!evs.length) html += `<div class="empty" style="margin-top:16px"><h3>No UFC cards in the next ${data.windowDays} days</h3>Check back after the next data refresh, or show recent results.</div>`;
@@ -189,7 +214,9 @@
       }
       html += `</section>`;
     }
-    html += `<div class="note">Cards, records and results from ESPN's MMA feeds; fighter moneylines and total rounds from DraftKings via ESPN. Fight props (method of victory, round betting) aren't in the free feeds.</div>`;
+    html += fl
+      ? `<div class="note">Cards, records and results from ESPN's MMA feeds. Moneylines and total rounds are shown only when Hard Rock Bet has posted them. Fight props (method of victory, round betting) aren't in the free feeds.</div>`
+      : `<div class="note">Cards, records and results from ESPN's MMA feeds; fighter moneylines and total rounds from DraftKings via ESPN. Fight props (method of victory, round betting) aren't in the free feeds.</div>`;
     return html;
   }
 
@@ -227,7 +254,11 @@
       html += `<div class="section-title">Result</div><div class="card uf-result"><div class="uf-big">${esc(resultLine(g))}</div>${jt ? `<div class="note">Judges' totals: ${jt}</div>` : ""}</div>`;
     }
     if (focus === "box") html += L.notAvail("Box score", "UFC fights don't have a box score. The result and judges' totals are above.");
-    html += `<div class="section-title">Betting lines</div><div class="cols">${L.linesCard(g, "mma")}${L.booksCard(g, "mma", key)}</div>`;
+    // Florida: the current-line card is Hard Rock Bet or the empty state. The shared comparison
+    // card names DraftKings and FanDuel and, with no Hard Rock line, prints their prices.
+    // UFC does not keep that comparison. Other states still get it.
+    const fl = florida();
+    html += `<div class="section-title">Betting lines</div><div class="cols">${L.linesCard(g, "mma")}${fl ? "" : L.booksCard(g, "mma", key)}</div>`;
     if (window.LSBets) html += window.LSBets.trackCard(key, g, "mma");
     const lm = L.lineMoveSection(d, g, "mma");
     html += lm.html;
@@ -240,7 +271,8 @@
       const rest = ev.bouts.filter(id => id !== g.id).map(id => byId[id]).filter(Boolean);
       if (rest.length) html += `<div class="section-title">Rest of the card</div><div class="grid">${rest.map(x => boutTile(x, key)).join("")}</div>`;
     }
-    html += `<div class="note">ESPN MMA feeds. Red corner listed first. Lines: ${esc(g.oddsSource || "ESPN")}.</div>`;
+    const lineNote = fl ? (hardRockLine(g) ? " Lines: Hard Rock Bet." : "") : ` Lines: ${esc(g.oddsSource || "ESPN")}.`;
+    html += `<div class="note">ESPN MMA feeds. Red corner listed first.${lineNote}</div>`;
     app().innerHTML = html;
     lm.wire();
     window.scrollTo(0, 0);

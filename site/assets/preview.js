@@ -29,7 +29,9 @@
       note.textContent = out.length ? `${names.join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${ev.stateName}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.` : "";
     }
     const slot = document.getElementById("pvOffers"); if (slot) slot.innerHTML = geo.offersHTML("preview");
+    ufcStatic();
   }
+  window.LSPreview = { ufcStatic };
   // Final, canceled, and postponed pages already say so. Their kickoff is in the past, and a final's
   // box-score link uses .pv-live, so the "this game has started" banner would be wrong on a recap.
   // Kept local to this file (a shared canceled/postponed helper lives on another branch).
@@ -80,6 +82,62 @@
       b.setAttribute("aria-expanded", open ? "true" : "false");
     });
     p.after(b);
+  }
+  // Florida UFC pages keep Hard Rock Bet only. The crawlable HTML is the same in every state, so this
+  // hides DraftKings and FanDuel names and prices after the visitor's state is known, and puts them
+  // back for every other state. A row marked data-book="hardrockbet" stays. A UFC price with no book
+  // marker is DraftKings (ESPN); it is not shown in Florida.
+  const BOOK_WORD = /DraftKings|FanDuel|\bDK\b|\bFD\b/;
+  const AM_ODDS = /(^|[\s·])[+\-]\d{3,}(?=\b)/g;
+  function stash(el) {
+    if (el && !el.dataset.lsOrig) el.dataset.lsOrig = el.innerHTML;
+  }
+  function ufcStatic() {
+    const geo = G(); if (!geo || document.body.dataset.lg !== "ufc") return;
+    const fl = geo.current().state === "FL";
+    document.querySelectorAll(".sx-pre-row").forEach(row => {
+      const line = row.querySelector(".sx-pre-line");
+      if (!line) return;
+      stash(line);
+      const keep = row.dataset.book === "hardrockbet";
+      line.innerHTML = fl && !keep ? '<span class="sx-pre-bit">No Hard Rock Bet line</span>' : line.dataset.lsOrig;
+    });
+    document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
+      stash(root);
+      root.innerHTML = root.dataset.lsOrig;
+      if (!fl) return;
+      root.querySelectorAll("table.pv-books").forEach(table => {
+        if (table.querySelector('th[data-book="hardrockbet"]')) {
+          table.querySelectorAll('[data-book="draftkings"], [data-book="fanduel"], [data-book="espn"]').forEach(el => el.remove());
+          return;
+        }
+        const wrap = table.closest(".tbl-wrap") || table;
+        wrap.replaceWith(Object.assign(document.createElement("div"), { className: "noline", textContent: "No Hard Rock Bet line for this game." }));
+      });
+      const stripAm = s => s.replace(AM_ODDS, "$1").replace(/[ \t]{2,}/g, " ").replace(/\s*·\s*$/, "").trim();
+      root.querySelectorAll("p, span.na, td.num").forEach(el => {
+        if (el.closest("table.pv-books")) return;
+        if (el.dataset.book === "hardrockbet") return;
+        if (el.querySelector("a, table, p")) return;
+        const t = el.textContent;
+        if (BOOK_WORD.test(t)) {
+          el.textContent = t.split(/(?<=\.)\s+/).filter(s => !BOOK_WORD.test(s) && !/^The total is\b/.test(s) && !/moved from/.test(s)).join(" ").trim();
+          return;
+        }
+        const marked = el.dataset.book === "draftkings" || el.dataset.book === "fanduel" || el.dataset.book === "espn";
+        if (!marked && !/(^|[\s·])[+\-]\d{3,}\b/.test(t)) return;
+        const next = stripAm(t);
+        el.textContent = next || "No Hard Rock Bet line";
+      });
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        if (!BOOK_WORD.test(node.nodeValue || "")) return;
+        if (node.parentElement && node.parentElement.closest('[data-book="hardrockbet"]')) return;
+        node.nodeValue = node.nodeValue.split(/(?<=\.)\s+/).filter(s => !BOOK_WORD.test(s)).join(" ");
+      });
+    });
   }
   async function init() {
     started();

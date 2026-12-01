@@ -4721,8 +4721,9 @@ def static_odds_html(rows, label, wrap=False):
         bits = "".join(f'<span class="sx-pre-bit">{esc(b)}</span>' for b in _priced_bits(L, g))
         if not bits:
             continue
+        book, _b = pv.ref_book(g)
         lis.append(
-            f'<a class="sx-pre-row" href="{esc(L.paths[gid])}">'
+            f'<a class="sx-pre-row" data-book="{esc(book or "")}" href="{esc(L.paths[gid])}">'
             f'<span class="sx-pre-when">{esc(when)}</span>'
             f'<span class="sx-pre-mu">{esc(L.matchup(g))}</span>'
             f'<span class="sx-pre-line">{bits}</span></a>'

@@ -58,8 +58,32 @@
     p.innerHTML = `This game has started. <a href="${live.getAttribute("href")}">Go to the live game page</a> for the score and current lines.`;
     document.querySelector(".pv-h1")?.after(p);
   }
+  function clampLead() {
+    const p = document.querySelector("article.sx-game > .pv-lead");
+    if (!p || p.dataset.leadReady || !window.matchMedia("(max-width:760px)").matches) return;
+    p.dataset.leadReady = "1";
+    const clone = p.cloneNode(true);
+    clone.className = "";
+    clone.style.cssText = "position:absolute;visibility:hidden;display:block;overflow:visible;height:auto;width:" + p.clientWidth + "px";
+    p.after(clone);
+    const clipped = clone.scrollHeight > p.clientHeight + 2;
+    clone.remove();
+    if (!clipped) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pv-lead-more";
+    b.textContent = "More";
+    b.setAttribute("aria-expanded", "false");
+    b.addEventListener("click", () => {
+      const open = p.classList.toggle("is-open");
+      b.textContent = open ? "Less" : "More";
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    p.after(b);
+  }
   async function init() {
     started();
+    clampLead();
     if (!G()) return;
     try { await G().ready; } catch (e) {}
     apply();

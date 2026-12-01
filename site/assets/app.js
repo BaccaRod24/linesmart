@@ -3,6 +3,34 @@
   const CFG = window.SITE_CONFIG || { name: "LineSmart", timeZone: "America/New_York", tzLabel: "ET" };
   const TZ = CFG.timeZone, TZL = CFG.tzLabel || "ET";
   const app = document.getElementById("app");
+  // Run the home reorder before any await so the first paint already has the slate slot
+  // under the H1, not a full-height odds list that later jumps. #app keeps its skeleton.
+  if (document.getElementById("intro") && document.body.classList.contains("app")) {
+    const intro0 = document.getElementById("intro");
+    const h1_0 = intro0.querySelector("h1");
+    const rg0 = intro0.querySelector(".intro-rg");
+    if (h1_0 && rg0) h1_0.after(rg0);
+    const pre0 = intro0.querySelector(".sx-pre");
+    const disc0 = intro0.querySelector(".sx-discover");
+    const paras0 = [...intro0.querySelectorAll(":scope > p:not(.intro-rg)")];
+    if (pre0 || disc0 || paras0.length || document.getElementById("homeCards")) {
+      let more0 = document.getElementById("moreOdds");
+      if (!more0) {
+        more0 = document.createElement("section");
+        more0.id = "moreOdds";
+        more0.className = "more-odds";
+        const hh = document.createElement("h2");
+        hh.className = "section-title";
+        hh.id = "moreOddsTitle";
+        hh.textContent = "More odds today";
+        more0.appendChild(hh);
+      }
+      [pre0, disc0, ...paras0].forEach(n => { if (n) more0.appendChild(n); });
+      const states0 = document.getElementById("homeStates");
+      if (states0) states0.before(more0);
+      else app.after(more0);
+    }
+  }
   const cache = {}, cacheAt = {};
   const DATA_TTL_MS = 60000;   // parsed data/*.json is reused for 60 s, then revalidated (was: kept until a full reload)
   let netGen = 0;  // bumped when the browser comes back online
@@ -14,8 +42,14 @@
   const PAGE = document.body.dataset.page || "", PAGE_ROUTE = document.body.dataset.route || "", PAGE_LG = document.body.dataset.lg || "";
   // the generated page's "What to watch" notes (static, crawlable): kept and shown under the match header when this page's game hydrates
   const PAGE_WTW = (document.querySelector("#app #wtw-s") || {}).outerHTML || "";
-  // H1 + data-driven intro. The game view replaces #app, so keep this block on the matching pre-game / live route.
-  const PAGE_SEO = (document.querySelector("#app .seo-head") || {}).outerHTML || "";
+  // H1 + data-driven intro. The game view replaces #app, so keep both on the matching pre-game / live route:
+  // the headline goes under the back link, and the paragraph goes under the matchup.
+  const seoHeadEl = document.querySelector("#app .seo-head");
+  const PAGE_SEO = seoHeadEl ? seoHeadEl.outerHTML : "";
+  const pageH1El = (seoHeadEl && seoHeadEl.querySelector("h1.pv-h1")) || document.querySelector("#app h1.pv-h1");
+  const pageLeadEl = (seoHeadEl && seoHeadEl.querySelector(".pv-lead")) || document.querySelector("#app article.sx-game > .pv-lead");
+  const PAGE_H1 = pageH1El ? pageH1El.outerHTML : "";
+  const PAGE_LEAD = pageLeadEl ? pageLeadEl.outerHTML.replace(/\sdata-lead-ready="[^"]*"/g, "") : "";
   let PAGES = {};
   const realPath = hash => {   // "#/g/nfl/401…" → "nfl/games/…/" (only exact app views that have a page; sub-views like /log stay in the app)
     const m = /^#\/([lgtp])\/([a-z0-9]+)(?:\/([^/?#]+))?\/?$/.exec(hash || "");
@@ -1006,6 +1040,31 @@
     const box = window.BoxCore ? window.BoxCore.compact(kind, sm) : null;
     renderBoxMatch(key, id, backName, g, kind, box);
   }
+  // Phone game intro: two lines, with a 44px More control when the rest is clipped.
+  function clampGameLead() {
+    const p = app && app.querySelector(":scope > .pv-lead");
+    if (!p || (p.nextElementSibling && p.nextElementSibling.classList.contains("pv-lead-more"))) return;
+    p.dataset.leadReady = "1";
+    if (!window.matchMedia("(max-width:760px)").matches) return;
+    const clone = p.cloneNode(true);
+    clone.className = "";
+    clone.style.cssText = "position:absolute;visibility:hidden;display:block;overflow:visible;height:auto;width:" + p.clientWidth + "px";
+    p.after(clone);
+    const clipped = clone.scrollHeight > p.clientHeight + 2;
+    clone.remove();
+    if (!clipped) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pv-lead-more";
+    b.textContent = "More";
+    b.setAttribute("aria-expanded", "false");
+    b.addEventListener("click", () => {
+      const open = p.classList.toggle("is-open");
+      b.textContent = open ? "Less" : "More";
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    p.after(b);
+  }
   async function viewGame(key, id, focus) {
     focus = focus === "props" || focus === "stats" || focus === "box" ? focus : "";
     rememberLg(key);
@@ -1050,14 +1109,16 @@
       : g.state === "pre"
       ? `<div class="vs">${g.neutral ? "VS" : "AT"}</div><div class="when">${fullET(g.date)}</div>`
       : heroMid(g);
+    const showSeo = (g.state === "pre" || g.state === "in") && PAGE_ROUTE === `g/${key}/${id}`;
+    const seoH1 = showSeo ? PAGE_H1 : "";
+    const seoLead = showSeo ? PAGE_LEAD : "";
     let html = `<a class="back" href="#/l/${key}">← ${esc(idx.league.full)}</a>${previewLink(key, g, "back pv-back")}
-      ${gameJump(key, id, focus, g.state, g)}${focus === "props" ? propsPane(key, g) : ""}${focus === "stats" ? `<div class="section-title" id="stats">Team &amp; matchup stats</div>` : ""}
+      ${seoH1}${gameJump(key, id, focus, g.state, g)}${focus === "props" ? propsPane(key, g) : ""}${focus === "stats" ? `<div class="section-title" id="stats">Team &amp; matchup stats</div>` : ""}
       <div class="match" style="--ca:${teamColor(A, "#334155")};--ch:${teamColor(H, "#475569")}">
         <div class="mteam">${logo(A, "mlogo")}<div><div class="nm">${A.rank ? `<span class="rk" style="color:var(--warn)">#${A.rank} </span>` : ""}<a class="tlink" href="#/t/${key}/${A.id}">${esc(A.name)}</a></div><div class="rec">${esc(A.record || "—")} · Away ${esc(A.awayRecord || "—")}${formDots(A.form)}</div></div></div>
         <div class="mmid">${mid}<div class="where">${esc([g.venue, g.city].filter(Boolean).join(", "))}${g.neutral ? " (neutral)" : ""}</div><div class="where">${esc(g.broadcasts.join(", "))}</div>${g.note ? `<div class="where">${esc(g.note)}</div>` : ""}${window.LSWeather && g.state !== "post" && g.weather ? `<div class="where wx-where">${window.LSWeather.chip(g)}</div>` : ""}</div>
         <div class="mteam home">${logo(H, "mlogo")}<div><div class="nm">${H.rank ? `<span class="rk" style="color:var(--warn)">#${H.rank} </span>` : ""}<a class="tlink" href="#/t/${key}/${H.id}">${esc(H.name)}</a></div><div class="rec">${esc(H.record || "—")} · Home ${esc(H.homeRecord || "—")}${formDots(H.form)}</div></div></div>
-      </div>${staleNote(g0.stale, "game details")}`;
-    if (PAGE_SEO && (g.state === "pre" || g.state === "in") && PAGE_ROUTE === `g/${key}/${id}`) html = PAGE_SEO + html;
+      </div>${seoLead}${staleNote(g0.stale, "game details")}`;
     if (focus !== "stats" && PAGE_WTW && g.state === "pre" && PAGE_ROUTE === `g/${key}/${id}`) html += PAGE_WTW;
 
     const wireLive = () => startLive([liveRef(key, g0)], { lg: key, id: String(g0.id), g: g0, A, H, kind });
@@ -1067,6 +1128,7 @@
       if (tok !== NAV) return;
       html += matchupPanel(key, g, d, kind, roster);
       app.innerHTML = html;
+      clampGameLead();
       releaseAppBox();
       linkLeaders(key, NAV);
       window.scrollTo(0, 0);
@@ -1093,6 +1155,7 @@
     if (window.LSProps && focus !== "props") html += window.LSProps.gameSlot(key, g);
     if (window.LSWeather) html += window.LSWeather.section(g, kind);
     app.innerHTML = html;
+    clampGameLead();
     releaseAppBox();
     lm.wire();
     window.scrollTo(0, 0);
@@ -2377,13 +2440,91 @@
     const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
     document.documentElement.classList.toggle("ls-sub", h0 === "props" || h0 === "stats" || h0 === "value" || h0 === "live");
   }
+  // Home order is visual only. Crawlable nodes stay in #intro in the raw HTML.
+  // The first move runs synchronously, before the data fetch, so the slate slot is already
+  // on screen and the lists sit below it. Off home, #moreOdds follows #intro's hidden flag.
+  function moreOddsEl() {
+    let more = document.getElementById("moreOdds");
+    if (more) return more;
+    more = document.createElement("section");
+    more.id = "moreOdds";
+    more.className = "more-odds";
+    const h = document.createElement("h2");
+    h.className = "section-title";
+    h.id = "moreOddsTitle";
+    h.textContent = "More odds today";
+    more.appendChild(h);
+    return more;
+  }
+  function parkBelowApp(more) {
+    const appEl = document.getElementById("app");
+    const states = document.getElementById("homeStates");
+    if (!appEl || !more) return;
+    // Outside #app so a later innerHTML cannot delete the lists, and after #app so the skeleton stays put.
+    if (more.parentNode !== appEl) {
+      if (!more.parentNode) { if (states) states.before(more); else appEl.after(more); }
+      return;
+    }
+    if (states) states.before(more);
+    else appEl.after(more);
+  }
+  function parkHomeSeo() {
+    const intro = document.getElementById("intro");
+    const appEl = document.getElementById("app");
+    if (!intro || !appEl) return;
+    const h1 = intro.querySelector("h1");
+    const rg = intro.querySelector(".intro-rg") || document.querySelector(".intro-rg");
+    if (h1 && rg && rg.parentNode === intro && h1.nextElementSibling !== rg) h1.after(rg);
+    const more = moreOddsEl();
+    parkBelowApp(more);
+    const pre = document.querySelector(".sx-pre");
+    const disc = document.querySelector(".sx-discover");
+    const paras = [...document.querySelectorAll("#intro > p:not(.intro-rg)")];
+    [pre, disc, ...paras].forEach(n => { if (n) more.appendChild(n); });
+    const hc = document.getElementById("homeCards");
+    if (hc && appEl.contains(hc)) more.appendChild(hc);
+    const news = intro.querySelector(".news-intro");
+    if (news && !news.textContent.trim() && !news.querySelector("a, form, input")) news.remove();
+  }
+  function placeHome() {
+    const intro = document.getElementById("intro");
+    const appEl = document.getElementById("app");
+    if (!intro || !appEl || intro.hidden || !appEl.querySelector(".slate")) return;
+    const h1 = intro.querySelector("h1");
+    const rg = intro.querySelector(".intro-rg");
+    if (h1 && rg && h1.nextElementSibling !== rg) h1.after(rg);
+    const tools = appEl.querySelector(".tools");
+    const hc = document.getElementById("homeCards");
+    if (hc && tools) tools.after(hc);
+    else if (hc && appEl.querySelector(".slate")) appEl.querySelector(".slate").after(hc);
+    const more = moreOddsEl();
+    const pre = document.querySelector(".sx-pre");
+    const disc = document.querySelector(".sx-discover");
+    const paras = [...document.querySelectorAll("#intro > p:not(.intro-rg), #moreOdds > p")];
+    [pre, disc, ...paras].forEach(n => { if (n && !more.contains(n)) more.appendChild(n); });
+    const sj = appEl.querySelector(".st-jump");
+    if (sj) appEl.insertBefore(more, sj);
+    else appEl.appendChild(more);
+  }
   async function route() {
+    parkHomeSeo();
+    const introEl = document.getElementById("intro");
+    const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
+    if (introEl) introEl.hidden = h0 !== "";
+    syncMoreOdds();
     syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
     await routeBody();
+    placeHome();
+    syncMoreOdds();
     const P = window.LSProApp, Gt = window.LSProGate;
     if (!P || !P.enhance || !Gt || !Gt.context) return;
     try { await P.enhance(Gt.context()); } catch (e) { console.warn(e); }
+  }
+  function syncMoreOdds() {
+    const moreOdds = document.getElementById("moreOdds");
+    const introEl = document.getElementById("intro");
+    if (moreOdds && introEl) moreOdds.hidden = introEl.hidden;
   }
   window.addEventListener("hashchange", route);
   // A game row inside Pro used to follow the public game URL and drop the owner out of Pro.

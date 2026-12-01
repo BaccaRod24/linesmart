@@ -67,19 +67,23 @@ check(html.paBooks.includes("<table") && !html.paBooks.includes(kicker) && !html
 const rows = await page.evaluate(hr => {
   window.LSGeo.setState("FL");
   const g = {
+    id: "tb-open",
+    date: "2026-11-29T18:00:00Z",
     away: { abbr: "CAR", name: "Carolina Panthers", short: "Panthers" },
     home: { abbr: "TB", name: "Tampa Bay Buccaneers", short: "Buccaneers" },
     state: "pre",
     books: { hardrockbet: hr },
-    move: { book: "hardrockbet", spread: { open: -4.5, cur: -2.5, delta: 2 }, notable: [] },
+    move: { book: "hardrockbet", spread: { open: -4.5, cur: -2.5, delta: 2 }, total: { open: 44.5, cur: 43, delta: -1.5 }, notable: [] },
   };
   const away = window.LSApp.teamRow(g.away, g, "away", "football", true, hr);
   const home = window.LSApp.teamRow(g.home, g, "home", "football", true, hr);
+  const card = window.LSApp.gameTile(g, "nfl", "football");
   window.LSGeo.setState("PA");
   const pa = window.LSApp.teamRow(g.away, g, "away", "football", false);
-  return { away, home, pa };
+  return { away, home, pa, card };
 }, hr);
-check(rows.home.includes('class="oc-open"') && rows.home.includes("Open \u22124.5") && rows.away.includes("Open +4.5"), "FL Hard Rock card includes the opening line (" + text(rows.home + " " + rows.away).slice(0, 160) + ")");
+const cardText = text(rows.card);
+check(rows.card.includes('class="bk3-open"') && cardText.includes("Open: TB \u22124.5") && cardText.includes("total 44.5") && !rows.home.includes("oc-open") && !rows.away.includes("oc-open") && !/DraftKings|FanDuel|\bDK\b|\bFD\b/.test(rows.card), "FL Hard Rock card puts the open on the caption and names no other book (" + cardText.slice(0, 180) + ")");
 check(rows.home.includes("<b>\u22122.5") && rows.home.includes("\u2212140") && !rows.home.includes("<b>-2.5") && !rows.home.includes(">-140<") && rows.away.includes("<b>+2.5"), "FL Hard Rock chips use a true minus (" + text(rows.home).slice(0, 140) + ")");
 check(!rows.pa.includes("oc-open") && !rows.pa.includes("DraftKings"), "PA team row stays unlabeled; Open stays on the three-book grid");
 
@@ -99,7 +103,7 @@ const oddsText = await page.evaluate(() => {
   };
   const textOf = (html, sel) => [...new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").querySelectorAll(sel)].map(e => e.textContent.replace(/\s+/g, " ").trim());
   window.LSGeo.setState("PA");
-  const grid = textOf(window.LSApp.booksGrid(g, "football"), ".bk3-ln b, .bk3-ln small");
+  const grid = textOf(window.LSApp.booksGrid(g, "football"), ".bk3-v b, .bk3-v small");
   window.LSGeo.setState("FL");
   const hero = textOf(window.LSApp.linesCard(g, "football"), "td.num");
   return { grid, hero };

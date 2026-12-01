@@ -474,21 +474,27 @@ async function quiet(page) {
   await page.waitForSelector(".game, .page-head", { timeout: 15000 });
   const home = await quiet(page);
   check(home.nav && !home.pro && home.robots === "", "owner on the free home still has the Pro link and no noindex");
-  await page.waitForSelector("[data-pro-badge]", { timeout: 15000 });
-  const badges = await page.locator("[data-pro-badge]").count();
-  check(badges > 0, "home slate marks every game for the owner");
-  const kinds = await page.locator("[data-pro-badge]").evaluateAll(els => [...new Set(els.map(e => e.dataset.proBadge))]);
-  check(kinds.includes("empty"), `a game without a flag still has the empty slot (${kinds.join(",")})`);
-  const spots = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll("a.game")].filter(a => a.querySelector(".pro-sharp")).slice(0, 8);
-    return cards.map(a => {
+  await page.waitForSelector("a.game .game-top", { timeout: 15000 });
+  await page.waitForTimeout(500);
+  const slotInfo = await page.evaluate(() => {
+    const games = [...document.querySelectorAll("a.game")];
+    const empty = games.filter(a => a.querySelector(".pro-sharp-empty, [data-pro-badge='empty']"));
+    const placed = games.filter(a => a.querySelector("[data-pro-badge='sharp']")).map(a => {
       const b = a.querySelector(".pro-sharp");
-      const ar = a.getBoundingClientRect();
-      const br = b.getBoundingClientRect();
-      return { right: Math.round(ar.right - br.right), top: Math.round(br.top - ar.top) };
+      const top = a.querySelector(".game-top");
+      const status = top && top.querySelector(".status");
+      const pub = top && top.querySelector(".mvbadge");
+      return {
+        inTop: !!(b && top && top.contains(b)),
+        afterStatus: !!(status && status.nextElementSibling === b),
+        pos: b ? getComputedStyle(b).position : "",
+        pubHidden: !pub || pub.hidden,
+      };
     });
+    return { games: games.length, empty: empty.length, placed };
   });
-  check(spots.length >= 2 && spots.every(s => s.right === spots[0].right && s.top === spots[0].top), `sharp slots share one corner (${JSON.stringify(spots.slice(0, 4))})`);
+  check(slotInfo.games > 0 && slotInfo.empty === 0, `slate cards with no flag get no Pro slot (${slotInfo.empty} empty / ${slotInfo.games} games)`);
+  check(slotInfo.placed.every(s => s.inTop && s.afterStatus && s.pos === "static" && s.pubHidden), `sharp flags sit in the time row after the status (${JSON.stringify(slotInfo.placed.slice(0, 3))})`);
   check(!errors.length, `owner page errors ${errors.join(" | ")}`);
   await ctx.close();
 }

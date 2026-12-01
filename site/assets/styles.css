@@ -106,12 +106,13 @@ button,input,select,textarea{font-family:inherit;font-weight:500}
 .game:hover{border-color:var(--accent-line);transform:translateY(-2px);box-shadow:var(--shadow),0 18px 40px -24px color-mix(in srgb,var(--accent) 35%,transparent)}
 .game:active{transform:translateY(0) scale(.995)}
 .game-top{display:flex;align-items:center;gap:8px;font-size:var(--fs-sm);color:var(--mute);margin-bottom:10px;min-height:24px}
-.game-top .status{font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums}
+.game-top .status{font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .game-top .status.live{display:inline-flex;align-items:center;gap:6px;color:var(--live-txt);background:color-mix(in srgb,var(--loss) 14%,transparent);border:1px solid color-mix(in srgb,var(--loss) 35%,transparent);padding:2px 9px;border-radius:var(--r-pill);font-size:var(--fs-xs);letter-spacing:.02em}
 .game-top .status.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--loss);animation:pulse 1.6s infinite}
 .game-top .status.final,.game-top .status.held{color:var(--dim)}
 .game-top .net{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%;color:var(--dim)}
 .game-top .mvbadge{margin-left:auto}.game-top .mvbadge+.net{margin-left:0}
+.game-top .mvbadge[hidden]+.net{margin-left:auto}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .trow,.gt-head{display:grid;align-items:center;column-gap:8px}
 .c3 .trow,.c3 .gt-head{grid-template-columns:34px minmax(0,1fr) auto repeat(3,74px)}
@@ -141,25 +142,44 @@ button,input,select,textarea{font-family:inherit;font-weight:500}
 .tfoot .bk.hr::before{background:var(--hr)}
 .tfoot .bk.fd::before{background:#1493ff}
 .tfoot .hint{margin-left:auto}
-/* Three books on a league card. Columns shrink to the card so 390px does not scroll sideways. */
-.bk3{margin-top:8px;min-width:0}
-/* Wide one-game cards stretch the three-book grid. Cap the books, right-aligned. The card itself stays full width. */
+/* Three books on a league card. One table, hairline rows, the number once per cell. */
+.bk3{margin-top:10px;min-width:0;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .game{container-type:inline-size;container-name:gamecard}
-@container gamecard (min-width:800px){.bk3{max-width:560px;width:100%;margin-left:auto}}
-.bk3-h,.bk3-r{display:grid;grid-template-columns:42px repeat(3,minmax(0,1fr));column-gap:4px;align-items:stretch}
-.bk3-h{margin-bottom:3px}
-.bk3-bk{font-size:var(--fs-2xs);font-weight:800;line-height:1.15;text-align:center;color:var(--mute);padding-top:1px}
-.bk3-bk.is-na,.bk3-c.is-na{opacity:.48}
-.bk3-lab{font-size:var(--fs-2xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);align-self:center}
-.bk3-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:34px;padding:4px 2px;border:1px solid var(--line);border-radius:var(--r-tile);background:color-mix(in srgb,var(--tint) 3.5%,transparent)}
-.bk3-c.na-oc{color:var(--dim);font-weight:700;font-size:var(--fs-sm)}
-.bk3-ln{display:flex;flex-direction:column;align-items:center;line-height:1.05;max-width:100%}
-.bk3-ln b{font-size:var(--fs-xs);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.bk3-ln small{font-size:var(--fs-2xs);color:var(--dim);font-weight:600;font-variant-numeric:tabular-nums}
-.bk3-c.bk3-sp{justify-content:flex-start}
-.bk3-ln .oc-open{font-size:var(--fs-2xs);font-weight:500;letter-spacing:.01em;color:var(--mute);margin-top:1px;max-width:100%}
-.bk3-c.is-na{opacity:1;color:var(--mute)}
-.bk3-r+.bk3-r{margin-top:4px}
+@container gamecard (min-width:800px){
+  .game.c0 .gbody{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,756px);column-gap:32px;align-items:start}
+  .game.c0 .gbody>.bk3{margin-top:0;min-width:0}
+}
+.bk3-h,.bk3-g{display:grid;grid-template-columns:54px minmax(28px,auto) repeat(3,minmax(0,1fr));align-items:center}
+.bk3-h{align-items:end;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.bk3-bk{font-size:var(--fs-xs);font-weight:700;line-height:1.25;text-align:center;color:var(--mute)}
+.bk3-bk .bk3-na{display:block;font-size:var(--fs-2xs);font-weight:600;line-height:1.3;color:var(--dim)}
+.bk3-g{grid-auto-rows:25px;padding:5px 0;border-bottom:1px solid var(--line)}
+.bk3-g:last-of-type{border-bottom:0}
+.bk3-g.r3 .bk3-lab{grid-row:span 3}
+.bk3-lab{grid-row:span 2;font-size:var(--fs-2xs);font-weight:700;letter-spacing:.04em;line-height:1.2;text-transform:uppercase;color:var(--dim)}
+.bk3-t{padding-right:6px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}
+.bk3-v{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0;white-space:nowrap}
+.bk3-v b{font-size:var(--fs-base);font-weight:700;letter-spacing:-.01em;color:var(--txt)}
+.bk3-v small{font-size:var(--fs-xs);font-weight:600;color:var(--dim)}
+.bk3-v .mv{margin-left:1px;margin-right:0}
+.bk3-v.is-na b{color:var(--mute)}
+.bk3-v.na-oc{color:var(--dim);font-weight:700;font-size:var(--fs-sm)}
+.bk3-open{margin:2px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:var(--fs-xs);font-weight:500;line-height:1.4;color:var(--dim)}
+.bk3-open b{font-weight:600;color:var(--mute)}
+@media (max-width:400px){
+  .bk3-h,.bk3-g{grid-template-columns:50px minmax(26px,auto) repeat(3,minmax(0,1fr))}
+  .bk3-lab{letter-spacing:.02em}
+  .bk3-t{padding-right:4px}
+  .bk3-v{gap:2px}
+  .bk3-v b{font-size:var(--fs-14);letter-spacing:-.02em}
+  .bk3-v small{font-size:var(--fs-2xs);letter-spacing:-.01em}
+  .bk3-v .mv{margin-left:0}
+}
+@container gamecard (max-width:310px){
+  .bk3-g{grid-auto-rows:34px}
+  .bk3-v{flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
+  .bk3-v small{font-size:var(--fs-2xs)}
+}
 /* pick'em note: books disagree on the spread favorite in a close game (pickem-core.js) */
 .pk-note{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:var(--fs-xs);font-weight:600;color:var(--mute);line-height:1.4}
 .pk-note::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 22%,transparent)}
@@ -181,6 +201,7 @@ button,input,select,textarea{font-family:inherit;font-weight:500}
 .mv{font-style:normal;font-size:var(--fs-2xs);margin-left:3px;vertical-align:1px}
 .mv.up{color:var(--pos)}.mv.dn{color:var(--neg)}
 .mvbadge{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-2xs);font-weight:700;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);background:color-mix(in srgb,var(--warn) 9%,transparent);border-radius:var(--r-pill);padding:2px 9px;white-space:nowrap}
+.mvbadge[hidden]{display:none}
 
 /* ---------- empty + skeletons */
 .empty{border:1px dashed var(--line2);border-radius:var(--r-card);padding:34px 24px;text-align:center;color:var(--mute)}
@@ -1143,7 +1164,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .spk circle{fill:currentColor}
 .spk.up svg{color:var(--pos)}.spk.dn svg{color:var(--neg)}.spk.flat svg{color:var(--mute)}
 .tfoot{flex-wrap:wrap;row-gap:6px}
-.tfoot .spks{margin-left:auto;display:inline-flex;align-items:center}
+.tfoot .spks{margin-left:0;display:inline-flex;align-items:center}
 .tfoot .spks+.hint{display:none}
 
 /* icons (inline SVG sprite in index.html) */
@@ -1241,6 +1262,17 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 /* light theme: glass reads as frosted white */
 :root[data-theme="daylight"] body::before{opacity:.6}
 :root[data-theme="daylight"] .oc{background:color-mix(in srgb,var(--tint) 3%,transparent)}
+/* Florida slate cards: the same calm numbers as the three-book table. Hard Rock Bet sits in the header. */
+.game.fl .oc{height:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.game.fl:hover .oc,.game.fl .oc{background:none;border-color:transparent}
+.game.fl .oc b{font-size:var(--fs-base);font-weight:700;letter-spacing:-.01em}
+.game.fl .oc small{font-size:var(--fs-xs);font-weight:600;color:var(--dim);margin-top:0}
+.game.fl .oc b>.mv{position:static;top:auto;right:auto;margin-left:1px}
+.game.fl .trow+.trow{border-top:1px solid var(--line)}
+.game.fl .trow{padding:8px 0}
+.game.fl .gt-head{align-items:end;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:0}
+.game.fl .gt-head .gt-bk{grid-column:1 / span 3;justify-self:start;text-align:left;text-transform:none;letter-spacing:0;font-size:var(--fs-xs);font-weight:600;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.game.fl .gt-head .gt-bk::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--hr)}
 :root[data-theme="daylight"] .books td.best .px::after{color:#fff}
 
 /* ---------- visitor state + sportsbook offers (assets/geo.js) */
@@ -2680,6 +2712,12 @@ body::before{opacity:.55}
   .brand-logo{height:22px}
   .search-btn.state-btn{margin-left:0}
 }
+@media (max-width:400px){
+  .topbar-inner{gap:4px}
+  .brand,.music,.music-btn,.search-btn.state-btn{flex-shrink:0}
+  .updated{flex-shrink:1;min-width:0}
+  .updated .u-txt{overflow:hidden;text-overflow:ellipsis}
+}
 
 /* headings: one scale, solid ink (sharper than the gradient fill) */
 .page-head h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--txt);font-size:var(--fs-2xl);letter-spacing:-.03em;line-height:1.12}
@@ -3120,6 +3158,7 @@ body::after{
   backdrop-filter:saturate(180%) blur(20px);
 }
 @media (max-width:760px){
+  .topbar{background:color-mix(in srgb,var(--bg) 88%,transparent)}
   .bnav{
     background:var(--bg2);
     background:color-mix(in srgb,var(--bg2) 55%,transparent);

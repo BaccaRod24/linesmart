@@ -107,6 +107,75 @@ const oddsText = await page.evaluate(() => {
 check(oddsText.grid.length > 0 && oddsText.grid.some(t => t.includes("\u2212")) && oddsText.grid.every(t => !hyphenDigit(t)), "PA booksGrid juice and prices use a true minus (" + oddsText.grid.slice(0, 4).join(" | ") + ")");
 check(oddsText.hero.length > 0 && oddsText.hero.some(t => t.includes("\u2212")) && oddsText.hero.every(t => !hyphenDigit(t)), "FL Current line numbers use a true minus (" + oddsText.hero.join(" | ") + ")");
 
+// Florida UFC: Hard Rock Bet, or the empty state. No DraftKings / FanDuel names or prices.
+await page.addScriptTag({ url: base + "assets/line-core.js" });
+await page.addScriptTag({ url: base + "assets/ufc.js" });
+await page.addScriptTag({ url: base + "assets/preview.js" });
+await page.waitForFunction(() => window.LSUfc && window.LSUfc.league && window.LSPreview && window.LSPreview.ufcStatic);
+const ufc = await page.evaluate(() => {
+  const dk = { provider: "DraftKings", source: "ESPN (DraftKings)", awayML: 187, homeML: -227, total: 2.5, overOdds: -133, underOdds: -107 };
+  const hr = { provider: "Hard Rock Bet", source: "The Odds API", stale: false, awayML: 154, homeML: -174, total: 1.5, overOdds: -115, underOdds: -105 };
+  const fd = { provider: "FanDuel", source: "The Odds API", stale: false, awayML: 211, homeML: -255, total: 4.5, overOdds: -101, underOdds: -119 };
+  const side = (id, name, short) => ({ id, name, short, abbr: short.replace(/[^A-Z]/g, "").slice(0, 8) || "X", record: "10-1" });
+  const bout = (id, books, odds) => ({
+    id, name: "Alex Smith vs Bob Jones", date: "2026-12-06T03:00:00Z", state: "pre", rounds: 3, weightClass: "Welterweight",
+    segment: "main", segmentName: "Main Card", event: { id: "e1", name: "UFC Fight Night" },
+    away: side("a" + id, "Alex Smith", "A. Smith"), home: side("h" + id, "Bob Jones", "B. Jones"),
+    odds: odds || null, oddsSource: odds ? "ESPN core odds (DraftKings)" : null, books: books || {},
+  });
+  const withHr = bout("b1", { hardrockbet: hr, draftkings: { ...dk, source: "ESPN (DraftKings)" }, fanduel: fd }, dk);
+  const noHr = bout("b2", { draftkings: { ...dk, source: "ESPN (DraftKings)" }, fanduel: fd }, dk);
+  const data = {
+    league: { full: "UFC (Mixed Martial Arts)" }, windowDays: 45,
+    report: { upcoming: 2, withOdds: 2, providers: ["DraftKings"] },
+    events: [{ id: "e1", name: "UFC Fight Night", date: "2026-12-06T03:00:00Z", state: "pre", bouts: ["b1", "b2"], segments: [{ key: "main", name: "Main Card" }], venue: "Arena", city: "Miami" }],
+    games: [withHr, noHr],
+  };
+  const banned = html => {
+    const text = html.replace(/<[^>]+>/g, " ");
+    const words = text.match(/DraftKings|FanDuel|\bDK\b|\bFD\b/g) || [];
+    const prices = ["187", "227", "2.5", "133", "107", "211", "255", "4.5", "101", "119"].filter(n => text.includes(n));
+    return { words, prices };
+  };
+  window.LSGeo.setState("FL");
+  const flLeague = window.LSUfc.league(data, "ufc", "upcoming");
+  const flCard = window.LSUfc.boutTile(noHr, "ufc");
+  const flHrCard = window.LSUfc.boutTile(withHr, "ufc");
+  const hist = { books: { draftkings: [["2026-12-01T00:00:00Z", { hml: -227, aml: 187, tot: 2.5 }]] }, open: { draftkings: { hml: -227, aml: 187, tot: 2.5 } } };
+  const flMove = window.LSApp.lineMoveSection({ game: noHr, history: hist }, noHr, "mma").html;
+  const flLines = window.LSApp.linesCard(noHr, "mma");
+  const flLinesHr = window.LSApp.linesCard(withHr, "mma");
+  document.body.dataset.lg = "ufc";
+  const pre = document.createElement("section");
+  pre.className = "sx-pre";
+  pre.innerHTML = '<a class="sx-pre-row" data-book="draftkings"><span class="sx-pre-line"><span class="sx-pre-bit">SMITH +187</span><span class="sx-pre-bit">JONES -227</span></span></a>';
+  document.body.appendChild(pre);
+  const more = document.createElement("section");
+  more.className = "seo-more";
+  more.innerHTML = '<div class="card pv-summary"><p>Alex Smith meets Bob Jones. DraftKings has Alex Smith as the moneyline favorite (-227), with Bob Jones at +187. The total is 2.5 rounds.</p></div>';
+  document.body.appendChild(more);
+  window.LSPreview.ufcStatic();
+  const flStatic = pre.innerText + " " + more.innerText;
+  window.LSGeo.setState("PA");
+  const paLeague = window.LSUfc.league(data, "ufc", "upcoming");
+  const paLines = window.LSApp.linesCard(noHr, "mma");
+  window.LSPreview.ufcStatic();
+  const paStatic = pre.innerText;
+  return {
+    fl: banned(flLeague + flCard + flHrCard + flMove + flLines + flLinesHr),
+    flLeague, flCard, flHrCard, flMove, flLines, flLinesHr, flStatic,
+    paHasDk: /DraftKings/.test(paLeague) && paLeague.includes("187") && /DraftKings/.test(paLines),
+    paStaticHasPrice: paStatic.includes("187"),
+    paNoEmpty: !paLeague.includes("No Hard Rock Bet line"),
+  };
+});
+const flHit = ufc.fl.words.concat(ufc.fl.prices);
+check(!flHit.length && /No Hard Rock Bet line for this game\./.test(ufc.flCard) && /No Hard Rock Bet line for this game\./.test(ufc.flLines) && !ufc.flMove, "FL UFC cards and the fight line hide DraftKings, FanDuel and their prices (" + (flHit.join(",") || "clean") + ")");
+check(/Hard Rock Bet/.test(ufc.flHrCard) && ufc.flHrCard.includes("154") && ufc.flHrCard.includes("1.5") && !ufc.flHrCard.includes("187"), "FL UFC card with a Hard Rock line shows that line (" + ufc.flHrCard.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 180) + ")");
+check(/Current line · Hard Rock Bet/.test(ufc.flLinesHr) && ufc.flLinesHr.includes("154") && !ufc.flLinesHr.includes("187"), "FL fight page leads with Hard Rock Bet when it has posted");
+check(/No Hard Rock Bet line/.test(ufc.flStatic) && !/187|227|DraftKings|FanDuel/.test(ufc.flStatic), "FL static UFC prices and the DraftKings summary are removed (" + ufc.flStatic.replace(/\s+/g, " ").slice(0, 160) + ")");
+check(ufc.paHasDk && ufc.paStaticHasPrice && ufc.paNoEmpty, "PA UFC page still shows the DraftKings line");
+
 await browser.close();
 srv.close();
 console.log(`${fail ? "FAIL" : "PASS"} FL current line: ${pass}/${pass + fail}`);

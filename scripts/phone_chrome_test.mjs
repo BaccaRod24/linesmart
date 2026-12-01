@@ -1,4 +1,4 @@
-// Phone header and bottom nav stay usable at 360–390px: all eight tabs, 11px labels fully
+// Phone header and bottom nav stay usable at 360–390px: five tabs, 12px labels fully
 // inside the bar, a shorter sticky header, and the league chips hide on scroll down / return
 // on scroll up. Desktop header height stays the previous 60px row + 50px chip row.
 // Serves site/ locally. Never calls the Odds API.
@@ -27,7 +27,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const chrome = process.env.CHROME_PATH || (fs.existsSync("/usr/local/bin/google-chrome") ? "/usr/local/bin/google-chrome" : "");
 const browser = await chromium.launch({ headless: true, executablePath: chrome || undefined, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 
-const TABS = ["home", "props", "stats", "live", "search", "bets", "value", "account"];
+const TABS = ["home", "props", "live", "bets", "more"];
 
 async function open(w, h) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
@@ -48,13 +48,13 @@ async function measure(page) {
     const lnav = document.querySelector(".lnav");
     const bnav = document.querySelector("#bnav");
     const br = bnav.getBoundingClientRect();
-    const items = [...bnav.querySelectorAll("a")].map(a => {
+    const items = [...bnav.querySelectorAll("a, button")].map(a => {
       const label = [...a.querySelectorAll("span")].find(s => !s.classList.contains("ic-wrap") && !s.classList.contains("lv-badge"));
       const lr = label.getBoundingClientRect();
       const ar = a.getBoundingClientRect();
       const cs = getComputedStyle(a);
       return {
-        nav: a.dataset.nav,
+        nav: a.dataset.nav || (a.id === "bnavMore" ? "more" : ""),
         text: label.textContent.trim(),
         fs: parseFloat(cs.fontSize),
         tf: cs.textTransform,
@@ -85,7 +85,8 @@ for (const w of [360, 390]) {
   check(m.headerH <= 96 && m.headerH >= 80, `${w}: header ${m.headerH.toFixed(1)}px (logo row + chips, under 96)`);
   check(m.innerH <= 48.5 && m.innerH >= 46, `${w}: logo row ${m.innerH.toFixed(1)}px`);
   check(m.lnavH <= 44 && m.lnavH >= 36, `${w}: chip row ${m.lnavH.toFixed(1)}px while at the top`);
-  check(m.items.map(i => i.nav).join() === TABS.join(), `${w}: all eight tabs (${m.items.map(i => i.nav).join()})`);
+  check(m.items.map(i => i.nav).join() === TABS.join(), `${w}: five tabs (${m.items.map(i => i.nav).join()})`);
+  check(m.items.every(i => i.fs >= 12), `${w}: labels are 12px (${m.items.map(i => i.fs).join(" ")})`);
   check(m.items.every(i => i.fs >= 11 && i.tf === "none"), `${w}: labels are 11px+ sentence case (${m.items.map(i => i.fs + i.tf).join(" ")})`);
   check(m.items.every(i => !i.clipped && !i.pastBar), `${w}: every label sits inside its tab (${m.items.map(i => i.text + ":" + Math.round(i.w) + (i.clipped || i.pastBar ? " CLIP" : "")).join(" ")})`);
   check(m.bnavH >= 44 && m.bnavH <= 56, `${w}: bottom bar ${m.bnavH.toFixed(1)}px`);

@@ -158,7 +158,7 @@ root = Path(__file__).resolve().parent.parent
 ui = (root / "site/assets/app.js").read_text(encoding="utf-8")
 css = (root / "site/assets/styles.css").read_text(encoding="utf-8")
 check("Odds are stale." in ui and "src-stale" in ui and "not a live board" in ui, "the odds view says when a pull is stale and that it is not a live board")
-check(".books .src-stale" in css and "font-size:12px" in css, "the stale label stays 12px on a phone")
+check(".books .src-stale" in css and "--fs-xs:12px" in css and "font-size:var(--fs-xs)" in css, "the stale label stays 12px on a phone")
 
 record = R.health_record({"generated": iso(1), "oddsApi": {"checkedAt": iso(20)}, "freshness": old}, findings, NOW, "99")
 check(record["counts"]["staleLeagues"] == 1 and "sportsbook" in record["notVerified"] and record["runId"] == "99",

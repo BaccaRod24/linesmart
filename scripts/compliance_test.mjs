@@ -17,9 +17,9 @@ const FOOTER_PAGES = ["index.html", "about.html", "contact.html", "terms.html", 
 for (const f of FOOTER_PAGES) {
   const h = read(f), foot = h.slice(h.indexOf('<footer class="footer"'));
   check(/age-pill">21\+</.test(foot) && /1-800-GAMBLER/.test(foot), `${f}: footer 21+ and 1-800-GAMBLER`);
-  check(/<p class="rg fl" data-rg-local>Florida: call or text <a href="tel:18337529947">1-833-PLAYWISE/.test(foot), `${f}: footer state helpline slot (Florida default)`);
+  check(/<p class="rg fl" data-rg-local>Florida: call or text <span class="nw"><a href="tel:18337529947">1-833-PLAYWISE/.test(foot), `${f}: footer state helpline slot (Florida default)`);
   check(!/Florida-based|based in Florida/i.test(h), `${f}: no "Florida-based"`);
-  check(/LineSmart · <a href="mailto:contact@linesmart.app">contact@linesmart.app<\/a>/.test(foot), `${f}: footer contact line`);
+  check(/href="mailto:contact@linesmart.app\?subject=LineSmart%20issue"/.test(foot), `${f}: footer contact link`);
 }
 const about = text(read("about.html")), terms = text(read("terms.html")), aff = text(read("affiliate-disclosure.html")), rg = text(read("responsible-gambling.html"));
 const NO_OFFSHORE = /only lists state-licensed, legal US sportsbooks.*never list, link to or promote offshore or unlicensed sportsbooks/;

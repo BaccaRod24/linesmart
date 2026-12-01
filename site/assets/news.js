@@ -23,7 +23,7 @@
   function formHTML(src) {
     const base = "news-" + String(src).replace(/[^a-z0-9]/gi, ""), id = document.getElementById(base + "f") ? base + (++UID) : base; // stable per slot, so the footer markup is the same on every page
     const prev = store.get();
-    const toggle = src === "home" ? `<button type="button" class="news-toggle" aria-expanded="false" aria-controls="${id}f">${ICON}<span>Get the free weekly email</span><svg class="news-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>` : "";
+    const toggle = src === "home" || src === "footer" ? `<button type="button" class="news-toggle" aria-expanded="false" aria-controls="${id}f">${ICON}<span>Get the free weekly email</span><svg class="news-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>` : "";
     return `${toggle}<form class="news-form" id="${id}f" novalidate data-src="${esc(src)}">
       <div class="news-copy">
         <div class="news-h">${ICON}<span><b>Get the weekly LineSmart email:</b> best lines, hot props, line moves. Free.</span></div>

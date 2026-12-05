@@ -1,0 +1,110 @@
+{
+ "v": 1,
+ "runId": "47493080850",
+ "at": "2026-12-05T07:16:10Z",
+ "generated": "2026-12-05T07:16:08.353980+00:00",
+ "checkedAt": "2026-12-05T07:15:20Z",
+ "level": "full",
+ "gameInterval": 30,
+ "staleAfterMin": 90,
+ "notVerified": "Prices are not compared to the sportsbook's own site.",
+ "counts": {
+  "findings": 2,
+  "errors": 0,
+  "warnings": 2,
+  "keptLastGood": 1,
+  "staleLeagues": 0
+ },
+ "leagues": {
+  "nfl": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 28,
+   "inWindow": true,
+   "stale": false
+  },
+  "epl": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 20,
+   "inWindow": true,
+   "stale": false
+  },
+  "nba": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 52,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaaf": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 7,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaab": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 482,
+   "inWindow": true,
+   "stale": false
+  },
+  "nhl": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 72,
+   "inWindow": true,
+   "stale": false
+  },
+  "mlb": {
+   "pulledAt": "2026-10-29T03:15:20Z",
+   "ageMin": 53520,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "mls": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 4,
+   "inWindow": true,
+   "stale": false
+  },
+  "ucl": {
+   "pulledAt": "2026-12-05T07:15:20Z",
+   "ageMin": 0,
+   "upcoming": 18,
+   "inWindow": true,
+   "stale": false
+  },
+  "ufc": {
+   "pulledAt": null,
+   "ageMin": null,
+   "upcoming": 23,
+   "inWindow": null,
+   "stale": false
+  }
+ },
+ "findings": [
+  {
+   "level": "warn",
+   "code": "team_mismatch",
+   "game": "401869534",
+   "detail": "teams changed; kept lines from 2026-12-05T06:45:23Z",
+   "league": "ncaaf"
+  },
+  {
+   "level": "warn",
+   "code": "books_by_state_stale",
+   "detail": "data/books-by-state.json asOf 2026-10-26 is 40 days old (limit 30). Re-verify the state list and update asOf. Pages still build. Public copy stays last verified October 26, 2026."
+  }
+ ],
+ "booksByState": {
+  "asOf": "2026-10-26",
+  "ageDays": 40,
+  "limitDays": 30,
+  "stale": true
+ }
+}

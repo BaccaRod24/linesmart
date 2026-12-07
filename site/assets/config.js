@@ -57,7 +57,12 @@ window.SITE_CONFIG = {
         detail: "Paid out over 14 days. Ends Jan 10, 2027.",
         endsAt: "2027-01-10T23:59:00-05:00",
       },
-      fanduel: { name: "FanDuel Sportsbook", officialUrl: "https://sportsbook.fanduel.com/", affiliateUrl: "" },
+      fanduel: {
+        name: "FanDuel Sportsbook", officialUrl: "https://sportsbook.fanduel.com/", affiliateUrl: "",
+        offer: "Bet $5, get $200 in bonus bets",
+        detail: "$20 a day for 10 days. Each $20 expires 24 hours after it's credited. New users. Ends Dec 31.",
+        endsAt: "2026-12-31T23:59:00-05:00",
+      },
       // BetMGM: offers + state book list only (no BetMGM odds data, so no odds column). Never shown in FL.
       betmgm: { name: "BetMGM Sportsbook", officialUrl: "https://sports.betmgm.com/", affiliateUrl: "" },
     },

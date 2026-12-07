@@ -954,10 +954,13 @@ a[href^="tel:"]{white-space:nowrap}
 .pp-list{display:grid;gap:10px}
 .pp-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;box-shadow:var(--shadow)}
 .pp-card[hidden],.pp-row[hidden]{display:none}
-.pp-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;min-width:0}
-.pp-h a,.pp-h b{font-weight:700;font-size:var(--fs-base);color:var(--txt);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The full name is the header. It wraps to the next line instead of ending in an ellipsis.
+   Position and team stay one line, beside the name when they fit and under it when they do not. */
+.pp-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-bottom:6px;min-width:0}
+.pp-h a,.pp-h b{font-weight:700;font-size:var(--fs-base);color:var(--txt);text-decoration:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.pp-card .pp-h a,.pp-card .pp-h b{flex:0 0 auto;min-width:0;max-width:100%}
 .pp-h a:hover{color:var(--accent)}
-.pp-meta{font-size:var(--fs-xs);color:var(--dim);font-weight:600;white-space:nowrap}
+.pp-meta{flex:none;max-width:100%;font-size:var(--fs-xs);color:var(--dim);font-weight:600;white-space:nowrap}
 .pp-row{display:grid;grid-template-columns:minmax(120px,1.1fr) auto minmax(110px,.9fr);gap:8px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .pp-row:first-of-type{border-top:0}
 .pp-mk{display:flex;flex-direction:column;min-width:0}

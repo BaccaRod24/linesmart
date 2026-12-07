@@ -156,6 +156,28 @@ check(P.bestPrice(espnDk, 24.5).over === null, "ESPN DraftKings fallback (line o
     return row;
   });
   check(/24\.5/.test(paKeep) && /Points/.test(paKeep) && /pp-b pp-o/.test(paKeep), `PA still renders and grades a DraftKings-only prop`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setContent("<!doctype html><div id=host></div>");
+  await page.addStyleTag({ content: fs.readFileSync(new URL("../site/assets/styles.css", import.meta.url), "utf8") });
+  const rules = await page.evaluate(() => {
+    const host = document.getElementById("host");
+    host.innerHTML = `<div class="pp-players" id="fl">
+        <div class="card note pp-fl-empty">No Hard Rock Bet line for A.</div><hr class="pp-player-rule" id="r1">
+        <div class="pp-card">B</div><hr class="pp-player-rule" id="r2">
+        <div class="card note pp-fl-empty">No Hard Rock Bet line for C.</div>
+      </div>
+      <div class="pp-players" id="pa">
+        <div class="pp-card">A</div><hr class="pp-player-rule" id="r3"><div class="pp-card">B</div>
+      </div>`;
+    const box = id => {
+      const el = document.getElementById(id);
+      const s = getComputedStyle(el);
+      return { display: s.display, h: el.getBoundingClientRect().height };
+    };
+    return { r1: box("r1"), r2: box("r2"), r3: box("r3") };
+  });
+  check(rules.r1.display === "none" && rules.r1.h === 0 && rules.r2.display === "none" && rules.r2.h === 0, `FL empty notes have no divider at 390 (${JSON.stringify(rules.r1)} ${JSON.stringify(rules.r2)})`);
+  check(rules.r3.display !== "none" && rules.r3.h > 0, `PA divider between players stays (${JSON.stringify(rules.r3)})`);
   await browser.close();
 }
 

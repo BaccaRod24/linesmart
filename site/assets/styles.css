@@ -2802,6 +2802,8 @@ body::before{opacity:.55}
 .ps-prop-g .pp-players > .pp-card .pp-meta{margin-left:auto;color:var(--txt);font-size:var(--fs-sm);font-weight:700}
 .pp-player-rule{border:0;height:0;margin:16px 8px;border-top:1px solid var(--line2)}
 .pp-player-rule[hidden]{display:none}
+.pp-fl-empty + .pp-player-rule,
+.pp-player-rule:has(+ .pp-fl-empty){display:none}
 @media (max-width:420px){
   .ps-lead li{grid-template-columns:1.4rem minmax(0,1fr)}
   .ps-val{grid-column:2;max-width:none;text-align:left;white-space:normal;font-weight:600;color:var(--mute);font-size:var(--fs-sm)}

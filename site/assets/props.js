@@ -299,7 +299,8 @@
         cards.forEach((c, i) => { c.hidden = !open && i >= LAND_SHOW; });
         sec.querySelectorAll(".pp-player-rule").forEach(rule => {
           const prev = rule.previousElementSibling, next = rule.nextElementSibling;
-          rule.hidden = !prev || prev.hidden || !next || next.hidden;
+          const skip = el => !el || el.hidden || el.classList.contains("pp-fl-empty");
+          rule.hidden = skip(prev) || skip(next);
         });
         if (more) { more.hidden = open || cards.length <= LAND_SHOW; more.textContent = `Show all ${cards.length} players`; }
       };

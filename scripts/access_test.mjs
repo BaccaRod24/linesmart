@@ -275,7 +275,7 @@ try {
         statsH: !!document.querySelector("#psStats"),
       };
     });
-    check(propView.h === "Player props" && /Test Guard/.test(propView.who) && /O\/U 24\.5/.test(propView.line) && propView.groups >= 1, `props landing shows today's lines grouped by game (${propView.who.split("\n")[0]})`);
+    check(propView.h === "Player props" && /Test Guard/.test(propView.who) && /No Hard Rock Bet line/.test(propView.line) && !/24\.5/.test(propView.line) && propView.groups >= 1, `FL props landing groups today's props and hides the DraftKings price (${propView.who.split("\n")[0]})`);
     check(propView.search && propView.games > 0 && !propView.statsH, `props landing keeps search and the game list (${propView.games} games)`);
     check(propView.overflow <= 1, `props landing at 375 does not scroll sideways (${propView.overflow}px)`);
     const propFoot = await shown.page.locator("#app").innerText();

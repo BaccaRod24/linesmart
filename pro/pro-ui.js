@@ -95,8 +95,17 @@
     const label = g.naLabel ? g.naLabel(key) : "";
     return { label: label || "" };
   }
-  const bookName = key => `${esc((F().BOOK_NAME)[key] || key)}${bookBits(key).label ? ` <span class="na-st">${esc(bookBits(key).label)}</span>` : ""}`;
-  const flNote = () => `<p class="note"><b>Florida:</b> Hard Rock Bet is the only legal online sportsbook there. DraftKings and FanDuel are not available in Florida.</p>`;
+  const flState = () => {
+    const g = G(), ev = g && g.current && g.current();
+    return !!(ev && ev.state === "FL");
+  };
+  const showBook = key => {
+    if (!flState()) return true;
+    const g = G();
+    return !!(g && g.isAvailable && g.isAvailable(key));
+  };
+  const bookName = key => showBook(key) ? `${esc((F().BOOK_NAME)[key] || key)}${bookBits(key).label ? ` <span class="na-st">${esc(bookBits(key).label)}</span>` : ""}` : "";
+  const flNote = () => `<p class="note"><b>Florida:</b> Hard Rock Bet is the only legal online sportsbook there.</p>`;
 
   async function indexes() {
     if (IX) return IX;
@@ -448,7 +457,7 @@
     const cur = games.find(x => x.lg === pa.a && String(x.g.id) === String(pa.b)) || games[0];
     if (!cur) return shell("books", "More sportsbooks", labelOf("books_10"), EMPTY);
     const g = cur.g;
-    const cols = G() && G().sortBooks ? G().sortBooks(F().BOOK_KEYS.slice()) : F().BOOK_KEYS.slice();
+    const cols = (G() && G().sortBooks ? G().sortBooks(F().BOOK_KEYS.slice()) : F().BOOK_KEYS.slice()).filter(showBook);
     const headR = cols.map(k => {
       const st = bookBits(k);
       return `<th class="num">${esc(F().BOOK_NAME[k] || k)}${st.label ? `<span class="na-st">${esc(st.label)}</span>` : ""}</th>`;
@@ -491,7 +500,9 @@
     }
     const list = flags.slice(0, 12).map(x => {
       const on = item && x.lg === item.lg && String(x.id) === String(item.id);
-      return `<a class="ppv-line${on ? " on" : ""}" href="${href("history")}/${esc(x.lg)}/${esc(x.id)}"><span><span class="vs-lg">${esc(A().lgName(x.lg))}</span> <b>${esc(x.g.away.abbr)} @ ${esc(x.g.home.abbr)}</b><small>${x.notes.map(esc).join(" · ")} · ${bookName(x.book || "draftkings")}</small></span><span class="mvbadge">Sharp move</span></a>`;
+      const bn = bookName(x.book || "");
+      const note = x.notes.map(esc).join(" · ") + (bn ? " · " + bn : "");
+      return `<a class="ppv-line${on ? " on" : ""}" href="${href("history")}/${esc(x.lg)}/${esc(x.id)}"><span><span class="vs-lg">${esc(A().lgName(x.lg))}</span> <b>${esc(x.g.away.abbr)} @ ${esc(x.g.home.abbr)}</b><small>${note}</small></span><span class="mvbadge">Sharp move</span></a>`;
     }).join("");
     const sharp = list ? `<section class="card pro-frame"><h3 class="ppv-h">${PILL} Sharp-move flags <span class="st-sub">${flags.length} upcoming</span></h3><div class="ppv-list">${list}</div><p class="note">Same flags as the slate. A description of the saved line, not a pick.</p></section>` : "";
     const chartBlock = chart ? `<section class="card pro-frame">${chart}</section>` : "";
@@ -527,7 +538,7 @@
   function quoteLine(gap) {
     const by = Object.fromEntries(gap.quotes.map(q => [q.key, q]));
     const order = G() && G().sortBooks ? G().sortBooks(gap.quotes.map(q => q.key)) : gap.quotes.map(q => q.key);
-    return order.map(k => {
+    return order.filter(showBook).map(k => {
       const q = by[k], st = bookBits(k);
       return `${(F().BOOK_NAME)[k] || k} ${am(q.price)}${st.label ? " (" + st.label + ")" : ""}`;
     }).join(" · ");
@@ -958,12 +969,12 @@
           const ends = ml ? `<p class="na">${esc(fmt(ser.open))} open → ${esc(fmt(ser.current))} now</p>` : "";
           return `<div class="ppv-mk"><h4>${esc(label)}</h4>${shown}${ends}</div>`;
         }).filter(Boolean).join("");
-        if (!body) return "";
+        if (!body || !showBook(m.book)) return "";
         return `<h4 class="ppv-book">${esc(F().BOOK_NAME[m.book] || m.book)}</h4><div class="ppv-mks">${body}</div>`;
       }).filter(Boolean).join("");
       if (charts) charts += `<p class="note">Each chart is the opening number in the file, then the recorded snapshots. Moneyline is drawn as implied win percent so a move across even money stays on one scale. The prices under it are the American odds.</p>`;
     }
-    const cols = F().bookColumns(g);
+    const cols = F().bookColumns(g).filter(showBook);
     const bookHead = cols.map(k => `<th class="num">${bookName(k)}</th>`).join("");
     const labels = [`${g.away.abbr} spread`, `${g.home.abbr} spread`, `${g.away.abbr} ML`, `${g.home.abbr} ML`, "Over", "Under"];
     const bookBody = cols.length ? labels.map(label => {
@@ -984,7 +995,7 @@
     const bp = F().bestPrices(g);
     if (!bp.available) return "";
     const cols = [];
-    for (const r of bp.rows) for (const q of r.quotes) if (!cols.includes(q.book)) cols.push(q.book);
+    for (const r of bp.rows) for (const q of r.quotes) if (showBook(q.book) && !cols.includes(q.book)) cols.push(q.book);
     const head = cols.map(k => `<th class="num">${bookName(k)}</th>`).join("");
     const body = bp.rows.map(r => {
       const by = Object.fromEntries(r.quotes.map(q => [q.book, q]));

@@ -66,8 +66,13 @@ async function blocks(page) {
 }
 
 {
+  const appJs = fs.readFileSync(path.join(root, "site/assets/app.js"), "utf8");
+  const css = fs.readFileSync(path.join(root, "site/assets/styles.css"), "utf8");
+  check(!/class="ticker"|aria-label="Scores ticker"|tk-track|@keyframes tk\b/.test(appJs + "\n" + css), "the scrolling scores ticker is not in the home script or CSS");
   const page = await open("");
   const b = await blocks(page);
+  const ticker = await page.locator(".ticker, .tk-track, [aria-label='Scores ticker']").count();
+  check(ticker === 0, "home does not render the scrolling scores ticker");
   check(b.h1 > 0 && b.more > 0 && b.cards > 0, `home shows the H1, More odds and the cards (${b.h1}/${b.more}/${b.cards})`);
   check(b.moreText === "More odds today", "More odds today heading stays");
   for (const route of ROUTES) {

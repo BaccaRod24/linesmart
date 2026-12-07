@@ -152,7 +152,8 @@ button,input,select,textarea{font-family:inherit;font-weight:500}
 .bk3-h,.bk3-g{display:grid;grid-template-columns:54px minmax(28px,auto) repeat(3,minmax(0,1fr));align-items:center}
 .bk3-h{align-items:end;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .bk3-bk{font-size:var(--fs-xs);font-weight:700;line-height:1.25;text-align:center;color:var(--mute)}
-.bk3-bk .bk3-na{display:block;font-size:var(--fs-2xs);font-weight:600;line-height:1.3;color:var(--dim)}
+.bk3-bk .bk3-na,.bk3-bk .bk3-off{display:block;font-size:var(--fs-2xs);font-weight:600;line-height:1.3;color:var(--dim)}
+.bk3-bk .bk3-off{color:var(--mute);font-weight:700}
 .bk3-g{grid-auto-rows:25px;padding:5px 0;border-bottom:1px solid var(--line)}
 .bk3-g:last-of-type{border-bottom:0}
 .bk3-g.r3 .bk3-lab{grid-row:span 3}
@@ -1073,7 +1074,7 @@ h3 .uf-flag{width:24px;height:16px;vertical-align:-2px;margin-right:6px}
 
 /* ===================================================================================================
    Pro layer (2026-10 polish): layered depth, glass surfaces, terminal-style micro-labels, sparklines,
-   home "Today's slate" + scores ticker, mobile bottom nav, motion. Tokens only, so every theme carries over.
+   home "Today's slate", mobile bottom nav, motion. Tokens only, so every theme carries over.
    Glass = translucent gradient fill + hairline border + inner top highlight; backdrop blur only on the
    sticky header, bottom nav and hero (blur on every tile is expensive on phones).
    =================================================================================================== */
@@ -1170,21 +1171,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 /* icons (inline SVG sprite in index.html) */
 .ic{width:var(--ic-md);height:var(--ic-md);flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ---------- home: scores ticker + Today's slate */
-.ticker{position:relative;margin:16px 0 0;border:1px solid var(--glass-brd);border-radius:var(--r-ctl);background:color-mix(in srgb,var(--bg2) 80%,transparent);box-shadow:var(--inner);overflow:hidden;display:flex;align-items:stretch;height:40px}
-.tk-lbl{flex:none;display:flex;align-items:center;gap:7px;padding:0 12px;font-size:var(--fs-2xs);font-weight:800;letter-spacing:.14em;color:var(--accent2);border-right:1px solid var(--line);background:color-mix(in srgb,var(--accent) 8%,transparent);z-index:1}
-.tk-vp{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 24px),transparent)}
-.tk-track{display:flex;width:max-content;animation:tk var(--tk-dur,60s) linear infinite}
-.ticker:hover .tk-track,.ticker:focus-within .tk-track{animation-play-state:paused}
-@keyframes tk{to{transform:translateX(-50%)}}
-.tk-set{display:flex;align-items:center}
-.tk{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-right:1px solid var(--line);font-size:var(--fs-sm);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
-.tk:hover{color:var(--txt);background:color-mix(in srgb,var(--tint) 3%,transparent)}
-.tk i{font-style:normal;font-size:var(--fs-2xs);font-weight:800;letter-spacing:.1em;color:var(--dim)}
-.tk b{color:var(--txt);font-weight:700}
-.tk .w{color:var(--txt)}.tk .l{color:var(--dim)}
-.tk .ts{font-size:var(--fs-2xs);color:var(--dim);font-weight:600}
-.tk.live .ts{color:var(--live-txt)}
+/* ---------- home: Today's slate */
 .slate{position:relative;overflow:hidden;margin:14px 0 6px;padding:20px 20px 18px;border-radius:var(--r-card);border:1px solid var(--glass-edge)}
 .sl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sl-title{font-size:var(--fs-xl);font-weight:800;letter-spacing:-.035em;line-height:1.1;margin-top:6px}
@@ -1239,8 +1226,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .st{padding:10px 10px 9px;border-radius:var(--r-ctl)}
   .st b{font-size:var(--fs-xl)}
   .st small{font-size:var(--fs-2xs)}
-  .ticker{margin-top:12px}
-  .tk-lbl .tl-t{display:none}
   .books th,.books td{padding-left:6px;padding-right:6px}
   .books .move{font-size:var(--fs-2xs);white-space:nowrap}
   .books .move.up::before,.books .move.down::before{content:none}
@@ -1254,9 +1239,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .chip:active,button.chip:active,.seg button:active,.back:active,.tab:active,.sr:active,.search-btn:active{transform:scale(.96)}
 .chip,.seg button,.back,.tab,.sr{transition:transform .1s var(--ease),color .15s,border-color .15s,background .15s}
 @media (prefers-reduced-motion:reduce){
-  .tk-track{animation:none!important}
-  .tk-vp{overflow-x:auto;scrollbar-width:none}
-  .tk-set[aria-hidden]{display:none}
   #app>*{animation:none!important}
 }
 /* light theme: glass reads as frosted white */
@@ -2385,6 +2367,12 @@ a.contact-cta:hover{color:var(--accent)}
   .lt-st{font-size:var(--fs-xs)}
   .lt-page .page-head{align-items:flex-start}
   .lt-stamp{white-space:normal}
+  /* The period/clock ("2nd half · 3:56", "Q1 · 5:05") is its own row. A 72px side
+     column wraps it into the gap between the two team rows. */
+  .lt-row.lt-in{grid-template-columns:1fr;grid-template-areas:"status" "body";align-items:stretch}
+  .lt-row.lt-in .lt-st{grid-area:status;flex-direction:row;align-items:center}
+  .lt-row.lt-in .lt-clk{white-space:nowrap}
+  .lt-row.lt-in .lt-body{grid-area:body}
 }
 
 /* ---------- add-bet form: Result field, per-leg results, finished-game lookup */
@@ -3078,6 +3066,10 @@ body.app #intro > .intro-rg{order:2}
 body.app #app{order:3}
 body.app #app:has(> .loading){min-height:max(280px,calc(100dvh - 240px))}
 body.app #intro > :not(h1):not(.intro-rg),body.app #moreOdds{order:4}
+/* Game seo-more and the hub week block sit after #app in the HTML. #app is order 3, so a
+   default order of 0 paints them above the interactive matchup. Same placement as the hub
+   week links: below the app, above the footer. */
+body.app > .seo-more,body.app > .sx-week{order:4}
 body.app #homeStates{order:5}
 body.app > .footer{order:6}
 body.app #intro > h1,body.app #intro > .intro-rg,body.app #intro > p,body.app #intro > .sx-pre,body.app #intro > .home-cards,body.app #intro > .sx-discover,body.app > #moreOdds{

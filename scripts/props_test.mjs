@@ -115,6 +115,28 @@ check(P.bestPrice(espnDk, 24.5).over === null, "ESPN DraftKings fallback (line o
   check(rendered.down.texts.some(t => t.includes("opened 21.5")), "open number is plain text");
   const mv = rendered.neg.texts.find(t => t.includes("opened")) || "";
   check(rendered.neg.arrow === "tri up" && mv.includes("opened \u22123") && !/-\d/.test(mv), `negative open uses a true minus (${mv})`);
+  const flRow = await page.evaluate(() => {
+    window.LSGeo = {
+      current: () => ({ state: "FL", stateName: "Florida" }),
+      isAvailable: k => k === "hardrockbet",
+      sortBooks: keys => ["hardrockbet", ...keys.filter(k => k !== "hardrockbet")],
+      naLabel: () => "Not available in FL",
+      naTag: () => "",
+    };
+    window.LSProps && (window.__MULTI = true);
+    const row = window.LSProps.propRow({
+      mk: "pass_yds", label: "Pass yards", short: "Pass", line: 265.5, open: 270.5, tally: [4, 1, 0, 5], book: "draftkings",
+      books: [
+        { key: "draftkings", line: 265.5, over: -115, under: -105 },
+        { key: "fanduel", line: 264.5, over: -110, under: -110 },
+        { key: "hardrockbet", line: 266.5, over: -108, under: -112 },
+      ],
+    }, [], null, "Jared Goff");
+    const host = document.createElement("div");
+    host.innerHTML = row;
+    return host.innerText.replace(/\s+/g, " ");
+  });
+  check(!/DraftKings|FanDuel|\bDK\b|\bFD\b|265\.5|264\.5|270\.5|-115|Not available in FL/.test(flRow) && /Hard Rock/.test(flRow) && /266\.5/.test(flRow), `FL props card shows only Hard Rock Bet (${flRow})`);
   await browser.close();
 }
 

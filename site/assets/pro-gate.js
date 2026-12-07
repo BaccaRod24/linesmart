@@ -72,9 +72,40 @@
     if (refreshP) return refreshP;
     if (refreshedFor === key) return "";
     const acct = window.LSAccount;
-    if (!acct || !acct.client) return "";
     refreshedFor = key;
     refreshP = (async () => {
+      const direct = async () => {
+        let raw = "";
+        try { raw = localStorage.getItem(AC.AUTH_KEY) || ""; } catch (e) { raw = ""; }
+        let j = null;
+        try { j = JSON.parse(raw); } catch (e) { j = null; }
+        const rt = j && j.refresh_token;
+        if (!rt) return "";
+        const res = await fetch(AC.SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+          method: "POST",
+          headers: { apikey: AC.SB_KEY, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ refresh_token: rt }),
+          cache: "no-store",
+        });
+        if (!res.ok) return "";
+        const data = await res.json();
+        const next = (data && (data.access_token || (data.session && data.session.access_token))) || "";
+        if (!next || next === stale) return "";
+        try {
+          localStorage.setItem(AC.AUTH_KEY, JSON.stringify(Object.assign({}, j, {
+            access_token: next,
+            refresh_token: data.refresh_token || rt,
+            expires_at: data.expires_at || Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+            expires_in: data.expires_in || j.expires_in,
+            user: data.user || j.user,
+          })));
+        } catch (e) {}
+        return next;
+      };
+      try {
+        const minted = await direct();
+        if (minted) return minted;
+      } catch (e) {}
       try {
         const sb = await acct.client();
         if (acct.session) {

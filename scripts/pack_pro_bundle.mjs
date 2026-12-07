@@ -8,6 +8,8 @@ import { fileURLToPath } from "url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const css = fs.readFileSync(path.join(root, "pro/pro.css"), "utf8");
 const parts = [
+  // Hot props calls PropsCore.rowBooks. Player pages do not load props-core.js, so the bundle carries it.
+  fs.readFileSync(path.join(root, "site/assets/props-core.js"), "utf8"),
   fs.readFileSync(path.join(root, "pro/hot-props-core.js"), "utf8"),
   fs.readFileSync(path.join(root, "pro/rankings-core.js"), "utf8"),
   fs.readFileSync(path.join(root, "pro/rankings-data.js"), "utf8"),

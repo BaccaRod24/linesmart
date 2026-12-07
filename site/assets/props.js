@@ -15,6 +15,15 @@
   const BKS = { draftkings: "DK", hardrockbet: "Hard Rock", fanduel: "FanDuel" };
   const G = () => window.LSGeo || null;
   const avail = k => !G() || G().isAvailable(k);
+  const flState = () => {
+    const ev = G() && G().current && G().current();
+    return !!(ev && ev.state === "FL");
+  };
+  // Florida never shows DraftKings or FanDuel names or prices. Other states still label an illegal book.
+  const legalBooks = books => {
+    const list = books || [];
+    return flState() ? list.filter(b => avail(b.key)) : list;
+  };
   // books the visitor can bet, in state order (Florida: Hard Rock Bet only); the first that posted a prop sets its graded line
   const prefer = () => (G() ? G().sortBooks(C.BOOK_ORDER).filter(avail) : null);
   const multi = doc => !!(doc && (doc.altAt || doc.dkPriced)) || ((doc && doc.books) || []).some(k => k !== "draftkings");
@@ -25,8 +34,10 @@
 
   /** One row's per-book lines: "Hard Rock 31.5  o-115 u-105 · FanDuel 30.5 ... · DK 30.5 (no prices)". */
   function bookLine(p) {
-    if (!MULTI || !p.books || !p.books.length) return "";
-    const best = C.bestPrice(p.books, p.line, avail), td = p.mk === "anytime_td";
+    const books = legalBooks(p.books);
+    if (!MULTI || !books.length) return "";
+    const line = flState() ? (books.find(b => b.key === "hardrockbet") || books[0]).line : p.line;
+    const best = C.bestPrice(books, line, avail), td = p.mk === "anytime_td";
     const one = b => {
       const na = avail(b.key) ? "" : G().naLabel(b.key);
       const px = td ? (C.isNum(b.over) ? `<span class="pp-px${best.over === b.key ? " best" : ""}">Yes ${esc(am(b.over))}</span>` : `<span class="pp-px pp-nopx">no price</span>`)
@@ -35,7 +46,7 @@
       const ln = td ? "" : `<b>${esc(C.fmtNum(b.line))}</b>`;
       return `<span class="pp-bk${b.key === p.book && !na ? " prim" : ""}${na ? " na" : ""}"${na ? ` title="${esc(na)}"` : ""}><span class="pp-bn">${esc(BKS[b.key] || b.key)}</span>${ln}${px}${na ? `<span class="na-st">${esc(na)}</span>` : ""}</span>`;
     };
-    const ord = [...p.books].sort((a, b) => (avail(b.key) - avail(a.key)) || (b.key === p.book) - (a.key === p.book));
+    const ord = [...books].sort((a, b) => (avail(b.key) - avail(a.key)) || (b.key === p.book) - (a.key === p.book));
     return `<div class="pp-bks" aria-label="Lines by sportsbook">${ord.map(one).join("")}</div>`;
   }
 
@@ -66,10 +77,13 @@
   }
 
   function propRow(p, log, ctx, name) {
-    const s = C.strip(log, p.mk, p.line, 5), sm = C.summary(log, p.mk, p.line, 5), l10 = C.rate(log, p.mk, p.line, 10), se = C.season(p.tally);
-    const mv = moveHtml(C.moveText(p.line, p.open));
+    const hr = flState() ? legalBooks(p.books).find(b => b.key === "hardrockbet") : null;
+    const line = hr ? hr.line : p.line;
+    const noHr = flState() && !hr;
+    const s = C.strip(log, p.mk, line, 5), sm = C.summary(log, p.mk, line, 5), l10 = C.rate(log, p.mk, line, 10), se = C.season(p.tally);
+    const mv = moveHtml(C.moveText(line, hr ? null : p.open));
     const cls = sm.n ? (sm.o / sm.n > 0.5 ? "hot" : sm.o / sm.n < 0.5 ? "cold" : "") : "";
-    const hot = C.isHot(log, p.mk, p.line);
+    const hot = C.isHot(log, p.mk, line);
     const l10v = l10.n ? `${l10.o}/${l10.n}` : "—";
     const seaN = se.n ? `${se.o}/${se.n}` : "—";
     const seaPct = se.pct == null ? "" : `(${se.pct}%)`;
@@ -78,7 +92,7 @@
     // Narrow screens still read "L10 6/10" and "Season 6/10 (60%)" stacked on the right (.pp-full).
     // At >=1100px the same nodes become a labeled band, and Track / Alert sit side by side (.pp-v).
     return `<div class="pp-row${hot ? " is-hot" : ""}" data-mk="${esc(p.mk)}" data-hot="${hot ? 1 : 0}">
-      <div class="pp-mk"><span class="pp-lab">${esc(p.label)}${MULTI && p.book ? ` <span class="pp-src">${esc(BKS[p.book] || "")}</span>` : ""}</span><span class="pp-line">${esc(C.lineText(p.mk, p.line))}</span>${mv}</div>
+      <div class="pp-mk"><span class="pp-lab">${esc(p.label)}${noHr ? "" : (hr || (MULTI && p.book)) ? ` <span class="pp-src">${esc(BKS[(hr || {}).key || p.book] || "")}</span>` : ""}</span><span class="pp-line">${noHr ? "No Hard Rock Bet line" : esc(C.lineText(p.mk, line))}</span>${noHr ? "" : mv}</div>
       <div class="pp-strip pp-l5" role="list" aria-label="Last 5 games vs this line, oldest to newest">${s.length ? s.slice().reverse().map((b, i, a) => box(b, p.mk, i === a.length - 1)).join("") : `<span class="pp-none">No games yet this season</span>`}</div>
       <div class="pp-sum">
         <div class="pp-band">
@@ -105,6 +119,7 @@
   function foot(doc) {
     const when = doc && doc.gen ? ` Lines checked ${A().fullET(doc.gen)}.` : "";
     const hist = doc && doc.historyScope ? ` History: ${esc(doc.historyScope)}.` : "";
+    if (flState()) return `<div class="note pp-note">Lines: Hard Rock Bet.${when} Past games are graded against the current line, so hit rates describe history, not a prediction.${hist}</div>`;
     if (!multi(doc)) return `<div class="note pp-note">Lines: DraftKings, via ESPN's free odds feed.${when} Prices aren't shown. Past games are graded against the current line, so hit rates describe history, not a prediction.${hist}</div>`;
     const alt = doc.altAt ? ` (last pull ${A().fullET(doc.altAt)})` : "";
     const dkFb = "; when The Odds API has no DraftKings line, DraftKings falls back to ESPN's free feed (line only, no prices), which also gives DraftKings' opening line";
@@ -114,6 +129,7 @@
   }
   /** Section subtitle: the books in this file, legal-in-state first, others tagged "Not available in XX". */
   function subTitle(doc) {
+    if (flState()) return `Hard Rock Bet · last 5 vs line`;
     if (!multi(doc)) return `DraftKings · last 5 vs line${G() ? G().naTag("draftkings") : ""}`;
     const ks = (G() ? G().sortBooks(doc.books) : doc.books).filter(k => BK[k]);
     return ks.map(k => `<span class="${avail(k) ? "" : "pp-na-bk"}">${esc(BK[k])}${avail(k) ? "" : G().naTag(k)}</span>`).join(" · ") + " · last 5 vs line";
@@ -135,7 +151,7 @@
     const sub = document.getElementById("ppSub");
     if (sub) sub.innerHTML = doc ? subTitle(doc) : `DraftKings · last 5 vs line${G() ? G().naTag("draftkings") : ""}`;
     if (!players.length) {
-      el.innerHTML = `<div class="card note">${doc && multi(doc) ? "No sportsbook has" : "DraftKings hasn't"} posted player props for this game yet${lg === "nba" ? " (NBA props usually appear the day before tip-off)" : " (NFL props fill in during game week)"}. Check back closer to game time.</div>`;
+      el.innerHTML = `<div class="card note">${flState() ? "Hard Rock Bet hasn't" : doc && multi(doc) ? "No sportsbook has" : "DraftKings hasn't"} posted player props for this game yet${lg === "nba" ? " (NBA props usually appear the day before tip-off)" : " (NFL props fill in during game week)"}. Check back closer to game time.</div>`;
       return;
     }
     const teams = [[g.away.id, g.away.abbr], [g.home.id, g.home.abbr]];

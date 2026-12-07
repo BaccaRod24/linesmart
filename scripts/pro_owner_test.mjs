@@ -189,7 +189,9 @@ const MEMBER_TOKEN = "test-member-token";
   const owner = read("site/owner.html");
   check(/noindex/.test(owner) && !/<a\s/i.test(owner), "owner page is noindex and has no link");
   const idx = read("site/index.html");
-  check(idx.includes("assets/pro-gate.js") && idx.includes("assets/pro-gate-core.js") && !idx.includes("pro/pro-ui.js") && !idx.includes("hot-props-core.js"), "the public page loads only the tiny gate");
+  const loader = read("site/assets/load.js");
+  // PR #61 moved the gate out of index.html. load.js still fetches only the tiny gate, and only when the page needs it.
+  check(loader.includes("assets/pro-gate.js") && loader.includes("assets/pro-gate-core.js") && !idx.includes("pro/pro-ui.js") && !idx.includes("hot-props-core.js") && !idx.includes("pro-app.js"), "the public page loads only the tiny gate");
   const ui = read("pro/pro-ui.js");
   check(/gameHref = \(lg, id\) => `\$\{href\("history"\)\}/.test(ui), "tool rows stay on the owner line-history screen");
   check(/data-pro-goto="game"/.test(ui) && ui.includes("#/g/"), "the hub links into each game");
@@ -543,8 +545,8 @@ async function quiet(page) {
   await page.goto(BASE + "#/g/nfl/401873026", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#pro-game-panel", { timeout: 15000 });
   const game = await page.locator("#pro-game-panel").innerText();
-  check(/Sharp move/.test(game) && /Line history/.test(game) && /All books/.test(game) && /File age/.test(game), "game page shows Pro panels");
-  check(/DraftKings/.test(game) && /21\+/.test(game), "game panel names a real book and keeps 21+");
+  check(/Sharp move/.test(game) && /File age/.test(game) && /21\+/.test(game), "game page shows Pro panels");
+  check(!/DraftKings|FanDuel/.test(game) && /Hard Rock Bet is the only legal online sportsbook/.test(game), "FL game panel names no out-of-state book (" + game.replace(/\s+/g, " ").slice(0, 180) + ")");
   const pageText = await page.locator("body").innerText();
   check(/1-800-GAMBLER|1-833-PLAYWISE/.test(pageText), "state helpline stays on the game page");
   await page.goto(BASE + "#/bets", { waitUntil: "domcontentloaded" });

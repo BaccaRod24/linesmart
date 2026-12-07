@@ -59,29 +59,30 @@ check(/18 hours/.test(flat) && /marks them delayed/.test(flat) && /marked closed
 check(/does not call the odds provider/.test(flat) && /25 active line alerts/.test(flat) && /5 a day/.test(flat), "the guide states no odds call, 25 active alerts, and the email cap");
 check(!/stripe|checkout|payment provider/i.test(flat), "the guide does not invent a checkout");
 
-const propRows = (ui.match(/class="ppv-line pro-prop"/g) || []).length;
-check(propRows >= 5, "price gaps, line moves, and prop edges keep the prop class (" + propRows + ")");
+check(!/class="ppv-line pro-prop"/.test(ui) && !/\.ppv-line\.pro-prop/.test(css), "price gaps, line moves, and prop edges no longer use the prop glow class");
 check(/function playerGroups/.test(ui) && /class="ppv-player"/.test(ui) && /ppv-player-team/.test(ui), "hot props and the props panel group rows under a player header");
 check((ui.match(/playerGroups\(/g) || []).length >= 6, "price gaps, line moves, and hot streaks group players on the screen and the panel");
-function streakRowClass(marker) {
+function rowClass(marker) {
   const at = ui.indexOf(marker);
-  const slice = at < 0 ? "" : ui.slice(at, at + 900);
-  const m = /<div class="([^"]+)"/.exec(slice);
+  const slice = at < 0 ? "" : ui.slice(at, at + 1600);
+  const m = /<div class="(ppv-line[^"]*)"/.exec(slice);
   return m ? m[1] : "";
 }
-const hotScreenRow = streakRowClass('id="ppvHotStreaks"');
-const hotPanelRow = streakRowClass(">Hot streaks</h3>");
+const hotScreenRow = rowClass('id="ppvHotStreaks"');
+const hotPanelRow = rowClass(">Hot streaks</h3>");
+const gapScreenRow = rowClass('id="ppvGaps"');
+const moveScreenRow = rowClass('id="ppvMoves"');
+const edgeScreenRow = rowClass("Props edges");
+const gapPanelRow = rowClass(">Price gaps on the same line</h3>");
+const movePanelRow = rowClass(">Prop line moves</h3>");
 check(hotScreenRow === "ppv-line" && hotPanelRow === "ppv-line", "hot streak rows use the plain site row on the screen and the panel");
+check(gapScreenRow === "ppv-line" && moveScreenRow === "ppv-line" && edgeScreenRow === "ppv-line", "price gaps, line moves, and prop edges use the plain site row on the screen");
+check(gapPanelRow === "ppv-line" && movePanelRow === "ppv-line", "price gaps and line moves use the plain site row on the props panel");
 const plainRow = css.slice(css.indexOf(".ppv-line{"), css.indexOf("}", css.indexOf(".ppv-line{")));
-check(/border:1px solid var\(--line\)/.test(plainRow) && /box-shadow:var\(--inner\)/.test(plainRow), "hot streak rows use the site outline");
-check(!/rgba\(16,\s*185,\s*129/.test(plainRow) && !/0 0 14px/.test(plainRow), "hot streak rows have no green box-shadow");
-check(!/linear-gradient\(135deg,#d4ffe8/.test(plainRow) && !/#d4ffe8|#10b981|#5eead4/.test(plainRow) && !/::before/.test(plainRow), "hot streak rows have no emerald gradient edge");
-const propCss = css.slice(css.indexOf(".ppv-line.pro-prop{"), css.indexOf(".ppv-line.pro-prop .num{") + 80);
-check(/0 0 14px -3px rgba\(16,185,129,\.55\)/.test(propCss), "prop rows use the Sharp bubble glow");
-check(/linear-gradient\(135deg,#d4ffe8/.test(propCss), "prop rows use the Sharp gradient edge");
-check(/border-radius:8px/.test(propCss), "prop rows use a tighter corner than the old soft card");
-check(/0 0 0 1px rgba\(16,185,129/.test(propCss), "prop rows use a 1px edge");
-check(/backdrop-filter:saturate\(160%\) blur\(8px\)/.test(propCss), "prop rows keep a shorter frosted blur");
+check(/border:1px solid var\(--line\)/.test(plainRow) && /box-shadow:var\(--inner\)/.test(plainRow), "plain rows use the site outline");
+check(!/rgba\(16,\s*185,\s*129/.test(plainRow) && !/0 0 14px/.test(plainRow), "plain rows have no green box-shadow");
+check(!/linear-gradient\(135deg,#d4ffe8/.test(plainRow) && !/#d4ffe8|#10b981|#5eead4/.test(plainRow) && !/::before/.test(plainRow), "plain rows have no emerald gradient edge");
+check(!/0 0 14px -3px rgba\(16,185,129,\.55\)/.test(plainRow) && !/\.ppv-line\.pro-prop::before/.test(css), "the prop-row emerald glow and gradient edge are gone");
 const bubbles = css.slice(css.indexOf(".pp-card .pp-b{"));
 const bubbleBase = css.slice(css.indexOf(".pp-card .pp-b{"), css.indexOf(".pp-card .pp-b.pp-o"));
 const miss = css.slice(css.indexOf(".pp-card .pp-b.pp-u{"), css.indexOf(".pp-card .pp-b.pp-p"));
@@ -103,7 +104,7 @@ check(!/\.pp-card::before\{/.test(css), "the big prop card draws no gradient edg
 const playerBlock = css.slice(css.indexOf(".ppv-player{"), css.indexOf("}", css.indexOf(".ppv-player{")));
 check(/border:1px solid var\(--line2\)/.test(playerBlock) && !/16,185,129|184,255,220|#10b981/.test(playerBlock), "the Pro player block outline stays the site line, not emerald");
 check(/\.ppv-players\{[^}]*gap:18px/.test(css) && /\.ppv-player-h\{[^}]*border-bottom:1px solid var\(--line2\)/.test(css), "Pro player blocks keep a header divider and space between players");
-check(!/#22c55e|#34d399/.test(propCss + bubbles), "the Pro prop treatment stays off the win greens");
+check(!/#22c55e|#34d399/.test(css), "the Pro stylesheet stays off the win greens");
 check(!/\.hc-prop/.test(css), "the free homepage hot-props strip is not restyled from Pro CSS");
 const freeCss = fs.readFileSync("site/assets/styles.css", "utf8");
 const freeProps = fs.readFileSync("site/assets/props.js", "utf8");

@@ -95,12 +95,14 @@ check(Object.keys(DOC.states).length === 52 && DOC.asOf && DOC.sources.hardrockb
 check(eq(DOC.states.FL.books, ["hardrockbet"]), "data: Florida = Hard Rock Bet only");
 const DK_OFFER = "Bet $5, get $150 in bonus bets";
 const HR_OFFER = "Bet $5, get up to $500 in No Sweat Bets";
+const FD_OFFER = "Bet $5, get $200 in bonus bets";
+const FD_DETAIL = "$20 a day for 10 days. Each $20 expires 24 hours after it's credited. New users. Ends Dec 31.";
 const cfgText = JSON.stringify(OFFERS);
 check(OFFERS.books.draftkings.offer === DK_OFFER && OFFERS.books.draftkings.detail === "Paid out over 14 days. Ends Jan 10, 2027." && OFFERS.books.draftkings.endsAt === "2027-01-10T23:59:00-05:00", "DraftKings card: $150 in bonus bets, paid over 14 days, ends Jan 10, 2027 11:59 PM ET");
-check(!OFFERS.books.fanduel.endsAt && !OFFERS.books.fanduel.offer, "FanDuel card is the generic link, with no endsAt");
+check(OFFERS.books.fanduel.offer === FD_OFFER && OFFERS.books.fanduel.detail === FD_DETAIL && OFFERS.books.fanduel.endsAt === "2026-12-31T23:59:00-05:00", "FanDuel card: $200 in bonus bets, $20 a day for 10 days, ends Dec 31, 2026 11:59 PM ET");
 check(OFFERS.books.hardrockbet.offer === HR_OFFER && OFFERS.books.hardrockbet.detail === "New users. Through December 31." && !OFFERS.books.hardrockbet.endsAt, "Hard Rock card: $500 No Sweat line, new users through December 31");
-check(!/free bets?/i.test(cfgText) && !/League Pass/.test(cfgText) && !/\$200/.test(cfgText), "offers config: no free bet, no $200, no League Pass");
-check(!cfgText.split(DK_OFFER).join("").split(HR_OFFER).join("").match(/\$\d|bonus|promo/i), "the two approved lines are the only bonus claims in the offers config");
+check(!/free bets?/i.test(cfgText) && !/\bguaranteed\b/i.test(cfgText) && !/League Pass/.test(cfgText), "offers config: no free bet, no guaranteed, no League Pass");
+check(!cfgText.split(DK_OFFER).join("").split(HR_OFFER).join("").split(FD_OFFER).join("").split(FD_DETAIL).join("").match(/\$\d|bonus|promo/i), "the three approved lines are the only bonus claims in the offers config");
 check(OFFERS.books.betmgm && OFFERS.books.betmgm.affiliateUrl === "" && OFFERS.books.betmgm.officialUrl === "https://sports.betmgm.com/", "BetMGM config: official URL, no affiliate link");
 check(eq(G.BOOK_KEYS, ["hardrockbet", "draftkings", "fanduel", "betmgm"]), "BOOK_KEYS include BetMGM");
 
@@ -113,19 +115,27 @@ check(G.helpline("fl").name === "1-833-PLAYWISE", "helpline: case-insensitive");
 check(!ev("NV").offers.some(o => o.key === "betmgm"), "Nevada: no BetMGM offer");
 check(eq(keys(ev("FL")), ["hardrockbet"]), "Florida: Hard Rock Bet offer only");
 
-// DraftKings endsAt. Hidden at and after the instant. A bad date stays hidden. FanDuel has no gate.
+// Card endsAt. Hidden at and after the instant. A bad date stays hidden.
+const beforeFd = Date.parse("2026-12-31T23:58:00-05:00");
+const atFd = Date.parse("2026-12-31T23:59:00-05:00");
 const beforeDk = Date.parse("2027-01-10T23:58:00-05:00");
 const atDk = Date.parse("2027-01-10T23:59:00-05:00");
 const later = Date.parse("2030-01-01T00:00:00-05:00");
-check(keys(ev("PA", null, beforeDk)).includes("draftkings") && keys(ev("PA", null, beforeDk)).includes("fanduel"), "PA before Jan 10, 2027: DraftKings and FanDuel cards show");
-check(!keys(ev("PA", null, atDk)).includes("draftkings") && keys(ev("PA", null, atDk)).includes("fanduel") && keys(ev("PA", null, later)).includes("fanduel"), "DraftKings card hides at 2027-01-10 11:59 PM ET; FanDuel stays");
+check(keys(ev("PA", null, beforeFd)).includes("draftkings") && keys(ev("PA", null, beforeFd)).includes("fanduel"), "PA before Dec 31, 2026 11:59 PM ET: DraftKings and FanDuel cards show");
+check(!keys(ev("PA", null, atFd)).includes("fanduel") && keys(ev("PA", null, atFd)).includes("draftkings"), "FanDuel card hides at 2026-12-31 11:59 PM ET; DraftKings stays");
+check(ev("PA", null, atFd).available.includes("fanduel"), "FanDuel stays a legal PA book after its card ends");
+check(keys(ev("PA", null, beforeDk)).includes("draftkings") && !keys(ev("PA", null, beforeDk)).includes("fanduel"), "PA before Jan 10, 2027: DraftKings card still shows and FanDuel has already ended");
+check(!keys(ev("PA", null, atDk)).includes("draftkings") && !keys(ev("PA", null, atDk)).includes("fanduel") && !keys(ev("PA", null, later)).includes("fanduel"), "DraftKings card hides at 2027-01-10 11:59 PM ET; FanDuel stays hidden");
 check(ev("PA", null, atDk).available.includes("draftkings"), "DraftKings stays a legal PA book after its card ends");
 const badDk = G.evaluate(DOC, { ...OFFERS, books: { ...OFFERS.books, draftkings: { ...OFFERS.books.draftkings, endsAt: "not-a-date" } } }, G.resolve("PA"), beforeDk);
 check(!keys(badDk).includes("draftkings") && badDk.available.includes("draftkings"), "a bad DraftKings endsAt hides the card and leaves the book legal");
+check(!keys(ev("FL", null, beforeFd)).includes("fanduel") && eq(keys(ev("FL", null, beforeFd)), ["hardrockbet"]), "FL hides FanDuel during the promo window");
 check(!keys(ev("FL", null, beforeDk)).includes("draftkings") && !keys(ev("FL", null, later)).includes("fanduel") && eq(keys(ev("FL", null, later)), ["hardrockbet"]), "FL: Hard Rock card only, before and after the DraftKings deadline");
 const dk = ev("PA").offers.find(o => o.key === "draftkings");
+const fd = ev("PA", null, beforeFd).offers.find(o => o.key === "fanduel");
 const hr = ev("FL").offers.find(o => o.key === "hardrockbet");
 check(dk && dk.offer === DK_OFFER && dk.detail === "Paid out over 14 days. Ends Jan 10, 2027.", "PA DraftKings card carries the $150 line and the 14-day detail");
+check(fd && fd.offer === FD_OFFER && fd.detail === FD_DETAIL, "PA FanDuel card carries the $200 line and the 10-day detail");
 check(hr && hr.offer === HR_OFFER && hr.detail === "New users. Through December 31.", "FL Hard Rock card carries the $500 No Sweat line");
 
 console.log(`${fail ? "FAIL" : "PASS"} geo: ${pass}/${pass + fail}`);

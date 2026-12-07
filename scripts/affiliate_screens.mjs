@@ -29,9 +29,9 @@ async function shot(name, path, { state = null, until = null, maxH = 4200, fn = 
 }
 await shot("affiliate-about", "about.html");
 await shot("affiliate-privacy", "privacy.html", { maxH: 6000 });
-await shot("affiliate-home-fl", "", { state: "FL", until: "[data-offers]", maxH: 6000 });
-await shot("affiliate-game-fl", `#/g/nfl/${gid}`, { state: "FL", until: "[data-offers]", maxH: 6000 });
-await shot("affiliate-game-nj", `#/g/nfl/${gid}`, { state: "NJ", until: "[data-offers]", maxH: 6000 });
+await shot("affiliate-home-fl", "", { state: "FL", until: "#siteFooter", maxH: 6000 });
+await shot("affiliate-game-fl", `#/g/nfl/${gid}`, { state: "FL", until: "#siteFooter", maxH: 6000 });
+await shot("affiliate-game-nj", `#/g/nfl/${gid}`, { state: "NJ", until: "#siteFooter", maxH: 6000 });
 await shot("affiliate-state-picker", "", { state: "FL", fn: async p => { await p.click("#stateBtn"); await p.waitForSelector("#stateDlg[open]"); await p.waitForTimeout(300); } });
 await browser.close();
 console.log("js errors:", errors.length ? errors : "none");

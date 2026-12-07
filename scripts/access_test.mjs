@@ -131,6 +131,11 @@ try {
   check(nav.props.shown && nav.stats.shown, `desktop nav shows Props and Stats (${nav.props.w}x${nav.props.h}, ${nav.stats.w}x${nav.stats.h})`);
   check(nav.overflow <= 1, `desktop 1280 does not scroll sideways (${nav.overflow}px)`);
   check(/21\+/.test(nav.foot) && /GAMBLER/.test(nav.foot) && /PLAYWISE/.test(nav.foot), "home footer keeps 21+ and both helplines");
+  const promoOff = await desk.page.evaluate(() => ({
+    cards: document.querySelectorAll("section.offers, .of-book, [data-ad-label]").length,
+    rg: /21\+/.test(document.body.innerText) && /1-800-GAMBLER/.test(document.body.innerText) && /PLAYWISE/.test(document.body.innerText),
+  }));
+  check(promoOff.cards === 0 && promoOff.rg, "home promo cards and Ad labels are off; 21+ and helplines stay");
   await desk.page.locator(".grid .ps-links").first().scrollIntoViewIfNeeded();
   const tiles = await desk.page.evaluate(() => [...document.querySelectorAll(".grid .gwrap.has-ps")].slice(0, 3).map(w => ({
     props: (w.querySelector(".ps-links a[href$='/props'], .ps-links span.ps-link") || {}).tagName || "",

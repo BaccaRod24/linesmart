@@ -6,7 +6,13 @@ const DOC = require("../site/assets/books-by-state.js");
 const fs = require("fs");
 const RAW = JSON.parse(fs.readFileSync(new URL("../data/books-by-state.json", import.meta.url), "utf8"));
 globalThis.window = {}; require("../site/assets/config.js");
-const OFFERS = window.SITE_CONFIG.offers;
+const SHIPPED = window.SITE_CONFIG.offers;
+// Legality checks below turn every book on. The shipped config (all off) is asserted later.
+const OFFERS = {
+  ...SHIPPED,
+  enabled: true,
+  books: Object.fromEntries(Object.entries(SHIPPED.books).map(([k, b]) => [k, { ...b, enabled: true }])),
+};
 let pass = 0, fail = 0;
 const check = (ok, msg) => { if (ok) pass++; else { fail++; console.log("✗ " + msg); } };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -88,7 +94,7 @@ check(G.parseLookup({}) === null && G.parseLookup(null) === null && G.parseLooku
 check(G.evaluate(DOC, { ...OFFERS, enabled: false }, G.resolve("NJ")).offers.length === 0, "offers.enabled=false -> no offers");
 const aff = G.evaluate(DOC, { ...OFFERS, books: { ...OFFERS.books, hardrockbet: { ...OFFERS.books.hardrockbet, affiliateUrl: "https://example.com/aff" } } }, G.resolve("FL"));
 check(aff.offers[0].affiliate === true && aff.offers[0].url === "https://example.com/aff", "affiliateUrl, when set, is used and flagged");
-check(G.evaluate(DOC, { ...OFFERS, books: { ...OFFERS.books, hardrockbet: { name: "x", officialUrl: "http://insecure" } } }, G.resolve("FL")).offers.length === 0, "non-https offer URL is dropped");
+check(G.evaluate(DOC, { ...OFFERS, books: { ...OFFERS.books, hardrockbet: { enabled: true, name: "x", officialUrl: "http://insecure" } } }, G.resolve("FL")).offers.length === 0, "non-https offer URL is dropped");
 const bad = Object.entries(DOC.states).filter(([, s]) => !s.onlineLegal && s.books.length);
 check(bad.length === 0, "no books listed in a state without legal online betting");
 check(Object.keys(DOC.states).length === 52 && DOC.asOf && DOC.sources.hardrockbet.length && DOC.sources.draftkings.length && DOC.sources.fanduel.length && DOC.sources.betmgm.length, "data file: 50 states + DC + PR, dated, sourced");
@@ -137,6 +143,25 @@ const hr = ev("FL").offers.find(o => o.key === "hardrockbet");
 check(dk && dk.offer === DK_OFFER && dk.detail === "Paid out over 14 days. Ends Jan 10, 2027.", "PA DraftKings card carries the $150 line and the 14-day detail");
 check(fd && fd.offer === FD_OFFER && fd.detail === FD_DETAIL, "PA FanDuel card carries the $200 line and the 10-day detail");
 check(hr && hr.offer === HR_OFFER && hr.detail === "New users. Through December 31.", "FL Hard Rock card carries the $500 No Sweat line");
+
+// Shipped config: every card off. Turning one book on is the two flags; the offer text stays.
+check(SHIPPED.enabled === false && ["hardrockbet", "draftkings", "fanduel", "betmgm"].every(k => SHIPPED.books[k] && SHIPPED.books[k].enabled === false), "shipped config: master switch and every book are off");
+check(SHIPPED.books.fanduel.offer === FD_OFFER && SHIPPED.books.hardrockbet.offer === HR_OFFER && SHIPPED.books.draftkings.offer === DK_OFFER, "shipped config keeps the FanDuel, Hard Rock and DraftKings lines");
+const shipped = st => G.evaluate(DOC, SHIPPED, G.resolve(st), SHOWN);
+check(shipped("NJ").offers.length === 0 && shipped("PA").offers.length === 0 && shipped("FL").offers.length === 0, "shipped config: NJ, PA and FL show no cards");
+check(shipped("FL").status === "ok" && shipped("FL").available.join() === "hardrockbet" && shipped("FL").unavailable.includes("draftkings") && shipped("FL").unavailable.includes("fanduel"), "shipped config: Florida odds availability is still Hard Rock Bet only");
+function onlyBook(key) {
+  return { ...SHIPPED, enabled: true, books: { ...SHIPPED.books, [key]: { ...SHIPPED.books[key], enabled: true } } };
+}
+const only = (key, st, now = SHOWN) => G.evaluate(DOC, onlyBook(key), G.resolve(st), now);
+check(eq(keys(only("hardrockbet", "FL")), ["hardrockbet"]) && eq(keys(only("hardrockbet", "NJ")), ["hardrockbet"]), "switch: Hard Rock on shows only that card in FL and NJ");
+check(only("hardrockbet", "PA").offers.length === 0 && only("hardrockbet", "NY").offers.length === 0 && only("hardrockbet", "TX").offers.length === 0, "switch: Hard Rock card stays off in PA, NY and TX");
+check(eq(keys(only("fanduel", "PA")), ["fanduel"]) && only("fanduel", "PA").offers[0].offer === FD_OFFER, "switch: FanDuel on shows only that card in PA, with the saved line");
+check(only("fanduel", "FL").offers.length === 0 && only("fanduel", "FL").available.join() === "hardrockbet", "switch: FanDuel card stays off in FL; Hard Rock remains the only odds book");
+check(only("fanduel", "PA", atFd).offers.length === 0, "switched-on FanDuel card still ends at its deadline");
+check(G.evaluate(DOC, { ...onlyBook("hardrockbet"), enabled: false }, G.resolve("FL"), SHOWN).offers.length === 0, "global enabled false hides a book whose own flag is true");
+const hrOff = { ...OFFERS, books: { ...OFFERS.books, hardrockbet: { ...OFFERS.books.hardrockbet, enabled: false } } };
+check(!keys(G.evaluate(DOC, hrOff, G.resolve("NJ"), SHOWN)).includes("hardrockbet") && G.evaluate(DOC, hrOff, G.resolve("FL"), SHOWN).offers.length === 0, "per-book enabled false hides that card, including the only legal book in FL");
 
 console.log(`${fail ? "FAIL" : "PASS"} geo: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

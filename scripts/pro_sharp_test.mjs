@@ -60,9 +60,22 @@ check(/does not call the odds provider/.test(flat) && /25 active line alerts/.te
 check(!/stripe|checkout|payment provider/i.test(flat), "the guide does not invent a checkout");
 
 const propRows = (ui.match(/class="ppv-line pro-prop"/g) || []).length;
-check(propRows >= 7, "hot props, the game prop panel, and prop edges use the prop class (" + propRows + ")");
+check(propRows >= 5, "price gaps, line moves, and prop edges keep the prop class (" + propRows + ")");
 check(/function playerGroups/.test(ui) && /class="ppv-player"/.test(ui) && /ppv-player-team/.test(ui), "hot props and the props panel group rows under a player header");
 check((ui.match(/playerGroups\(/g) || []).length >= 6, "price gaps, line moves, and hot streaks group players on the screen and the panel");
+function streakRowClass(marker) {
+  const at = ui.indexOf(marker);
+  const slice = at < 0 ? "" : ui.slice(at, at + 900);
+  const m = /<div class="([^"]+)"/.exec(slice);
+  return m ? m[1] : "";
+}
+const hotScreenRow = streakRowClass('id="ppvHotStreaks"');
+const hotPanelRow = streakRowClass(">Hot streaks</h3>");
+check(hotScreenRow === "ppv-line" && hotPanelRow === "ppv-line", "hot streak rows use the plain site row on the screen and the panel");
+const plainRow = css.slice(css.indexOf(".ppv-line{"), css.indexOf("}", css.indexOf(".ppv-line{")));
+check(/border:1px solid var\(--line\)/.test(plainRow) && /box-shadow:var\(--inner\)/.test(plainRow), "hot streak rows use the site outline");
+check(!/rgba\(16,\s*185,\s*129/.test(plainRow) && !/0 0 14px/.test(plainRow), "hot streak rows have no green box-shadow");
+check(!/linear-gradient\(135deg,#d4ffe8/.test(plainRow) && !/#d4ffe8|#10b981|#5eead4/.test(plainRow) && !/::before/.test(plainRow), "hot streak rows have no emerald gradient edge");
 const propCss = css.slice(css.indexOf(".ppv-line.pro-prop{"), css.indexOf(".ppv-line.pro-prop .num{") + 80);
 check(/0 0 14px -3px rgba\(16,185,129,\.55\)/.test(propCss), "prop rows use the Sharp bubble glow");
 check(/linear-gradient\(135deg,#d4ffe8/.test(propCss), "prop rows use the Sharp gradient edge");

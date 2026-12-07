@@ -626,7 +626,7 @@
       if (H.hotStreaks(sportAll, prefer).available) {
         const hot = H.hotStreaks(filtered, prefer).rows;
         const shownH = hot.slice(0, 12);
-        if (shownH.length) lists += `<section class="card pro-frame" id="ppvHotStreaks"><h3 class="ppv-h">${PILL} Hot streaks <span class="st-sub">${hot.length} in this filter</span></h3>${playerGroups(shownH, h => `<div class="ppv-line pro-prop"><span><span class="vs-lg">${esc(h.team)}</span> <b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small><small>Past results only.</small></span></div>`)}<p class="note">Same rule as the props page: over in at least 4 of the last 5 games played, or the same share when fewer games are in the log. This is a count of past games, not a pick.</p></section>`;
+        if (shownH.length) lists += `<section class="card pro-frame" id="ppvHotStreaks"><h3 class="ppv-h">${PILL} Hot streaks <span class="st-sub">${hot.length} in this filter</span></h3>${playerGroups(shownH, h => `<div class="ppv-line"><span><span class="vs-lg">${esc(h.team)}</span> <b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small><small>Past results only.</small></span></div>`)}<p class="note">Same rule as the props page: over in at least 4 of the last 5 games played, or the same share when fewer games are in the log. This is a count of past games, not a pick.</p></section>`;
       }
       if (!lists) lists = flState() ? flEmpty() : EMPTY;
     }
@@ -1069,7 +1069,7 @@
       const prefer = preferBooks();
       if (H.hotStreaks(sportAll, prefer).available) {
         const hot = H.hotStreaks(filtered, prefer).rows.slice(0, 8);
-        if (hot.length) lists += `<h3 class="ppv-h">Hot streaks</h3>${playerGroups(hot, h => `<div class="ppv-line pro-prop"><span><b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small></span></div>`)}<p class="note">Past results only, not a pick.</p>`;
+        if (hot.length) lists += `<h3 class="ppv-h">Hot streaks</h3>${playerGroups(hot, h => `<div class="ppv-line"><span><b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small></span></div>`)}<p class="note">Past results only, not a pick.</p>`;
       }
     }
     const html = `${flNote()}<p class="note">Built from the props file already on the site. Nothing here calls the odds provider. Saved filters stay in this browser.</p>

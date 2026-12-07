@@ -68,7 +68,7 @@ check(!/\b(free bets?|risk[- ]free|guaranteed|bonus bets?|no[- ]sweat|free plays
 
 const idx = read("site/index.html");
 const bnav = (idx.match(/<nav class="bnav"[\s\S]*?<\/nav>/) || [""])[0];
-check((bnav.match(/data-nav="/g) || []).length === 8 && !/Futures/.test(bnav), "bottom nav stays at 8 items and has no Futures item");
+check((bnav.match(/data-nav="/g) || []).length === 4 && /id="bnavMore"/.test(idx) && !/Futures/.test(bnav), "bottom nav is Home, Props, Live, My Bets, plus More, and has no Futures item");
 const app = read("site/assets/app.js");
 check(app.includes('href="#/l/${key}/futures"') && app.includes(">Futures</a>"), "leagueSeg adds a Futures segment");
 check(read("site/assets/load.js").includes('if (k === "l" && parts[1] === "ufc") return ["ufc"];'), "UFC route group is unchanged for the non-futures tabs");

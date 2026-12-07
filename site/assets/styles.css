@@ -3238,5 +3238,9 @@ body::after{
   #statsBtn span,#searchBtn span,#betsBtn span{display:none}
   #statsBtn,#searchBtn,#betsBtn{width:36px;padding:0;justify-content:center}
 }
+/* At 761px the icon-only Account button sat 2px past the window. A 6px gap in this band pulls it back in. */
+@media (max-width:780px) and (min-width:761px){
+  .topbar-inner{gap:6px}
+}
 @media (max-width:760px){body:has(#moreSheet:not([hidden])) .bnav a.on{background:transparent;box-shadow:none;color:var(--mute)} body:has(#moreSheet:not([hidden])) .bnav a.on .ic{color:inherit}}
 @media (min-width:761px){.more-sheet{display:none !important}}

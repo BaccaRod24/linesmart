@@ -87,6 +87,44 @@ check(rows.card.includes('class="bk3-open"') && cardText.includes("Open: TB \u22
 check(rows.home.includes("<b>\u22122.5") && rows.home.includes("\u2212140") && !rows.home.includes("<b>-2.5") && !rows.home.includes(">-140<") && rows.away.includes("<b>+2.5"), "FL Hard Rock chips use a true minus (" + text(rows.home).slice(0, 140) + ")");
 check(!rows.pa.includes("oc-open") && !rows.pa.includes("DraftKings"), "PA team row stays unlabeled; Open stays on the three-book grid");
 
+const off = await page.evaluate(dkLine => {
+  window.LSGeo.setState("PA");
+  const sides = {
+    away: { abbr: "BOS", name: "Boston Celtics", short: "Celtics", record: "10-5" },
+    home: { abbr: "NY", name: "New York Knicks", short: "Knicks", record: "8-7" },
+  };
+  const live = {
+    ...sides, id: "live-off", state: "in", statusDetail: "Q1 5:05",
+    odds: dkLine,
+    books: {
+      draftkings: { ...dkLine, stale: true, reason: "game started" },
+      fanduel: { stale: true, reason: "game started" },
+      hardrockbet: { stale: true, reason: "game started" },
+    },
+  };
+  const partial = {
+    ...sides, id: "live-part", state: "in",
+    odds: dkLine,
+    books: {
+      hardrockbet: { provider: "Hard Rock Bet", stale: false, homeSpread: -3, awaySpread: 3, homeSpreadOdds: -110, awaySpreadOdds: -110, homeML: -150, awayML: 130, total: 220.5, overOdds: -110, underOdds: -110 },
+      draftkings: { ...dkLine, stale: true, reason: "game started" },
+      fanduel: { stale: true, reason: "game started" },
+    },
+  };
+  const tile = window.LSApp.gameTile(live, "nba", "basketball");
+  const part = window.LSApp.gameTile(partial, "nba", "basketball");
+  const lines = window.LSApp.linesCard(live, "basketball");
+  const books = window.LSApp.booksCard(live, "basketball", "nba");
+  window.LSGeo.setState("FL");
+  const flLive = window.LSApp.gameTile(live, "nba", "basketball");
+  return { tile, part, lines, books, flLive };
+}, dk);
+const offText = s => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+check(/Off board, live/.test(off.tile) && !/Lines not posted yet/.test(off.tile) && !/>—</.test(off.tile), "a live game with no live line says Off board, live (" + offText(off.tile).slice(0, 160) + ")");
+check(/Off board, live/.test(off.part) && /Hard Rock/.test(off.part) && !/>—</.test(off.part), "a live book with no number is Off board, live; a posted book stays (" + offText(off.part).slice(0, 180) + ")");
+check(/Off board, live/.test(off.lines) && /Off board, live/.test(off.books), "the game page line and comparison say Off board, live");
+check(/Off board, live/.test(off.flLive) && !/DraftKings|FanDuel/.test(off.flLive), "FL live with no Hard Rock line is Off board, live and names no other book");
+
 // Display text only: an ASCII hyphen before a digit is a price bug. Titles, aria labels, and hrefs are not checked.
 const hyphenDigit = s => /-\d/.test(s);
 const oddsText = await page.evaluate(() => {
@@ -174,11 +212,30 @@ const ufc = await page.evaluate(() => {
   };
 });
 const flHit = ufc.fl.words.concat(ufc.fl.prices);
-check(!flHit.length && /No Hard Rock Bet line for this game\./.test(ufc.flCard) && /No Hard Rock Bet line for this game\./.test(ufc.flLines) && !ufc.flMove, "FL UFC cards and the fight line hide DraftKings, FanDuel and their prices (" + (flHit.join(",") || "clean") + ")");
+check(!flHit.length && /No Hard Rock Bet line for this fight\./.test(ufc.flCard) && /No Hard Rock Bet line for this fight\./.test(ufc.flLines) && !ufc.flMove, "FL UFC cards and the fight line hide DraftKings, FanDuel and their prices (" + (flHit.join(",") || "clean") + ")");
 check(/Hard Rock Bet/.test(ufc.flHrCard) && ufc.flHrCard.includes("154") && ufc.flHrCard.includes("1.5") && !ufc.flHrCard.includes("187"), "FL UFC card with a Hard Rock line shows that line (" + ufc.flHrCard.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 180) + ")");
 check(/Current line · Hard Rock Bet/.test(ufc.flLinesHr) && ufc.flLinesHr.includes("154") && !ufc.flLinesHr.includes("187"), "FL fight page leads with Hard Rock Bet when it has posted");
 check(/No Hard Rock Bet line/.test(ufc.flStatic) && !/187|227|DraftKings|FanDuel/.test(ufc.flStatic), "FL static UFC prices and the DraftKings summary are removed (" + ufc.flStatic.replace(/\s+/g, " ").slice(0, 160) + ")");
 check(ufc.paHasDk && ufc.paStaticHasPrice && ufc.paNoEmpty, "PA UFC page still shows the DraftKings line");
+
+await page.setViewportSize({ width: 390, height: 844 });
+const clocks = await page.evaluate(() => {
+  const rows = ["2nd half · 3:56", "Q1 · 5:05", "1st · 12:04"].map(label => {
+    const a = document.createElement("a");
+    a.className = "lt-row lt-in";
+    a.innerHTML = `<div class="lt-st"><span class="lt-clk"><span class="live-dot"></span>${label}</span></div><div class="lt-body"><div class="lt-tm"><span class="lt-n">Away</span><b class="lt-sc">12</b></div><div class="lt-tm"><span class="lt-n">Home</span><b class="lt-sc">9</b></div></div>`;
+    document.body.appendChild(a);
+    const clk = a.querySelector(".lt-clk");
+    const tm = a.querySelector(".lt-tm");
+    const cr = clk.getBoundingClientRect();
+    const tr = tm.getBoundingClientRect();
+    return { label, above: cr.bottom <= tr.top + 1, oneLine: clk.scrollHeight <= clk.clientHeight + 2, overflow: clk.scrollWidth > clk.clientWidth + 2 };
+  });
+  return rows;
+});
+for (const row of clocks) {
+  check(row.above && row.oneLine && !row.overflow, `live clock stays on one line above the teams at 390px (${row.label}, above=${row.above}, oneLine=${row.oneLine}, overflow=${row.overflow})`);
+}
 
 await browser.close();
 srv.close();

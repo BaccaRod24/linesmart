@@ -170,11 +170,11 @@ now = P.parse_dt("2026-10-28T18:00:00Z")
 ufc_L = SP.League("ufc", {"league": {"kind": "mma"}, "games": []}, None, None, now, SP.BASE_URL)
 nfl_L = SP.League("nfl", {"league": {"kind": "football"}, "games": []}, None, None, now, SP.BASE_URL)
 lead = SP.hub_lead(ufc_L, 12)
-check(lead == "Moneylines and totals for 12 upcoming UFC bouts (DraftKings lines via ESPN), every fighter's record, full fight cards and results with closing odds.",
-      f"UFC hub lead is DraftKings via ESPN ({lead})")
-check("Hard Rock" not in lead and "FanDuel" not in lead, "UFC hub lead does not claim Hard Rock Bet or FanDuel")
+check(lead == "Matchups, records and results for 12 upcoming UFC bouts. See current odds.",
+      f"UFC hub lead does not name a book ({lead})")
+check("DraftKings" not in lead and "FanDuel" not in lead and "DK" not in lead and "FD" not in lead, "UFC hub lead has no DraftKings or FanDuel")
 empty = SP.hub_lead(ufc_L, 0)
-check("DraftKings lines via ESPN" in empty and "Hard Rock" not in empty and "FanDuel" not in empty, "empty UFC board does not claim the other books")
+check("DraftKings" not in empty and "FanDuel" not in empty and "Hard Rock" not in empty, "empty UFC board names no sportsbook")
 nfl_lead = SP.hub_lead(nfl_L, 4)
 check("DraftKings" in nfl_lead and "Hard Rock Bet" in nfl_lead and "FanDuel" in nfl_lead, "other league hubs still compare all three books")
 

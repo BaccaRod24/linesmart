@@ -95,8 +95,29 @@
     const label = g.naLabel ? g.naLabel(key) : "";
     return { label: label || "" };
   }
-  const bookName = key => `${esc((F().BOOK_NAME)[key] || key)}${bookBits(key).label ? ` <span class="na-st">${esc(bookBits(key).label)}</span>` : ""}`;
-  const flNote = () => `<p class="note"><b>Florida:</b> Hard Rock Bet is the only legal online sportsbook there. DraftKings and FanDuel are not available in Florida.</p>`;
+  const flState = () => {
+    const g = G(), ev = g && g.current && g.current();
+    return !!(ev && ev.state === "FL");
+  };
+  const showBook = key => {
+    if (!flState()) return true;
+    const g = G();
+    return !!(g && g.isAvailable && g.isAvailable(key));
+  };
+  /** Florida drops a prop Hard Rock Bet did not post. The line, the open, and the book list are Hard Rock's, so a gap, a move, or a hot streak cannot be graded on DraftKings or FanDuel. */
+  function flPropRows(rows) {
+    if (!flState()) return rows || [];
+    const out = [];
+    for (const r of rows || []) {
+      const hr = (r.books || []).find(b => b && b.key === "hardrockbet" && isNum(b.line));
+      if (!hr) continue;
+      out.push(Object.assign({}, r, { line: hr.line, open: null, books: [hr] }));
+    }
+    return out;
+  }
+  const flEmpty = () => `<p class="pro-empty">No Hard Rock Bet line for these props.</p>`;
+  const bookName = key => showBook(key) ? `${esc((F().BOOK_NAME)[key] || key)}${bookBits(key).label ? ` <span class="na-st">${esc(bookBits(key).label)}</span>` : ""}` : "";
+  const flNote = () => `<p class="note"><b>Florida:</b> Hard Rock Bet is the only legal online sportsbook there.</p>`;
 
   async function indexes() {
     if (IX) return IX;
@@ -448,7 +469,7 @@
     const cur = games.find(x => x.lg === pa.a && String(x.g.id) === String(pa.b)) || games[0];
     if (!cur) return shell("books", "More sportsbooks", labelOf("books_10"), EMPTY);
     const g = cur.g;
-    const cols = G() && G().sortBooks ? G().sortBooks(F().BOOK_KEYS.slice()) : F().BOOK_KEYS.slice();
+    const cols = (G() && G().sortBooks ? G().sortBooks(F().BOOK_KEYS.slice()) : F().BOOK_KEYS.slice()).filter(showBook);
     const headR = cols.map(k => {
       const st = bookBits(k);
       return `<th class="num">${esc(F().BOOK_NAME[k] || k)}${st.label ? `<span class="na-st">${esc(st.label)}</span>` : ""}</th>`;
@@ -491,7 +512,9 @@
     }
     const list = flags.slice(0, 12).map(x => {
       const on = item && x.lg === item.lg && String(x.id) === String(item.id);
-      return `<a class="ppv-line${on ? " on" : ""}" href="${href("history")}/${esc(x.lg)}/${esc(x.id)}"><span><span class="vs-lg">${esc(A().lgName(x.lg))}</span> <b>${esc(x.g.away.abbr)} @ ${esc(x.g.home.abbr)}</b><small>${x.notes.map(esc).join(" · ")} · ${bookName(x.book || "draftkings")}</small></span><span class="mvbadge">Sharp move</span></a>`;
+      const bn = bookName(x.book || "");
+      const note = x.notes.map(esc).join(" · ") + (bn ? " · " + bn : "");
+      return `<a class="ppv-line${on ? " on" : ""}" href="${href("history")}/${esc(x.lg)}/${esc(x.id)}"><span><span class="vs-lg">${esc(A().lgName(x.lg))}</span> <b>${esc(x.g.away.abbr)} @ ${esc(x.g.home.abbr)}</b><small>${note}</small></span><span class="mvbadge">Sharp move</span></a>`;
     }).join("");
     const sharp = list ? `<section class="card pro-frame"><h3 class="ppv-h">${PILL} Sharp-move flags <span class="st-sub">${flags.length} upcoming</span></h3><div class="ppv-list">${list}</div><p class="note">Same flags as the slate. A description of the saved line, not a pick.</p></section>` : "";
     const chartBlock = chart ? `<section class="card pro-frame">${chart}</section>` : "";
@@ -527,7 +550,7 @@
   function quoteLine(gap) {
     const by = Object.fromEntries(gap.quotes.map(q => [q.key, q]));
     const order = G() && G().sortBooks ? G().sortBooks(gap.quotes.map(q => q.key)) : gap.quotes.map(q => q.key);
-    return order.map(k => {
+    return order.filter(showBook).map(k => {
       const q = by[k], st = bookBits(k);
       return `${(F().BOOK_NAME)[k] || k} ${am(q.price)}${st.label ? " (" + st.label + ")" : ""}`;
     }).join(" · ");
@@ -558,7 +581,7 @@
     const docs = await propsDocs();
     const f = hotState();
     const labels = H.SPORT_LABEL;
-    const all = H.collect(docs);
+    const all = flPropRows(H.collect(docs));
     const sportAll = all.filter(r => r.lg === f.lg);
     const filtered = H.applyFilters(all, f);
     const extra = H.sportList(docs).filter(k => !H.SPORT_FIRST.includes(k));
@@ -605,7 +628,7 @@
         const shownH = hot.slice(0, 12);
         if (shownH.length) lists += `<section class="card pro-frame" id="ppvHotStreaks"><h3 class="ppv-h">${PILL} Hot streaks <span class="st-sub">${hot.length} in this filter</span></h3>${playerGroups(shownH, h => `<div class="ppv-line pro-prop"><span><span class="vs-lg">${esc(h.team)}</span> <b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small><small>Past results only.</small></span></div>`)}<p class="note">Same rule as the props page: over in at least 4 of the last 5 games played, or the same share when fewer games are in the log. This is a count of past games, not a pick.</p></section>`;
       }
-      if (!lists) lists = EMPTY;
+      if (!lists) lists = flState() ? flEmpty() : EMPTY;
     }
     const offers = G() && G().offersHTML ? G().offersHTML("pro") : "";
     const src = Object.entries(docs).map(([k, d]) => `${labels[k] || k.toUpperCase()}`).join(", ");
@@ -958,12 +981,12 @@
           const ends = ml ? `<p class="na">${esc(fmt(ser.open))} open → ${esc(fmt(ser.current))} now</p>` : "";
           return `<div class="ppv-mk"><h4>${esc(label)}</h4>${shown}${ends}</div>`;
         }).filter(Boolean).join("");
-        if (!body) return "";
+        if (!body || !showBook(m.book)) return "";
         return `<h4 class="ppv-book">${esc(F().BOOK_NAME[m.book] || m.book)}</h4><div class="ppv-mks">${body}</div>`;
       }).filter(Boolean).join("");
       if (charts) charts += `<p class="note">Each chart is the opening number in the file, then the recorded snapshots. Moneyline is drawn as implied win percent so a move across even money stays on one scale. The prices under it are the American odds.</p>`;
     }
-    const cols = F().bookColumns(g);
+    const cols = F().bookColumns(g).filter(showBook);
     const bookHead = cols.map(k => `<th class="num">${bookName(k)}</th>`).join("");
     const labels = [`${g.away.abbr} spread`, `${g.home.abbr} spread`, `${g.away.abbr} ML`, `${g.home.abbr} ML`, "Over", "Under"];
     const bookBody = cols.length ? labels.map(label => {
@@ -984,7 +1007,7 @@
     const bp = F().bestPrices(g);
     if (!bp.available) return "";
     const cols = [];
-    for (const r of bp.rows) for (const q of r.quotes) if (!cols.includes(q.book)) cols.push(q.book);
+    for (const r of bp.rows) for (const q of r.quotes) if (showBook(q.book) && !cols.includes(q.book)) cols.push(q.book);
     const head = cols.map(k => `<th class="num">${bookName(k)}</th>`).join("");
     const body = bp.rows.map(r => {
       const by = Object.fromEntries(r.quotes.map(q => [q.book, q]));
@@ -1012,7 +1035,7 @@
     const docs = await propsDocs();
     const f = hotFilter(ctx);
     const labels = H.SPORT_LABEL;
-    const all = H.collect(docs);
+    const all = flPropRows(H.collect(docs));
     const sportAll = all.filter(r => r.lg === f.lg);
     const filtered = H.applyFilters(all, f);
     const teams = [...new Set(sportAll.map(r => r.team).filter(Boolean))].sort();
@@ -1046,7 +1069,7 @@
       const prefer = preferBooks();
       if (H.hotStreaks(sportAll, prefer).available) {
         const hot = H.hotStreaks(filtered, prefer).rows.slice(0, 8);
-        if (hot.length) lists += `<h3 class="ppv-h">Hot streaks</h3>${playerGroups(hot, h => `<div class="ppv-line pro-prop"><span><b>${esc(h.name)} · ${esc(h.label)}</b><small>${esc(h.text)} in the last games played</small></span></div>`)}<p class="note">Past results only, not a pick.</p>`;
+        if (hot.length) lists += `<h3 class="ppv-h">Hot streaks</h3>${playerGroups(hot, h => `<div class="ppv-line pro-prop"><span><b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small></span></div>`)}<p class="note">Past results only, not a pick.</p>`;
       }
     }
     const html = `${flNote()}<p class="note">Built from the props file already on the site. Nothing here calls the odds provider. Saved filters stay in this browser.</p>
@@ -1054,7 +1077,7 @@
       <form id="proHotSave" class="ppv-form"><label class="vf-sel"><span>Save this filter</span><input name="name" maxlength="40" placeholder="Name" aria-label="Saved filter name"></label><button type="submit" class="chip">Save in this browser</button></form>
       <p class="ppv-out" id="proHotErr" role="alert"></p>
       ${savedHtml ? `<h3 class="ppv-h">Saved filters</h3>${savedHtml}` : `<h3 class="ppv-h">Saved filters</h3>`}
-      ${lists || EMPTY}
+      ${lists || (flState() ? flEmpty() : EMPTY)}
       <p class="note"><span class="of-21">21+</span> A price gap is not a suggestion to bet either number.</p>`;
     place("pro-props-panel", "props", panel("Hot props", html), ["#lines-s", "#ppPlayer", ".sx-player", ".phero", "h1"]);
   }

@@ -74,7 +74,7 @@
   const GENS = {};                       // league -> generated stamp of its data/<lg>/index.json
   const LV = () => window.LSLive || null;
   const liveG = (lg, g) => (LV() ? LV().merge(lg, g, GENS[lg]) : g);
-  const TILES = {}, TICKS = {};          // "lg/id" -> static game / ticker item last rendered (re-rendered on live updates)
+  const TILES = {};                      // "lg/id" -> static game last rendered (re-rendered on live updates)
 
   if (!PAGE && !document.title.startsWith(CFG.name)) document.title = CFG.name;   // keep the descriptive static <title> (SEO)
   const intro = document.getElementById("intro");
@@ -344,16 +344,21 @@
     const shortNa = txt => String(txt || "").replace(/^Not available in\s+/i, "Not in ");
     const head = order.map(bk => {
       const naTxt = naFor(bk);
-      const title = naTxt ? `${bk.name}. ${naTxt}` : bk.name;
+      const off = g.state === "in" && !postedBook(g, bk.key) && !naTxt;
+      const title = off ? `${bk.name}. Off board, live` : naTxt ? `${bk.name}. ${naTxt}` : bk.name;
       const note = naTxt ? `<small class="bk3-na">${esc(shortNa(naTxt))}</small><span class="sr-only"> (${esc(naTxt)})</span>` : "";
-      return `<span class="bk3-bk${naTxt ? " is-na" : ""}" role="columnheader" title="${esc(title)}">${esc(bk.short)}${note}</span>`;
+      const offNote = off ? `<small class="bk3-off">Off board, live</small>` : "";
+      return `<span class="bk3-bk${naTxt ? " is-na" : ""}${off ? " is-off" : ""}" role="columnheader" title="${esc(title)}">${esc(bk.short)}${note}${offNote}</span>`;
     }).join("");
     const names = order.map(b => b.name);
     const aria = names.length > 1 ? `Lines at ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : `Lines at ${names[0] || "the books"}`;
     const tracked = bk => { const b = postedBook(g, bk.key); return !!(b && mv && b === postedBook(g, mv)); };
     const cell = (bk, html) => {
       const na = naFor(bk) ? " is-na" : "";
-      return html ? `<span class="bk3-v${na}">${html}</span>` : `<span class="bk3-v na-oc${na}">—</span>`;
+      if (html) return `<span class="bk3-v${na}">${html}</span>`;
+      // The column header says "Off board, live". A dash here reads as a price that failed to load.
+      if (g.state === "in" && !na) return `<span class="bk3-v"></span>`;
+      return `<span class="bk3-v na-oc${na}">—</span>`;
     };
     const num = (main, sub, arrow) => (main == null || main === "" ? "" : `<b>${main}${arrow || ""}</b>${sub ? `<small>${sub}</small>` : ""}`);
     const group = (lab, rows) => {
@@ -400,20 +405,24 @@
     TILES[`${key}/${g.id}`] = { g, kind, home: !!home }; g = liveG(key, g);
     const soccer = kind === "soccer";
     const fl = visitorFlorida();
+    const live = g.state === "in";
     // Florida league and home cards show only Hard Rock Bet. No DraftKings or FanDuel number
     // stands in when Hard Rock has not posted. Other states keep the three-book grid.
     const hr = fl ? postedBook(g, "hardrockbet") : null;
-    const priced = fl ? !!hr : !!(g.odds || CARD_BOOKS.some(b => postedBook(g, b.key)));
+    const anyPosted = CARD_BOOKS.some(b => postedBook(g, b.key));
+    // Once a game is live, a pre-game ESPN copy is not a live line. No posted book means off the board.
+    const priced = fl ? !!hr : (live ? anyPosted : !!(g.odds || anyPosted));
     const mv = moveOf(g), hasMv = mv && (mv.spread || mv.total);
     const wx = window.LSWeather && g.state !== "post" ? window.LSWeather.chip(g) : "";
     const extra = `${sparks(g)}${hasMv ? `<span class="hint"><i class="mv up" aria-hidden="true"></i><i class="mv dn" aria-hidden="true"></i> move since open</span>` : soccer && priced ? `<span class="hint">3-way moneyline</span>` : ""}${wx}`;
+    const emptyLine = live ? "Off board, live" : (fl ? "No Hard Rock Bet line for this game." : "Lines not posted yet");
     const foot = fl
       ? (hr
         ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
-        : `<div class="noline">No Hard Rock Bet line for this game.</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`)
+        : `<div class="noline">${emptyLine}</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`)
       : (priced
         ? (extra ? `<div class="tfoot${wx ? " has-wx" : ""}">${extra}</div>` : "")
-        : `<div class="noline">Lines not posted yet</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`);
+        : `<div class="noline">${emptyLine}</div>${wx ? `<div class="tfoot has-wx wx-only">${wx}</div>` : ""}`);
     const cols = fl && hr ? (soccer ? ["1X2", "Total"] : [spreadLabelOf(kind), "Money", "Total"]) : [];
     const head = cols.length ? `<div class="gt-head"><span class="gt-bk">Hard Rock Bet</span>${cols.map(c => `<span>${esc(c)}</span>`).join("")}</div>` : "";
     const draw = fl && soccer && hr ? `<div class="trow draw"><span class="tl"></span><div class="tn"><div class="tname">Draw</div></div><div class="tscore"></div>${chip(am(hr.drawML))}<span></span></div>` : "";
@@ -464,12 +473,8 @@
       for (const k of keys) {
         const [lg] = k.split("/"), T = TILES[k];
         if (T) app.querySelectorAll(`a.game[href="#/g/${k}"], a.game[data-h="#/g/${k}"]`).forEach(el => { const w = el.parentElement && el.parentElement.classList.contains("gwrap") ? el.parentElement : el; w.outerHTML = gameTile(T.g, lg, T.kind, T.home); });   // a pre-game tile wrapped with its alert bell (and home props/stats links) is replaced whole
-        const t = TICKS[k];
-        if (t && tickerOne) document.querySelectorAll(`a.tk[data-lk="${k}"]`).forEach(el => (el.outerHTML = tickerOne(t, !!el.closest('[aria-hidden="true"]'))));
         if (sum && k === `${sum.lg}/${sum.id}`) { const m = app.querySelector(".match .lv-mid"); if (m) m.outerHTML = heroMid(liveG(sum.lg, sum.g)); }
       }
-      const lbl = document.querySelector(".ticker .tl-t");
-      if (lbl) { const on = Object.values(TICKS).some(t => (L.mergeTicker(t, (META || {}).generated) || {}).st === "in"); lbl.textContent = on ? "LIVE" : "SCORES"; }
     };
     L.watch({
       games: games.filter(Boolean),
@@ -489,13 +494,12 @@
           for (const ng of d.games || []) {
             const k = `${lg}/${ng.id}`;
             if (TILES[k]) { TILES[k].g = ng; keys.push(k); }
-            if (TICKS[k]) { TICKS[k] = Object.assign({}, TICKS[k], { st: ng.state, det: ng.statusDetail, a: Object.assign({}, TICKS[k].a, { s: ng.away.score }), h: Object.assign({}, TICKS[k].h, { s: ng.home.score }) }); keys.push(k); }
             if (sum && sum.lg === lg && String(ng.id) === sum.id) { sum.g = Object.assign({}, sum.g, { state: ng.state, statusDetail: ng.statusDetail, home: Object.assign({}, sum.g.home, { score: ng.home.score }), away: Object.assign({}, sum.g.away, { score: ng.away.score }) }); keys.push(k); }
           }
           GENS[lg] = d.generated || GENS[lg];
         }
         patch([...new Set(keys)]);
-        return games.map(x => { const k = `${x.lg}/${x.id}`, T = TILES[k], t = TICKS[k]; return T ? { lg: x.lg, id: x.id, state: T.g.state, date: T.g.date } : t ? { lg: x.lg, id: x.id, state: t.st, date: t.d } : x; });
+        return games.map(x => { const k = `${x.lg}/${x.id}`, T = TILES[k]; return T ? { lg: x.lg, id: x.id, state: T.g.state, date: T.g.date } : x; });
       },
     });
   }
@@ -527,30 +531,7 @@
   const seoGameHere = (key, id) => !!(document.querySelector(".seo-more") && PAGE_ROUTE === `g/${key}/${id}` && app && app.querySelector("article, .seo-head"));
   const teamColor = (t, fb) => (/^[0-9a-f]{6}$/i.test(t.color || "") ? "#" + t.color : fb);
 
-  // ---------- home: scores ticker + "Today's slate" (meta.slate from scripts/slate.py; falls back to meta counts)
-  let tickerOne = null;
-  function tickerHtml(S) {
-    const items = (S && S.ticker) || [];
-    if (!items.length) return "";
-    const one = (t0, hide) => {
-      TICKS[`${t0.lg}/${t0.id}`] = t0; const t = LV() ? LV().mergeTicker(t0, (META || {}).generated) : t0;
-      const lgN = esc((META.leagues[t.lg] || {}).name || t.lg.toUpperCase());
-      const held = heldGame({ state: t.st, statusDetail: t.det, completed: t.completed });
-      const sc = !held && t.st !== "pre" && t.a.s != null && t.h.s != null;
-      const aw = sc && +t.a.s > +t.h.s, hw = sc && +t.h.s > +t.a.s;
-      const mid = sc ? `<span class="${aw ? "w" : hw ? "l" : ""}">${esc(t.a.a)} <b>${esc(t.a.s)}</b></span><span class="${hw ? "w" : aw ? "l" : ""}">${esc(t.h.a)} <b>${esc(t.h.s)}</b></span>`
-                     : `<span>${esc(t.a.a)} @ ${esc(t.h.a)}</span>`;
-      const st = held ? `<span class="ts">${esc(heldText({ statusDetail: t.det, state: t.st, completed: t.completed }))}</span>`
-               : t.st === "in" ? `<span class="live-dot"></span><span class="ts">${esc(t.det || "Live")}</span>` : t.st === "post" ? `<span class="ts">${esc(t.det || "Final")}</span>`
-               : `<span class="ts">${esc(dayKey(t.d) === dayKey(new Date().toISOString()) ? timeET(t.d) : fmt(t.d, { weekday: "short" }) + " " + timeET(t.d))}</span>`;
-      return `<a class="tk${t.st === "in" ? " live" : ""}" data-lk="${esc(t.lg)}/${esc(t.id)}" href="#/g/${esc(t.lg)}/${esc(t.id)}"${hide ? ' tabindex="-1"' : ""}><i>${lgN}</i>${mid}${st}</a>`;
-    };
-    tickerOne = one;
-    const set = hide => `<div class="tk-set"${hide ? ' aria-hidden="true"' : ""}>${items.map(t => one(t, hide)).join("")}</div>`;
-    const live = items.some(t => t.st === "in");
-    return `<div class="ticker" role="region" aria-label="Scores ticker"><span class="tk-lbl">${live ? '<span class="live-dot"></span>' : ICON("pulse", "ic")}<span class="tl-t">${live ? "LIVE" : "SCORES"}</span></span>
-      <div class="tk-vp"><div class="tk-track" style="--tk-dur:${Math.max(30, items.length * 5)}s">${set(false)}${set(true)}</div></div></div>`;
-  }
+  // ---------- home: "Today's slate" (meta.slate from scripts/slate.py; falls back to meta counts)
   // home quick links to the tools that otherwise hide behind a game page or the Account page
   function toolsHtml() {
     const t = (href, icon, name, sub) => `<a class="tool" href="${href}">${ICON(icon)}<span><b>${esc(name)}</b><small>${esc(sub)}</small></span></a>`;
@@ -580,7 +561,7 @@
       const x = L[k] || {}, e = ldat(k);
       return `<a class="lgc" href="#/l/${k}" title="${esc(x.full || "")} · ${esc(e.today)} today${e.live ? `, ${esc(e.live)} live` : ""}">${e.live ? '<span class="live-dot"></span>' : ""}${esc(x.name || k.toUpperCase())}<span class="n today">${esc(e.today)}<small>today</small></span></a>`;
     }).join("");
-    return `${tickerHtml(S)}<section class="slate" aria-label="Today's slate"><div class="sl-head"><div><span class="eyebrow">${ICON("trend", "ic")}Today's slate</span>
+    return `<section class="slate" aria-label="Today's slate"><div class="sl-head"><div><span class="eyebrow">${ICON("trend", "ic")}Today's slate</span>
       <div class="sl-title">${esc(fmt(today, { weekday: "long", month: "long", day: "numeric" }))}</div><div class="sl-sub">Lines, props and form across ${META.order.length} leagues · times in ${TZL}</div></div></div>
       <div class="sl-stats">${stats}</div>${chips ? `<nav class="sl-lgs" aria-label="Leagues playing today">${chips}</nav>` : ""}</section>${toolsHtml()}${window.LSAdv ? window.LSAdv.valueSpots(META) : ""}`;
   }
@@ -1380,10 +1361,13 @@
 
   function linesCard(g, kind) {
     const fl = visitorFlorida();
+    const live = g.state === "in";
     const hr = fl ? postedBook(g, "hardrockbet") : null;
-    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">No Hard Rock Bet line for this game.</div></div>`;
-    const o = fl ? hr : g.odds;
-    if (!o) return `<div class="card"><h3>Current line</h3><div class="note">No line posted yet by the sportsbook ESPN reports. Lines usually appear closer to game time.</div></div>`;
+    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">${live ? "Off board, live" : (kind === "mma" ? "No Hard Rock Bet line for this fight." : "No Hard Rock Bet line for this game.")}</div></div>`;
+    const o = fl ? hr : (live ? (postedBook(g, "hardrockbet") || postedBook(g, "draftkings") || postedBook(g, "fanduel")) : g.odds);
+    if (!o) return live
+      ? `<div class="card"><h3>Current line</h3><div class="noline">Off board, live</div></div>`
+      : `<div class="card"><h3>Current line</h3><div class="note">No line posted yet by the sportsbook ESPN reports. Lines usually appear closer to game time.</div></div>`;
     const mv = (cur, open, isSpread) => {
       if (!isNum(open)) return "";
       const f = isSpread ? line(open) : am(open);
@@ -1453,7 +1437,9 @@
       if (snap) return snap;
     }
     const missing = allBooks.filter(bk => !B[bk.key]);
-    const missNote = !books.length ? "" : missing.length ? ` No ${missing.map(bk => bk.name).join(" or ")} line for this game at the last pull, so ${missing.length > 1 ? "those columns are" : "that column is"} hidden.` : "";
+    const missNote = !books.length ? "" : missing.length ? (g.state === "in"
+      ? ` ${missing.map(bk => bk.name).join(" and ")}: Off board, live.`
+      : ` No ${missing.map(bk => bk.name).join(" or ")} line for this game at the last pull, so ${missing.length > 1 ? "those columns are" : "that column is"} hidden.`) : "";
     const markets = [];
     const LV = window.LSAdv && kind !== "mma" ? window.LSAdv.booksExtra(B, kind) : null;   // implied %, fair line, edge, outliers (assets/adv.js)
     // Odds use U+2212, the same minus the font already ships, so a price never falls back to a hyphen.
@@ -1504,8 +1490,9 @@
     const note = fl ? FL_FOOT : `${legalHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}`;
     if (!books.length) {   // no book has a current line: say why instead of a table of N/A
       const closed = allBooks.some(bk => staleB[bk.key] && staleB[bk.key].stale);
-      const why = closed ? "Pre-game lines closed when the game started." : HR.asOf ? "No sportsbook posted a line for this game at the last pull." : "No sportsbook lines yet.";
-      return `<div class="card"><h3>Odds comparison</h3><div class="note">${why} ${hrNote}</div>${affLine()}</div>`;
+      const why = g.state === "in" ? "Off board, live" : closed ? "Pre-game lines closed when the game started." : HR.asOf ? "No sportsbook posted a line for this game at the last pull." : "No sportsbook lines yet.";
+      const extra = g.state === "in" ? "" : `<div class="note">${hrNote}</div>`;
+      return `<div class="card"><h3>Odds comparison</h3><div class="noline">${why}</div>${extra}${affLine()}</div>`;
     }
     return `<div class="card"><h3>Odds comparison</h3>${staleBanner}${pkCard(g, kind)}${asof}<div class="tbl-wrap"><table class="books${lvOn ? " lv-on" : ""}"><thead><tr><th>Market</th>${head}${lvOn ? `<th class="lv-fair">Fair line<span class="src">no-vig consensus</span></th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
       <div class="note">${note}</div>${lvOn ? LV.note : ""}${affLine()}</div>`;

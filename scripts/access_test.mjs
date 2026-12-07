@@ -272,13 +272,15 @@ try {
     };
     const shown = await open(375, 812, "#/props/nba", { propsBody: propDoc, propsLeague: "nba" });
     await shown.page.waitForSelector("#psProps", { timeout: 15000 });
-    await shown.page.waitForSelector(".ps-prop-g .pp-card", { timeout: 15000 });
+    await shown.page.waitForSelector(".ps-prop-g .pp-fl-empty", { timeout: 15000 });
     const propView = await shown.page.evaluate(() => {
+      const note = document.querySelector(".ps-prop-g .pp-fl-empty");
       const card = document.querySelector(".ps-prop-g .pp-card");
       return {
         h: document.querySelector("#app h1").textContent,
-        who: card.querySelector(".pp-h").innerText,
-        line: card.innerText,
+        note: note ? note.innerText : "",
+        card: card ? card.innerText : "",
+        graded: !!document.querySelector(".ps-prop-g .pp-b, .ps-prop-g .pp-hot-tag, .ps-prop-g .pp-hit"),
         games: document.querySelectorAll("#psGames .ps-row").length,
         search: !!document.getElementById("psq"),
         groups: document.querySelectorAll(".ps-prop-g").length,
@@ -286,7 +288,7 @@ try {
         statsH: !!document.querySelector("#psStats"),
       };
     });
-    check(propView.h === "Player props" && /Test Guard/.test(propView.who) && /O\/U 24\.5/.test(propView.line) && propView.groups >= 1, `props landing shows today's lines grouped by game (${propView.who.split("\n")[0]})`);
+    check(propView.h === "Player props" && /Test Guard/.test(propView.note) && /No Hard Rock Bet line/.test(propView.note) && !propView.card && !propView.graded && !/24\.5/.test(propView.note) && propView.groups >= 1, `FL props landing drops a DraftKings-only prop instead of grading it (${propView.note.split("\n")[0]})`);
     check(propView.search && propView.games > 0 && !propView.statsH, `props landing keeps search and the game list (${propView.games} games)`);
     check(propView.overflow <= 1, `props landing at 375 does not scroll sideways (${propView.overflow}px)`);
     const propFoot = await shown.page.locator("#app").innerText();

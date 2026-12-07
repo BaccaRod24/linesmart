@@ -115,6 +115,69 @@ check(P.bestPrice(espnDk, 24.5).over === null, "ESPN DraftKings fallback (line o
   check(rendered.down.texts.some(t => t.includes("opened 21.5")), "open number is plain text");
   const mv = rendered.neg.texts.find(t => t.includes("opened")) || "";
   check(rendered.neg.arrow === "tri up" && mv.includes("opened \u22123") && !/-\d/.test(mv), `negative open uses a true minus (${mv})`);
+  const flRow = await page.evaluate(() => {
+    window.LSGeo = {
+      current: () => ({ state: "FL", stateName: "Florida" }),
+      isAvailable: k => k === "hardrockbet",
+      sortBooks: keys => ["hardrockbet", ...keys.filter(k => k !== "hardrockbet")],
+      naLabel: () => "Not available in FL",
+      naTag: () => "",
+    };
+    window.LSProps && (window.__MULTI = true);
+    const row = window.LSProps.propRow({
+      mk: "pass_yds", label: "Pass yards", short: "Pass", line: 265.5, open: 270.5, tally: [4, 1, 0, 5], book: "draftkings",
+      books: [
+        { key: "draftkings", line: 265.5, over: -115, under: -105 },
+        { key: "fanduel", line: 264.5, over: -110, under: -110 },
+        { key: "hardrockbet", line: 266.5, over: -108, under: -112 },
+      ],
+    }, [], null, "Jared Goff");
+    const host = document.createElement("div");
+    host.innerHTML = row;
+    return host.innerText.replace(/\s+/g, " ");
+  });
+  check(!/DraftKings|FanDuel|\bDK\b|\bFD\b|265\.5|264\.5|270\.5|-115|Not available in FL/.test(flRow) && /Hard Rock/.test(flRow) && /266\.5/.test(flRow), `FL props card shows only Hard Rock Bet (${flRow})`);
+  const flDrop = await page.evaluate(() => {
+    const log = [["2026-10-28", "BOS", "@", { points: 40 }], ["2026-10-26", "NY", "vs", { points: 38 }], ["2026-10-24", "MIA", "@", { points: 36 }], ["2026-10-22", "CHI", "vs", { points: 34 }]];
+    const dk = { mk: "points", label: "Points", short: "Pts", line: 24.5, open: 22.5, tally: [4, 0, 0, 4], book: "draftkings", books: [{ key: "draftkings", line: 24.5, over: -110, under: -110 }, { key: "fanduel", line: 24.5, over: -105, under: -115 }] };
+    const hr = { mk: "rebounds", label: "Rebounds", short: "Reb", line: 8.5, open: null, tally: [3, 1, 0, 4], book: "hardrockbet", books: [{ key: "hardrockbet", line: 8.5, over: -115, under: -105, tally: [3, 1, 0, 4] }] };
+    const dropped = window.LSProps.propRow(dk, log, null, "Test Guard");
+    const card = window.LSProps.playerCard("nba", { pid: "p1", n: "Test Guard", pos: "G", t: "1", ta: "TST", log, props: [dk, hr] }, { noLink: true });
+    const host = document.createElement("div");
+    host.innerHTML = card;
+    return { dropped, text: host.innerText.replace(/\s+/g, " "), hot: !!host.querySelector(".pp-hot-tag"), rows: host.querySelectorAll(".pp-row").length, note: !!host.querySelector(".pp-fl-empty") };
+  });
+  check(flDrop.dropped === "" && !flDrop.note && flDrop.rows === 1 && !/24\.5|22\.5|DraftKings|FanDuel|\bDK\b|\bFD\b|Hot/.test(flDrop.text) && /8\.5/.test(flDrop.text) && /Hard Rock/.test(flDrop.text) && /Rebounds/.test(flDrop.text) && !/Points/.test(flDrop.text), `FL drops a DK-only prop and does not grade it (${flDrop.text})`);
+  const paKeep = await page.evaluate(() => {
+    window.LSGeo = { current: () => ({ state: "PA", stateName: "Pennsylvania" }), isAvailable: () => true, sortBooks: keys => keys, naLabel: () => "", naTag: () => "" };
+    const log = [["2026-10-28", "BOS", "@", { points: 40 }], ["2026-10-26", "NY", "vs", { points: 38 }], ["2026-10-24", "MIA", "@", { points: 36 }], ["2026-10-22", "CHI", "vs", { points: 34 }]];
+    const dk = { mk: "points", label: "Points", short: "Pts", line: 24.5, open: 22.5, tally: [4, 0, 0, 4], book: "draftkings", books: [{ key: "draftkings", line: 24.5, over: -110, under: -110 }] };
+    const row = window.LSProps.propRow(dk, log, null, "Test Guard");
+    return row;
+  });
+  check(/24\.5/.test(paKeep) && /Points/.test(paKeep) && /pp-b pp-o/.test(paKeep), `PA still renders and grades a DraftKings-only prop`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setContent("<!doctype html><div id=host></div>");
+  await page.addStyleTag({ content: fs.readFileSync(new URL("../site/assets/styles.css", import.meta.url), "utf8") });
+  const rules = await page.evaluate(() => {
+    const host = document.getElementById("host");
+    host.innerHTML = `<div class="pp-players" id="fl">
+        <div class="card note pp-fl-empty">No Hard Rock Bet line for A.</div><hr class="pp-player-rule" id="r1">
+        <div class="pp-card">B</div><hr class="pp-player-rule" id="r2">
+        <div class="card note pp-fl-empty">No Hard Rock Bet line for C.</div>
+      </div>
+      <div class="pp-players" id="pa">
+        <div class="pp-card">A</div><hr class="pp-player-rule" id="r3"><div class="pp-card">B</div>
+      </div>`;
+    const box = id => {
+      const el = document.getElementById(id);
+      const s = getComputedStyle(el);
+      return { display: s.display, h: el.getBoundingClientRect().height };
+    };
+    return { r1: box("r1"), r2: box("r2"), r3: box("r3") };
+  });
+  check(rules.r1.display === "none" && rules.r1.h === 0 && rules.r2.display === "none" && rules.r2.h === 0, `FL empty notes have no divider at 390 (${JSON.stringify(rules.r1)} ${JSON.stringify(rules.r2)})`);
+  check(rules.r3.display !== "none" && rules.r3.h > 0, `PA divider between players stays (${JSON.stringify(rules.r3)})`);
   await browser.close();
 }
 

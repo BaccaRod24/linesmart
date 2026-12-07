@@ -123,12 +123,14 @@
     return rows.some(r => (r.log || []).some(g => g && g[3] && typeof g[3] === "object"));
   }
 
-  /** Line the streak is graded on: the first preferred book that posted it, else the row line. */
+  /** Line the streak is graded on. A preferred-book list does not fall through to another book's line. */
   function gradedLine(row, prefer) {
-    for (const k of prefer || []) {
+    const keys = prefer || [];
+    for (const k of keys) {
       const b = (row.books || []).find(x => x.key === k);
       if (b && isNum(b.line)) return { line: b.line, book: k };
     }
+    if (keys.length || !isNum(row.line)) return null;
     return { line: row.line, book: null };
   }
 
@@ -138,7 +140,7 @@
     const out = [];
     for (const r of rows) {
       const g = gradedLine(r, prefer);
-      if (!P.isHot(r.log, r.mk, g.line)) continue;
+      if (!g || !isNum(g.line) || !P.isHot(r.log, r.mk, g.line)) continue;
       const sm = P.summary(r.log, r.mk, g.line, 5);
       out.push({ ...r, gradedLine: g.line, gradedBook: g.book, text: sm.text, pct: sm.pct, overs: sm.o, played: sm.n });
     }

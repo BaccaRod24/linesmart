@@ -70,7 +70,10 @@ LEAGUES = {
     "nfl":   {"days": 10, "odds": False},
     "nba":   {"days": 4,  "odds": False},
     "ncaaf": {"days": 10, "odds": True},
-    "ncaab": {"days": 7,  "odds": True},
+    # odds False: a game with no line still gets a page inside 72 hours, same as NFL, NBA and NHL.
+    # A posted line still publishes out to `days`. odds True waited for a line, so college
+    # basketball pages appeared only on game day.
+    "ncaab": {"days": 7,  "odds": False},
     "nhl":   {"days": 4,  "odds": False},
     "mlb":   {"days": 7,  "odds": False},
     "ufc":   {"days": 45, "odds": False},
@@ -500,8 +503,36 @@ def page_books(g, lg):
         key = BN.book_key((g.get("odds") or {}).get("provider"))
         keys = [key] if key in TITLE_BOOK else []
     if lg == "ufc":
-        keys = [k for k in keys if k == "draftkings"]
+        # Static UFC HTML names Hard Rock Bet only. DraftKings and FanDuel stay in the data
+        # files; the app paints them after the visitor's state is known and is not Florida.
+        keys = [k for k in keys if k == "hardrockbet"]
     return keys
+
+
+def ufc_public_game(g):
+    """Game copy for UFC HTML. Hard Rock Bet stays. DraftKings and FanDuel prices do not.
+
+    The data file still has every book. JS reads that file after geo resolves.
+    """
+    if not isinstance(g, dict):
+        return g
+    gg = dict(g)
+    hr = (g.get("books") or {}).get("hardrockbet")
+    keep = {}
+    if isinstance(hr, dict) and not hr.get("stale") and any(isnum(hr.get(k)) for k in ("homeML", "awayML", "total", "homeSpread", "awaySpread")):
+        keep["hardrockbet"] = dict(hr)
+    gg["books"] = keep
+    if keep:
+        o = dict(keep["hardrockbet"])
+        o["provider"] = "Hard Rock Bet"
+        gg["odds"] = o
+    else:
+        gg["odds"] = None
+    mv = g.get("move") if isinstance(g.get("move"), dict) else None
+    book = str((mv or {}).get("book") or "").lower()
+    if not mv or book not in ("hardrockbet", "hard rock bet", "hard rock"):
+        gg["move"] = None
+    return gg
 
 
 def market_words(g, kind):
@@ -1469,6 +1500,8 @@ class League:
 
     def lines_bits(self, g):
         """Spread or moneyline, then the total, from the reference book. Each piece stays whole on a card."""
+        if self.lg == "ufc":
+            g = ufc_public_game(g)
         _, b = pv.ref_book(g)
         if not b:
             return []
@@ -1485,8 +1518,11 @@ class League:
         return bits
 
     def lines_brief(self, g):
-        """'PHI -6.5 · O/U 54.5' from the reference book."""
-        return " · ".join(self.lines_bits(g))
+        """'PHI -6.5 · O/U 54.5' from the reference book. A UFC bout with no Hard Rock line says so."""
+        bits = self.lines_bits(g)
+        if self.lg == "ufc" and not bits and not self.is_final(g) and g.get("state") != "post":
+            return "No Hard Rock Bet line for this fight"
+        return " · ".join(bits)
 
     def score_line(self, g):
         a, h = g["away"], g["home"]
@@ -2410,8 +2446,9 @@ def _intro_move(L, g):
 
 
 def _compare_book_names(lg):
-    keys = [k for k in pv.SUMMARY_BOOK_ORDER if lg != "ufc" or k == "draftkings"]
-    return and_list(TITLE_BOOK[k] for k in keys)
+    if lg == "ufc":
+        return ""
+    return and_list(TITLE_BOOK[k] for k in pv.SUMMARY_BOOK_ORDER)
 
 
 def game_intro(L, g, gid):
@@ -2431,9 +2468,12 @@ def game_intro(L, g, gid):
         if move:
             parts.append(move)
     elif not pv.has_line(g):
-        names = _compare_book_names(L.lg)
-        if names:
-            parts.append(f"No lines are posted yet; this page updates when {names} post odds.")
+        if L.lg == "ufc":
+            parts.append("No Hard Rock Bet line for this fight.")
+        else:
+            names = _compare_book_names(L.lg)
+            if names:
+                parts.append(f"No lines are posted yet; this page updates when {names} post odds.")
     return " ".join(parts)
 
 
@@ -2515,7 +2555,7 @@ def game_meta(L: League, g, gid):
             if pv.has_line(g):
                 desc = line_desc(L, g, v0, day, posted_books(g, L.lg), bnames, mk, has_props)
             else:
-                desc = f"{v0} on {day}: odds, fighter records and recent results. Lines appear here when DraftKings posts them."
+                desc = f"{v0} on {day}: odds, fighter records and recent results. See current odds."
         else:
             cands = compare_title_cands(g, dt, has_props=has_props, live=g.get("state") == "in")
             title = prefer_title(cands) or fit(*cands)
@@ -2536,6 +2576,8 @@ def _league_search(L):
 
 def game_page(L: League, sh: Shell, gid):
     g = L.games[gid]
+    if L.lg == "ufc":
+        g = ufc_public_game(g)
     path = L.paths[gid]
     a, h = g["away"], g["home"]
     dt = parse_dt(g["date"])
@@ -2867,8 +2909,8 @@ def team_page(L: League, sh: Shell, tid):
         last = short_person(name)
         title = fit(f"{name} UFC Odds, Record & Fight Results", f"{name} UFC Odds & Fight Results", f"{name} UFC Odds",
                     f"{last} UFC Odds" if last and last != name else "", "UFC Fighter Odds")
-        dk = any(page_books(g, "ufc") for _, g in up)   # name only books actually shown (UFC lines are DraftKings only)
-        desc = f"{name} ({t.get('record') or 'record n/a'}{', ' + t['country'] if t.get('country') else ''}): " + ("upcoming fight odds at DraftKings, record and recent results." if dk else "next fight, record and recent results." if up else "record and recent fight results.")
+        hr = any(page_books(g, "ufc") for _, g in up)
+        desc = f"{name} ({t.get('record') or 'record n/a'}{', ' + t['country'] if t.get('country') else ''}): " + ("upcoming fight odds at Hard Rock Bet, record and recent results." if hr else "next fight, record and recent results." if up else "record and recent fight results.")
         h1 = f"{esc(name)}: fight odds &amp; results"
     elif L.lg in ("ncaaf", "ncaab"):
         title = college_team_title(name, L.lg)
@@ -3657,20 +3699,19 @@ def hub_custom_lead(lg, n_up):
 
 
 def hub_lead(L: League, n_up):
-    """Opening sentence on a league hub. UFC odds are DraftKings lines via ESPN only.
+    """Opening sentence on a league hub. UFC HTML does not name DraftKings or FanDuel.
     The other leagues compare Hard Rock Bet, DraftKings and FanDuel."""
     custom = hub_custom_lead(L.lg, n_up)
     if custom:
         return custom
     if not n_up:
         if L.lg == "ufc":
-            return ("No UFC bouts are on the board right now. When the next ones are scheduled, this page lists their moneylines and totals "
-                    "(DraftKings lines via ESPN), every fighter's record, full fight cards and results with closing odds.")
+            return ("No UFC bouts are on the board right now. When the next ones are scheduled, this page lists the matchups, "
+                    "every fighter's record, full fight cards and results. See current odds.")
         return (f"No {NAMES[L.lg]} games are on the board right now. When the next ones are scheduled, this page lists their odds "
                 "from DraftKings, Hard Rock Bet and FanDuel, line movement and final scores with closing lines.")
     if L.lg == "ufc":
-        return (f"Moneylines and totals for {plural(n_up, 'upcoming UFC bout')} (DraftKings lines via ESPN), "
-                "every fighter's record, full fight cards and results with closing odds.")
+        return (f"Matchups, records and results for {plural(n_up, 'upcoming UFC bout')}. See current odds.")
     return (f"Compare spreads, totals and moneylines for {plural(n_up, 'upcoming ' + NAMES[L.lg] + ' game')} across DraftKings, Hard Rock Bet and FanDuel, with line movement"
             + (", player props with last-5 hit rates" if L.players else "") + ", weather, injuries and final scores with closing lines.")
 
@@ -3834,8 +3875,11 @@ def schedule_page(L: League, sh: Shell, chunk, index, pages):
     title = fit(f"{SHORT[L.lg]} Schedule, Odds & Lines" if index == 1 else f"{SHORT[L.lg]} Schedule, Page {index}",
                 f"{SHORT[L.lg]} Schedule" if index == 1 else f"{SHORT[L.lg]} Schedule {index}")
     topic = "odds, lines and spreads" if L.lg in ("ncaaf", "ncaab") else "odds and lines"
-    books = "DraftKings" if L.lg == "ufc" else "DraftKings, Hard Rock Bet and FanDuel"
-    desc = cut(f"{NAMES[L.lg]} schedule, page {index} of {pages}: {topic} for upcoming {noun}. Compare {books}.")
+    if L.lg == "ufc":
+        desc = cut(f"{NAMES[L.lg]} schedule, page {index} of {pages}: {topic} for upcoming {noun}. See current odds.")
+    else:
+        books = "DraftKings, Hard Rock Bet and FanDuel"
+        desc = cut(f"{NAMES[L.lg]} schedule, page {index} of {pages}: {topic} for upcoming {noun}. Compare {books}.")
     nav = []
     if index > 1:
         prev = f"{L.lg}/schedule/" if index == 2 else f"{L.lg}/schedule/{index - 1}/"
@@ -4675,6 +4719,8 @@ def _price(label, raw):
 
 def _priced_bits(L, g):
     """Spread or moneyline, then the total, with prices. Reference book already on the game. No network."""
+    if L.lg == "ufc":
+        g = ufc_public_game(g)
     _key, b = pv.ref_book(g)
     if not b:
         return []

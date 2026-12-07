@@ -15,6 +15,35 @@
   const BKS = { draftkings: "DK", hardrockbet: "Hard Rock", fanduel: "FanDuel" };
   const G = () => window.LSGeo || null;
   const avail = k => !G() || G().isAvailable(k);
+  const flState = () => {
+    const ev = G() && G().current && G().current();
+    return !!(ev && ev.state === "FL");
+  };
+  // Florida never shows DraftKings or FanDuel names or prices. Other states still label an illegal book.
+  const legalBooks = books => {
+    const list = books || [];
+    return flState() ? list.filter(b => avail(b.key)) : list;
+  };
+  const hrBook = p => ((p && p.books) || []).find(b => b && b.key === "hardrockbet" && C.isNum(b.line)) || null;
+  /** Florida keeps a prop only when Hard Rock Bet posted it, and grades that line alone.
+   *  A DraftKings or FanDuel number is not a stand-in, not a badge, and not a hit rate. */
+  function statePlayer(pl) {
+    if (!flState() || !pl) return pl;
+    const props = [];
+    for (const p of pl.props || []) {
+      const hr = hrBook(p);
+      if (!hr) continue;
+      const same = Number(hr.line) === Number(p.line);
+      props.push(Object.assign({}, p, {
+        line: hr.line,
+        book: "hardrockbet",
+        open: p.book === "hardrockbet" ? p.open : null,
+        tally: hr.tally != null ? hr.tally : (same ? p.tally : null),
+        books: (p.books || []).filter(b => b.key === "hardrockbet"),
+      }));
+    }
+    return Object.assign({}, pl, { props });
+  }
   // books the visitor can bet, in state order (Florida: Hard Rock Bet only); the first that posted a prop sets its graded line
   const prefer = () => (G() ? G().sortBooks(C.BOOK_ORDER).filter(avail) : null);
   const multi = doc => !!(doc && (doc.altAt || doc.dkPriced)) || ((doc && doc.books) || []).some(k => k !== "draftkings");
@@ -25,8 +54,10 @@
 
   /** One row's per-book lines: "Hard Rock 31.5  o-115 u-105 · FanDuel 30.5 ... · DK 30.5 (no prices)". */
   function bookLine(p) {
-    if (!MULTI || !p.books || !p.books.length) return "";
-    const best = C.bestPrice(p.books, p.line, avail), td = p.mk === "anytime_td";
+    const books = legalBooks(p.books);
+    if (!MULTI || !books.length) return "";
+    const line = flState() ? (books.find(b => b.key === "hardrockbet") || books[0]).line : p.line;
+    const best = C.bestPrice(books, line, avail), td = p.mk === "anytime_td";
     const one = b => {
       const na = avail(b.key) ? "" : G().naLabel(b.key);
       const px = td ? (C.isNum(b.over) ? `<span class="pp-px${best.over === b.key ? " best" : ""}">Yes ${esc(am(b.over))}</span>` : `<span class="pp-px pp-nopx">no price</span>`)
@@ -35,7 +66,7 @@
       const ln = td ? "" : `<b>${esc(C.fmtNum(b.line))}</b>`;
       return `<span class="pp-bk${b.key === p.book && !na ? " prim" : ""}${na ? " na" : ""}"${na ? ` title="${esc(na)}"` : ""}><span class="pp-bn">${esc(BKS[b.key] || b.key)}</span>${ln}${px}${na ? `<span class="na-st">${esc(na)}</span>` : ""}</span>`;
     };
-    const ord = [...p.books].sort((a, b) => (avail(b.key) - avail(a.key)) || (b.key === p.book) - (a.key === p.book));
+    const ord = [...books].sort((a, b) => (avail(b.key) - avail(a.key)) || (b.key === p.book) - (a.key === p.book));
     return `<div class="pp-bks" aria-label="Lines by sportsbook">${ord.map(one).join("")}</div>`;
   }
 
@@ -66,10 +97,14 @@
   }
 
   function propRow(p, log, ctx, name) {
-    const s = C.strip(log, p.mk, p.line, 5), sm = C.summary(log, p.mk, p.line, 5), l10 = C.rate(log, p.mk, p.line, 10), se = C.season(p.tally);
-    const mv = moveHtml(C.moveText(p.line, p.open));
+    if (flState() && !hrBook(p)) return "";
+    const hr = flState() ? hrBook(p) : null;
+    const line = hr ? hr.line : p.line;
+    const tally = hr ? (hr.tally != null ? hr.tally : (Number(hr.line) === Number(p.line) ? p.tally : null)) : p.tally;
+    const s = C.strip(log, p.mk, line, 5), sm = C.summary(log, p.mk, line, 5), l10 = C.rate(log, p.mk, line, 10), se = C.season(tally);
+    const mv = moveHtml(C.moveText(line, hr ? (p.book === "hardrockbet" ? p.open : null) : p.open));
     const cls = sm.n ? (sm.o / sm.n > 0.5 ? "hot" : sm.o / sm.n < 0.5 ? "cold" : "") : "";
-    const hot = C.isHot(log, p.mk, p.line);
+    const hot = C.isHot(log, p.mk, line);
     const l10v = l10.n ? `${l10.o}/${l10.n}` : "—";
     const seaN = se.n ? `${se.o}/${se.n}` : "—";
     const seaPct = se.pct == null ? "" : `(${se.pct}%)`;
@@ -78,7 +113,7 @@
     // Narrow screens still read "L10 6/10" and "Season 6/10 (60%)" stacked on the right (.pp-full).
     // At >=1100px the same nodes become a labeled band, and Track / Alert sit side by side (.pp-v).
     return `<div class="pp-row${hot ? " is-hot" : ""}" data-mk="${esc(p.mk)}" data-hot="${hot ? 1 : 0}">
-      <div class="pp-mk"><span class="pp-lab">${esc(p.label)}${MULTI && p.book ? ` <span class="pp-src">${esc(BKS[p.book] || "")}</span>` : ""}</span><span class="pp-line">${esc(C.lineText(p.mk, p.line))}</span>${mv}</div>
+      <div class="pp-mk"><span class="pp-lab">${esc(p.label)}${(hr || (MULTI && p.book)) ? ` <span class="pp-src">${esc(BKS[(hr || {}).key || p.book] || "")}</span>` : ""}</span><span class="pp-line">${esc(C.lineText(p.mk, line))}</span>${mv}</div>
       <div class="pp-strip pp-l5" role="list" aria-label="Last 5 games vs this line, oldest to newest">${s.length ? s.slice().reverse().map((b, i, a) => box(b, p.mk, i === a.length - 1)).join("") : `<span class="pp-none">No games yet this season</span>`}</div>
       <div class="pp-sum">
         <div class="pp-band">
@@ -94,9 +129,15 @@
   }
 
   function playerCard(lg, pl, opts = {}) {
-    return `<div class="pp-card" data-team="${esc(pl.t)}" data-pid="${esc(pl.pid)}">
-      <div class="pp-h">${opts.noLink ? `<b>${esc(pl.n)}</b>` : `<a href="#/p/${esc(lg)}/${esc(pl.pid)}">${esc(pl.n)}</a>`}<span class="pp-meta">${esc([pl.pos, pl.ta].filter(Boolean).join(" · "))}</span></div>
-      ${pl.props.map(p => propRow(p, pl.log, opts.gid ? { lg, gid: opts.gid, pid: pl.pid } : null, pl.n)).join("")}
+    const who = statePlayer(pl);
+    const rows = (who.props || []).map(p => propRow(p, who.log, opts.gid ? { lg, gid: opts.gid, pid: who.pid } : null, who.n)).join("");
+    if (!rows) {
+      if (!flState()) return "";
+      return `<div class="card note pp-fl-empty" data-team="${esc(pl.t)}" data-pid="${esc(pl.pid)}">No Hard Rock Bet line for ${esc(pl.n)}.</div>`;
+    }
+    return `<div class="pp-card" data-team="${esc(who.t)}" data-pid="${esc(who.pid)}">
+      <div class="pp-h">${opts.noLink ? `<b>${esc(who.n)}</b>` : `<a href="#/p/${esc(lg)}/${esc(who.pid)}">${esc(who.n)}</a>`}<span class="pp-meta">${esc([who.pos, who.ta].filter(Boolean).join(" · "))}</span></div>
+      ${rows}
     </div>`;
   }
 
@@ -105,6 +146,7 @@
   function foot(doc) {
     const when = doc && doc.gen ? ` Lines checked ${A().fullET(doc.gen)}.` : "";
     const hist = doc && doc.historyScope ? ` History: ${esc(doc.historyScope)}.` : "";
+    if (flState()) return `<div class="note pp-note">Lines: Hard Rock Bet.${when} Past games are graded against the current line, so hit rates describe history, not a prediction.${hist}</div>`;
     if (!multi(doc)) return `<div class="note pp-note">Lines: DraftKings, via ESPN's free odds feed.${when} Prices aren't shown. Past games are graded against the current line, so hit rates describe history, not a prediction.${hist}</div>`;
     const alt = doc.altAt ? ` (last pull ${A().fullET(doc.altAt)})` : "";
     const dkFb = "; when The Odds API has no DraftKings line, DraftKings falls back to ESPN's free feed (line only, no prices), which also gives DraftKings' opening line";
@@ -114,6 +156,7 @@
   }
   /** Section subtitle: the books in this file, legal-in-state first, others tagged "Not available in XX". */
   function subTitle(doc) {
+    if (flState()) return `Hard Rock Bet · last 5 vs line`;
     if (!multi(doc)) return `DraftKings · last 5 vs line${G() ? G().naTag("draftkings") : ""}`;
     const ks = (G() ? G().sortBooks(doc.books) : doc.books).filter(k => BK[k]);
     return ks.map(k => `<span class="${avail(k) ? "" : "pp-na-bk"}">${esc(BK[k])}${avail(k) ? "" : G().naTag(k)}</span>`).join(" · ") + " · last 5 vs line";
@@ -131,11 +174,11 @@
     if (!alive()) return;
     const order = [String(g.away.id), String(g.home.id)];
     MULTI = multi(doc);
-    const players = doc ? C.byPlayer(doc, g.id, order, prefer()) : [];
+    const players = doc ? C.byPlayer(doc, g.id, order, prefer()).map(statePlayer) : [];
     const sub = document.getElementById("ppSub");
     if (sub) sub.innerHTML = doc ? subTitle(doc) : `DraftKings · last 5 vs line${G() ? G().naTag("draftkings") : ""}`;
-    if (!players.length) {
-      el.innerHTML = `<div class="card note">${doc && multi(doc) ? "No sportsbook has" : "DraftKings hasn't"} posted player props for this game yet${lg === "nba" ? " (NBA props usually appear the day before tip-off)" : " (NFL props fill in during game week)"}. Check back closer to game time.</div>`;
+    if (!players.some(p => (p.props || []).length)) {
+      el.innerHTML = `<div class="card note">${flState() ? "Hard Rock Bet hasn't" : doc && multi(doc) ? "No sportsbook has" : "DraftKings hasn't"} posted player props for this game yet${lg === "nba" ? " (NBA props usually appear the day before tip-off)" : " (NFL props fill in during game week)"}. Check back closer to game time.</div>`;
       return;
     }
     const teams = [[g.away.id, g.away.abbr], [g.home.id, g.home.abbr]];
@@ -161,6 +204,7 @@
       more.textContent = `Show all ${cards.length} players`;
       empty.hidden = cards.length > 0;
       empty.textContent = f.hot ? "No props over the line in 4 of the last 5 games (or every game, for players with fewer) for this selection." : "No props match this selection.";
+      el.querySelectorAll(".pp-fl-empty").forEach(n => { n.hidden = !!f.hot || !!f.mk || (!!f.team && n.dataset.team !== f.team); });
     };
     const group = (sel, key, attr) => el.querySelectorAll(sel).forEach(b => b.addEventListener("click", () => {
       el.querySelectorAll(sel).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
@@ -207,8 +251,9 @@
     const hasLines = g => {
       const slot = g && doc.games[String(g.id)];
       if (!slot || !(slot.props || []).length) return false;
-      if (!hotOnly) return true;
-      return C.byPlayer(doc, g.id, [], prefer()).some(p => hotProps(p).length);
+      const players = C.byPlayer(doc, g.id, [], prefer()).map(statePlayer);
+      if (hotOnly) return players.some(p => hotProps(p).length);
+      return players.some(p => (p.props || []).length) || flState();
     };
     let list = (slate || []).filter(hasLines);
     let head = hotOnly ? "Hot props" : "Today's prop lines";
@@ -225,7 +270,7 @@
     const blocks = [];
     let nLines = 0;
     for (const g of list) {
-      let players = C.byPlayer(doc, g.id, [String((g.away || {}).id || ""), String((g.home || {}).id || "")], prefer());
+      let players = C.byPlayer(doc, g.id, [String((g.away || {}).id || ""), String((g.home || {}).id || "")], prefer()).map(statePlayer);
       if (hotOnly) players = players.map(p => Object.assign({}, p, { props: hotProps(p) })).filter(p => p.props.length);
       if (!players.length) continue;
       nLines += players.reduce((a, p) => a + p.props.length, 0);
@@ -254,7 +299,8 @@
         cards.forEach((c, i) => { c.hidden = !open && i >= LAND_SHOW; });
         sec.querySelectorAll(".pp-player-rule").forEach(rule => {
           const prev = rule.previousElementSibling, next = rule.nextElementSibling;
-          rule.hidden = !prev || prev.hidden || !next || next.hidden;
+          const skip = el => !el || el.hidden || el.classList.contains("pp-fl-empty");
+          rule.hidden = skip(prev) || skip(next);
         });
         if (more) { more.hidden = open || cards.length <= LAND_SHOW; more.textContent = `Show all ${cards.length} players`; }
       };
@@ -288,5 +334,5 @@
     }
   }
 
-  window.LSProps = { SUPPORTED, gameSlot, mountGame, mountPlayer, mountLanding, placeRail: placePropsRail, propRow };
+  window.LSProps = { SUPPORTED, gameSlot, mountGame, mountPlayer, mountLanding, placeRail: placePropsRail, propRow, playerCard };
 })();

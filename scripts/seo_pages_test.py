@@ -1845,6 +1845,7 @@ def home_order_tests():
     check("#intro[hidden]{display:none}" in css and "#moreOdds[hidden]{display:none}" in css, "a hidden intro and More odds block stay display:none")
     check("body.app #app:has(> .loading){min-height:max(280px,calc(100dvh - 240px))}" in css, "the slate slot is reserved only while the skeleton is showing")
     check("moreOdds.hidden = introEl.hidden" in app, "More odds follows the intro on and off home")
+    check("body.app > .seo-more,body.app > .sx-week{order:4}" in css and "body.app #app{order:3}" in css, "seo-more and the hub week block stay below #app")
 
 
 def plural_team_tests():
@@ -1880,8 +1881,78 @@ def plural_team_tests():
     check('f"{fav} is favored' not in src and 'f"{fav} is the moneyline' not in src, "generator no longer hard-codes a singular verb for the favorite")
 
 
+def ncaab_ahead_tests():
+    """NCAAB pages publish 2-3 days ahead without a line, the same 72-hour window as NFL, NBA and NHL."""
+    now = pv.parse_dt("2026-12-02T17:00:00Z")
+    def side(i, name, abbr):
+        return {"id": str(i), "name": name, "short": name, "abbr": abbr}
+    def g(gid, hours, line=False, away=None, home=None):
+        return {"id": gid, "date": SP.iso(now + timedelta(hours=hours)), "state": "pre",
+                "statusDetail": "Sat", "completed": False,
+                "away": away or side(1, "UConn Huskies", "CONN"),
+                "home": home or side(2, "Illinois Fighting Illini", "ILL"),
+                "books": ({"draftkings": {"homeML": -150, "awayML": 130}} if line else {}),
+                "odds": ({"provider": "DraftKings", "homeML": -150, "awayML": 130} if line else None)}
+    games = [
+        g("uconn", 50),                                          # Dec 4-ish, no line
+        g("harvard", 60, away=side(3, "Harvard Crimson", "HARV"), home=side(4, "Duke Blue Devils", "DUKE")),
+        g("gonzaga", 70, away=side(5, "Gonzaga Bulldogs", "GONZ"), home=side(6, "UCLA Bruins", "UCLA")),
+        g("far", 96),                                            # past 72h, no line
+        g("lined", 120, True),                                   # inside the 7-day horizon
+        g("way", 200, True),                                     # past 7 days
+    ]
+    L = SP.League("ncaab", {"league": {"kind": "basketball"}, "games": games, "teams": {}}, None, SP.Archive(None), now, SP.BASE_URL)
+    L.select()
+    L.assign_paths()
+    ids = set(L.games)
+    check("uconn" in ids and "harvard" in ids and "gonzaga" in ids, f"NCAAB within 72h is a page without a line ({sorted(ids)})")
+    check("far" not in ids, "NCAAB without a line past 72h is not published")
+    check("lined" in ids and "way" not in ids, f"a lined NCAAB game publishes inside 7 days only ({sorted(ids)})")
+    for gid in ("uconn", "harvard", "gonzaga", "lined"):
+        check(gid in L.paths and L.paths[gid].startswith("ncaab/games/"), f"{gid} has a sitemap path ({L.paths.get(gid)})")
+
+
+def ufc_public_html_tests():
+    """Raw UFC HTML has no DraftKings or FanDuel names or prices. Hard Rock Bet can stay."""
+    now = pv.parse_dt("2026-12-02T18:00:00Z")
+    dk = {"homeML": -227, "awayML": 187, "total": 2.5, "overOdds": -133, "underOdds": -107}
+    hr = {"homeML": -174, "awayML": 154, "total": 1.5, "overOdds": -115, "underOdds": -105, "stale": False}
+    away = {"id": "11", "name": "Alex Smith", "short": "A. Smith", "last": "Smith", "abbr": "SMITH", "record": "10-1"}
+    home = {"id": "12", "name": "Bob Jones", "short": "B. Jones", "last": "Jones", "abbr": "JONES", "record": "12-2"}
+    base = {"id": "uf1", "date": SP.iso(now + timedelta(days=3)), "state": "pre", "statusDetail": "Sat", "completed": False,
+            "away": away, "home": home, "name": "Alex Smith vs. Bob Jones", "rounds": 5, "weightClass": "Welterweight",
+            "venue": "T-Mobile Arena", "city": "Las Vegas", "books": {"draftkings": dict(dk), "fanduel": {"homeML": -255, "awayML": 211}, "hardrockbet": dict(hr)},
+            "odds": dict(dk, provider="DraftKings"),
+            "move": {"book": "draftkings", "homeML": {"open": -200, "cur": -227}, "awayML": {"open": 170, "cur": 187}}}
+    bare = dict(base, id="uf2", books={"draftkings": dict(dk)}, odds=dict(dk, provider="DraftKings"), move={"book": "draftkings", "awayML": {"open": 170, "cur": 187}})
+    sh = SP.Shell((ROOT / "site" / "index.html").read_text(), SP.BASE_URL)
+    L = SP.League("ufc", {"league": {"kind": "mma", "full": "UFC"}, "games": [base, bare], "teams": {}}, None, SP.Archive(None), now, SP.BASE_URL)
+    L.select()
+    L.assign_paths()
+    L.ev = {}
+    L.current = set()
+    names = re.compile(r"DraftKings|FanDuel|\bDK\b|\bFD\b")
+    prices = re.compile(r"(?<!\d)(?:\+187|-227|\+211|-255)(?!\d)")
+    for gid in ("uf1", "uf2"):
+        html, _title = SP.game_page(L, sh, gid)
+        head = html.split("</head>", 1)[0]
+        main = html.split("<main", 1)[1].split("</main>", 1)[0] if "<main" in html else html
+        more = html.split('class="wrap seo-more"', 1)[1].split("</section>", 1)[0] if 'class="wrap seo-more"' in html else ""
+        blob = head + main + more
+        check(not names.search(blob), f"{gid} head, article and links have no DK/FD names")
+        check(not prices.search(blob), f"{gid} has no DraftKings or FanDuel prices")
+        check("application/ld+json" in html, f"{gid} keeps JSON-LD")
+    check("154" in SP.game_page(L, sh, "uf1")[0] and "Hard Rock Bet" in SP.game_page(L, sh, "uf1")[0], "a Hard Rock Bet line stays on the fight page")
+    check("See current odds." in SP.game_page(L, sh, "uf2")[0], "a DK-only fight says see current odds")
+    brief = L.lines_brief(base)
+    check("174" in brief and "187" not in brief and "227" not in brief, f"card line uses the Hard Rock Bet favorite ({brief})")
+    check("DraftKings" not in SP.hub_lead(L, 2) and "FanDuel" not in SP.hub_lead(L, 2), "UFC hub lead names no out-of-state book")
+
+
 def main():
     home_order_tests()
+    ncaab_ahead_tests()
+    ufc_public_html_tests()
     plural_team_tests()
     age_notice_shell_tests()
     board_link_tests()

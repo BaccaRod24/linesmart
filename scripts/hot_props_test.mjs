@@ -77,6 +77,10 @@ check(rows.find(r => r.pid === "a" && r.mk === "points").open === 22.5 && rows.f
   check(hot.rows[0].gradedBook === "hardrockbet" && hot.rows[0].gradedLine === 24.5, "streak uses the preferred legal book's line");
   const dk = H.hotStreaks(rows.filter(r => r.pid === "a" && r.mk === "points"), ["draftkings"]);
   check(dk.rows[0].gradedBook === "draftkings", "a different preferred book is recorded on the row");
+  const dkOnly = { ...rows.find(r => r.pid === "a" && r.mk === "points"), line: 24.5, books: [{ key: "draftkings", line: 24.5, over: -110, under: -110 }, { key: "fanduel", line: 24.5, over: -105, under: -115 }] };
+  check(H.gradedLine(dkOnly, ["hardrockbet"]) === null && H.hotStreaks([dkOnly], ["hardrockbet"]).rows.length === 0, "a Hard Rock prefer list does not grade a DraftKings-only prop");
+  const paHot = H.hotStreaks([dkOnly], ["draftkings", "fanduel", "hardrockbet"]);
+  check(paHot.rows.length === 1 && paHot.rows[0].gradedBook === "draftkings" && paHot.rows[0].gradedLine === 24.5, "another state still grades the DraftKings line when that book is allowed");
 }
 
 {

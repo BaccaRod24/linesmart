@@ -37,34 +37,40 @@ window.SITE_CONFIG = {
     ttlHours: 24,
     hosts: ["linesmart.app", "www.linesmart.app"],
   },
-  // Sportsbook cards, shown only in states where that book runs a legal online sportsbook
-  // (assets/books-by-state.js). `offer` and `detail` are the approved current line for that card.
+  // Sportsbook promo cards. Off until a book has an affiliate deal. To bring one book
+  // back, set `enabled` to true here and `enabled: true` on that book only. The offer
+  // and detail lines stay, so that is the only edit. With no book enabled, the whole
+  // offers section (heading and cards) is not rendered. Cards still show only in states
+  // where that book is legal (assets/books-by-state.js). The book stays in the odds either way.
   // `endsAt` is an ISO time with the ET offset; the card drops out at that instant (geo-core.js).
-  // The book stays in the odds either way. `affiliateUrl`: the tracking link once approved; until then
-  // the card links to the official site. When any affiliateUrl is set, also set affiliate.enabled = true.
+  // `affiliateUrl`: the tracking link once approved; until then the card links to the official site.
+  // When any affiliateUrl is set, also set affiliate.enabled = true.
   offers: {
-    enabled: true,
+    enabled: false,
     order: ["hardrockbet", "draftkings", "fanduel", "betmgm"],
     books: {
       hardrockbet: {
+        enabled: false,
         name: "Hard Rock Bet", officialUrl: "https://www.hardrock.bet/", affiliateUrl: "",
         offer: "Bet $5, get up to $500 in No Sweat Bets",
         detail: "New users. Through December 31.",
       },
       draftkings: {
+        enabled: false,
         name: "DraftKings Sportsbook", officialUrl: "https://sportsbook.draftkings.com/", affiliateUrl: "",
         offer: "Bet $5, get $150 in bonus bets",
         detail: "Paid out over 14 days. Ends Jan 10, 2027.",
         endsAt: "2027-01-10T23:59:00-05:00",
       },
       fanduel: {
+        enabled: false,
         name: "FanDuel Sportsbook", officialUrl: "https://sportsbook.fanduel.com/", affiliateUrl: "",
         offer: "Bet $5, get $200 in bonus bets",
         detail: "$20 a day for 10 days. Each $20 expires 24 hours after it's credited. New users. Ends Dec 31.",
         endsAt: "2026-12-31T23:59:00-05:00",
       },
       // BetMGM: offers + state book list only (no BetMGM odds data, so no odds column). Never shown in FL.
-      betmgm: { name: "BetMGM Sportsbook", officialUrl: "https://sports.betmgm.com/", affiliateUrl: "" },
+      betmgm: { enabled: false, name: "BetMGM Sportsbook", officialUrl: "https://sports.betmgm.com/", affiliateUrl: "" },
     },
   },
 };

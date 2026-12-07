@@ -507,14 +507,15 @@ for (const lg of ["nfl", "nba"]) {
   const dkfdLinks = p => p.$$eval("a[href]", as => as.map(a => a.href).filter(h => /draftkings|fanduel|betmgm/i.test(h)));
   { // Florida visitor via (stubbed) geo-IP lookup
     const { ctx, p, seen } = await mk(FL_RESP);
-    await p.goto(BASE, { waitUntil: "networkidle" }); await p.waitForSelector("[data-offers]", { timeout: 15000 }).catch(() => {});
+    await p.goto(BASE, { waitUntil: "networkidle" }); await p.waitForSelector(".slate", { timeout: 15000 }).catch(() => {});
     const o = await offers(p);
-    check(o && JSON.stringify(o.books) === '["hardrockbet"]' && /Hard Rock Bet/.test(o.text), `FL home: only Hard Rock Bet offer (${o && o.books})`, "geo");
-    check(o && /21\+/.test(o.text) && /Gambling problem\? Call 1-833-PLAYWISE \(Florida\) or 1-800-GAMBLER/.test(o.text), "FL offer shows 21+, 1-833-PLAYWISE first, then 1-800-GAMBLER", "geo");
-    check(o && /may earn a commission from sportsbook links/.test(o.text) && /never changes the odds/.test(o.text) && /state-specific/.test(o.text), "FL offer: short affiliate disclosure", "geo");
+    const flPage = await p.evaluate(() => ({ intro: (document.querySelector(".intro-rg") || {}).innerText || "", app: (document.querySelector("#app") || {}).innerText || "", ads: document.querySelectorAll("[data-ad-label]").length, sections: document.querySelectorAll("section.offers").length }));
+    check(!o && !flPage.sections && flPage.ads === 0, "FL home: promo section, cards and Ad labels are off", "geo");
+    check(/21\+/.test(flPage.intro) && /1-833-PLAYWISE/.test(flPage.intro) && /1-800-GAMBLER/.test(flPage.intro), "FL intro keeps 21+, 1-833-PLAYWISE and 1-800-GAMBLER", "geo");
+    check(!/No Sweat|bonus bets|Bet \$5/.test(flPage.app) && /Hard Rock Bet/.test(flPage.app), "FL home: no promo copy; Hard Rock Bet still named", "geo");
     const flFoot = await p.$eval("[data-rg-local]", e => ({ hidden: e.hidden, t: e.innerText }));
     check(!flFoot.hidden && /PLAYWISE/.test(flFoot.t), "FL footer: Florida helpline line shown", "geo");
-    check(o && o.hrefs[0] === "https://www.hardrock.bet/" && /Bet \$5, get up to \$500 in No Sweat Bets/.test(o.text) && /Hard Rock Bet · legal online in FL/.test(o.text) && !/free bets?/i.test(o.text) && !/DraftKings|FanDuel/.test(o.text), "FL offer: Hard Rock $500 line, legal in FL, no free bet", "geo");
+    check(!(await p.$$("a[href*='hardrock.bet']")).length, "FL home: no Hard Rock offer link", "geo");
     check(!(await dkfdLinks(p)).length, "FL home: no DraftKings/FanDuel/BetMGM links", "geo");
     check((await p.$eval("#stateBtn .st-l", e => e.textContent)) === "FL" && seen.some(u => /ipdata/.test(u)), "FL: lookup used (stubbed) and header shows FL", "geo");
     const cached = await p.evaluate(() => JSON.parse(localStorage.getItem("ls-geo") || "{}"));
@@ -526,46 +527,46 @@ for (const lg of ["nfl", "nba"]) {
       const dkHead = g.heads.find(h => /DraftKings/.test(h)) || "";
       check(/Not available in FL/.test(dkHead) && g.naCols >= 1 && g.bestNa === 0, `FL game: DraftKings column labeled "Not available in FL", never highlighted best (${dkHead})`, "geo");
       check(g.heads.findIndex(h => /Hard Rock/.test(h)) < g.heads.findIndex(h => /DraftKings/.test(h)), "FL game: Hard Rock Bet column first", "geo");
-      check(JSON.stringify(g.offer) === '["hardrockbet"]' && !(await dkfdLinks(p)).length, "FL game: Hard Rock offer only, no DK/FD links", "geo");
+      check(JSON.stringify(g.offer) === "[]" && !(await dkfdLinks(p)).length && !(await p.$$("a[href*='hardrock.bet']")).length, "FL game: no offer cards and no sportsbook links", "geo");
       // manual override through the picker: New Jersey
       await p.click("#stateBtn"); await p.waitForSelector("#stateDlg[open] #stSel");
       await p.selectOption("#stSel", "NJ"); await p.click("#stSave"); await p.waitForTimeout(600);
       const nj = await offers(p);
-      check(nj && JSON.stringify([...nj.books].sort()) === '["betmgm","draftkings","fanduel","hardrockbet"]', `override NJ: all four offers incl. BetMGM (${nj && nj.books})`, "geo");
-      const mgm = nj && nj.cards.find(c => c.book === "betmgm");
-      check(mgm && mgm.href === "https://sports.betmgm.com/" && /21\+/.test(nj.text) && /1-800-GAMBLER/.test(nj.text) && !/\$\d|bonus|promo/i.test(mgm.text), "NJ: BetMGM official link, 21+ and helpline, no bonus claims on the BetMGM card", "geo");
+      const njFoot = await p.evaluate(() => (document.querySelector("#siteFooter") || {}).innerText || "");
+      check(!nj && !(await p.$$("section.offers")).length, `override NJ: still no promo cards (${nj && nj.books})`, "geo");
+      check(/21\+/.test(njFoot) && /1-800-GAMBLER/.test(njFoot), "NJ: footer keeps 21+ and 1-800-GAMBLER outside the promo block", "geo");
       check(!(await p.$$eval(".books thead th", ths => ths.filter(t => /BetMGM/i.test(t.innerText)).length)), "NJ game: no BetMGM odds column", "geo");
-      check(nj && /Call or text 1-800-GAMBLER/.test(nj.text) && !/PLAYWISE/.test(nj.text) && /may earn a commission/.test(nj.text), "NJ offer: 1-800-GAMBLER only + affiliate disclosure", "geo");
+      check(!/PLAYWISE/.test(njFoot), "NJ footer helpline is not the Florida line", "geo");
       check(await p.$eval("[data-rg-local]", e => e.hidden && getComputedStyle(e).display === "none"), "NJ footer: Florida helpline line hidden", "geo");
       check(await p.evaluate(() => localStorage.getItem("ls-state")) === "NJ" && (await p.$$(".books th.na-col")).length === 0, "override NJ saved; no columns marked unavailable", "geo");
-      await p.reload({ waitUntil: "networkidle" }); await p.waitForSelector("[data-offers]", { timeout: 15000 }).catch(() => {});
-      check(((await offers(p)) || {}).books?.length === 4, "override persists over the FL lookup after reload", "geo");
+      await p.reload({ waitUntil: "networkidle" }); await p.waitForSelector(".books", { timeout: 15000 }).catch(() => {});
+      check((await p.evaluate(() => localStorage.getItem("ls-state"))) === "NJ" && !(await offers(p)), "override persists over the FL lookup after reload, still with no cards", "geo");
       // non-legal state
       await p.click("#stateBtn"); await p.selectOption("#stSel", "TX"); await p.click("#stSave"); await p.waitForTimeout(600);
       const tx = await offers(p);
-      check(tx && tx.status === "notlegal" && !tx.books.length && /isn't legal in Texas/.test(tx.text) && !(await dkfdLinks(p)).length && !(await p.$$("a[href*='hardrock.bet']")).length, "TX: no offers, neutral note, no sportsbook links", "geo");
-      // Nevada: BetMGM hidden by choice -> neutral note, no sportsbook links
+      check(!tx && !(await dkfdLinks(p)).length && !(await p.$$("a[href*='hardrock.bet']")).length, "TX: no promo section and no sportsbook links", "geo");
+      // Nevada: BetMGM hidden by choice, no sportsbook links
       await p.click("#stateBtn"); await p.selectOption("#stSel", "NV"); await p.click("#stSave"); await p.waitForTimeout(600);
       const nv = await offers(p);
-      check(nv && nv.status === "nobooks" && !nv.books.length && /don't show sportsbook offers in Nevada/.test(nv.text) && !(await dkfdLinks(p)).length, `NV: no offers (no BetMGM), neutral note (${nv && nv.status})`, "geo");
+      check(!nv && !(await dkfdLinks(p)).length, "NV: no promo section and no sportsbook links", "geo");
       // back to automatic
       await p.click("#stateBtn"); await p.selectOption("#stSel", ""); await p.click("#stSave"); await p.waitForTimeout(600);
-      check(((await offers(p)) || {}).books?.join() === "hardrockbet", "picker 'Automatic' returns to the FL lookup", "geo");
+      check(!(await offers(p)) && (await p.$eval("#stateBtn .st-l", e => e.textContent)) === "FL", "picker 'Automatic' returns to the FL lookup with no cards", "geo");
     }
     await ctx.close();
   }
   { // lookup fails -> unknown: no offers until a state is picked
     const { ctx, p } = await mk("fail");
-    await p.goto(BASE, { waitUntil: "networkidle" }); await p.waitForSelector("[data-offers]", { timeout: 15000 }).catch(() => {});
+    await p.goto(BASE, { waitUntil: "networkidle" }); await p.waitForSelector(".slate", { timeout: 15000 }).catch(() => {});
     const o = await offers(p);
-    check(o && o.status === "unknown" && !o.books.length && !(await dkfdLinks(p)).length, "lookup failure: no offers, prompt to pick a state", "geo");
+    check(!o && !(await dkfdLinks(p)).length, "lookup failure: no promo section", "geo");
     await ctx.close();
   }
   { // non-US visitor
     const { ctx, p } = await mk({ country_code: "CA", region_code: "ON" });
-    await p.goto(BASE, { waitUntil: "networkidle" }); await p.waitForSelector("[data-offers]", { timeout: 15000 }).catch(() => {});
+    await p.goto(BASE, { waitUntil: "networkidle" }); await p.waitForSelector(".slate", { timeout: 15000 }).catch(() => {});
     const o = await offers(p);
-    check(o && o.status === "nonus" && !o.books.length, "non-US visitor: no offers", "geo");
+    check(!o, "non-US visitor: no promo section", "geo");
     await ctx.close();
   }
   { // production host: the beacon is injected (stubbed here, never sent to Cloudflare), with the configured token

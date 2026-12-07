@@ -66,6 +66,8 @@ for (const f of copyFiles) {
     check(src.includes(FD_OFFER), "config.js: FanDuel card is Bet $5, get $200 in bonus bets");
     check(src.includes(FD_DETAIL), "config.js: FanDuel detail is $20 a day for 10 days, 24-hour expiry, new users, ends Dec 31");
     check(src.includes('endsAt: "2026-12-31T23:59:00-05:00"'), "config.js: FanDuel card ends Dec 31, 2026 at 11:59 PM ET");
+    check(/offers:\s*\{\s*enabled:\s*false/.test(src), "config.js: offers.enabled is false");
+    check(/hardrockbet:\s*\{\s*enabled:\s*false/.test(src) && /draftkings:\s*\{\s*enabled:\s*false/.test(src) && /fanduel:\s*\{\s*enabled:\s*false/.test(src) && /betmgm:\s*\{\s*enabled:\s*false/.test(src), "config.js: each book enabled is false");
     check(!/free bets?/i.test(src) && !/\bguaranteed\b/i.test(src) && !/League Pass/.test(src), "config.js: no free bet, guaranteed, or League Pass offer");
     src = src.split(DK_OFFER).join("").split(HR_OFFER).join("").split(FD_OFFER).join("").split(FD_DETAIL).join("");
     check(!/\$200/.test(src) && !/\$\d/.test(src), "config.js: no dollar amounts outside the pinned book offers");
@@ -107,40 +109,93 @@ const visit = async (st, url = BASE) => {
   await ctx.addInitScript(s => { localStorage.setItem("ls-age-ok", "1"); if (s) localStorage.setItem("ls-state", s); else localStorage.removeItem("ls-state"); }, st);
   await ctx.route(/ipdata\.info|cloudflareinsights|cdn-cgi\/rum|espncdn|site\.web\.api\.espn|site\.api\.espn|googleapis|gstatic/, r => r.abort());
   const p = await ctx.newPage(); await p.goto(url, { waitUntil: "domcontentloaded" });
-  await p.waitForSelector("[data-offers]", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
+  await p.waitForSelector(".slate, #app h1", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400);
   const r = await p.evaluate(() => { const c = document.querySelector("[data-offers]"), f = document.querySelector("[data-rg-local]");
+    const intro = document.querySelector(".intro-rg");
+    const tools = document.querySelector(".tools");
     return { status: c ? c.dataset.status || "ok" : null, books: c ? [...c.querySelectorAll("[data-book]")].map(a => a.dataset.book) : [], text: c ? c.innerText : "",
       tels: c ? [...c.querySelectorAll("a[href^='tel:']")].map(a => a.getAttribute("href")) : [], disc: !!(c && c.querySelector(".of-disc a[href='affiliate-disclosure.html']")),
-      ads: c ? [...c.querySelectorAll("a[data-book]")].map(a => (a.querySelector("[data-ad-label]") || {}).innerText || "") : [],
+      ads: [...document.querySelectorAll("[data-ad-label]")].map(a => a.innerText),
+      sections: document.querySelectorAll("section.offers").length,
+      heading: (document.querySelector(".offers h3") || {}).textContent || "",
+      gap: !!(tools && tools.nextElementSibling && tools.nextElementSibling.classList.contains("offers")),
+      intro: intro ? intro.innerText : "",
+      app: (document.querySelector("#app") || {}).innerText || "",
       footHTML: f ? f.innerHTML : "", footPx: f ? parseFloat(getComputedStyle(f).fontSize) : 0,
       foot: f ? { hidden: f.hidden && getComputedStyle(f).display === "none", t: f.innerText } : null }; });
   await ctx.close(); return r;
 };
+const quiet = r => !r.sections && !r.books.length && !r.heading && !r.ads.length && !r.gap && !/No Sweat|bonus bets|Bet \$5/.test(r.text + r.app);
 try {
   const fl = await visit("FL");
-  check(JSON.stringify(fl.books) === '["hardrockbet"]', `FL: Hard Rock Bet only (${fl.books})`);
-  check(/21\+/.test(fl.text) && fl.tels[0] === "tel:18337529947" && fl.tels.includes("tel:18004262537"), `FL offer: 21+, 1-833-PLAYWISE first then 1-800-GAMBLER (${fl.tels})`);
-  check(fl.disc && /may earn a commission from sportsbook links/.test(fl.text) && /never changes the odds/.test(fl.text) && /state-specific/.test(fl.text), "FL offer: short affiliate disclosure");
+  check(quiet(fl), `FL: no promo section, heading, card, or Ad label (${fl.books} ${fl.heading})`);
+  check(/21\+/.test(fl.intro) && /1-833-PLAYWISE/.test(fl.intro) && /1-800-GAMBLER/.test(fl.intro), `FL intro keeps 21+ and both helplines`);
   check(fl.foot && !fl.foot.hidden && /PLAYWISE/.test(fl.foot.t), "FL footer: Florida helpline");
-  check(!fl.books.some(b => /draftkings|fanduel/.test(b)) && !/DraftKings|FanDuel/.test(fl.text), `FL: no DraftKings/FanDuel offer or sign-up link (${fl.books})`);
-  check(fl.ads.length === fl.books.length && fl.ads.every(t => t === "Ad · We may earn a commission · 21+"), `FL: "Ad · We may earn a commission · 21+" on every sportsbook link (${fl.ads})`);
+  check(/Hard Rock Bet/.test(fl.app) && /not in FL/.test(fl.app) && !/Bet \$5/.test(fl.app), "FL home still names Hard Rock Bet and marks DK and FD not in FL");
   check(fl.footPx >= 14, `footer helpline at body-text size (${fl.footPx}px)`);
   const nj = await visit("NJ");
-  check(nj.books.includes("betmgm") && nj.books.includes("hardrockbet"), `NJ: four books (${nj.books})`);
-  check(JSON.stringify(nj.tels) === '["tel:18004262537"]' && /21\+/.test(nj.text) && nj.disc, `NJ offer: 21+, 1-800-GAMBLER only, disclosure (${nj.tels})`);
+  check(quiet(nj), `NJ: no promo cards (${nj.books})`);
+  check(/21\+/.test(nj.intro) && /1-800-GAMBLER/.test(nj.intro), "NJ intro keeps 21+ and 1-800-GAMBLER");
   check(nj.foot && nj.foot.hidden, "NJ footer: no Florida line");
-  check(nj.ads.length === nj.books.length && nj.ads.length >= 2 && nj.ads.every(t => /^Ad · We may earn a commission · 21\+$/.test(t)), `NJ: ad label on every sportsbook link (${nj.ads.length}/${nj.books.length})`);
   const nv = await visit("NV");
-  check(!nv.books.includes("betmgm"), `NV: BetMGM hidden (${nv.books})`);
+  check(quiet(nv) && !nv.books.includes("betmgm"), `NV: no BetMGM card (${nv.books})`);
   const ny = await visit("NY");
-  check(ny.tels[0] === "tel:18778467369" && ny.foot && !ny.foot.hidden && /New York: call 1-877-8-HOPENY/.test(ny.foot.t), `NY: HOPEline in offer and footer (${ny.tels})`);
+  check(quiet(ny), "NY: no promo cards");
+  check(ny.foot && !ny.foot.hidden && /New York: call 1-877-8-HOPENY/.test(ny.foot.t), `NY footer: HOPEline (${ny.foot && ny.foot.t})`);
   check(/or text HOPENY \(467369\)/.test(ny.foot.t) && /href="sms:467369"/.test(ny.footHTML), "NY footer: call or text HOPENY");
   const mi = await visit("MI");
-  check(mi.tels[0] === "tel:18004262537" && mi.foot.hidden, "MI: 1-800-GAMBLER (MGCB's chosen line)");
+  check(quiet(mi) && mi.foot.hidden && /1-800-GAMBLER/.test(mi.intro), "MI: no cards, 1-800-GAMBLER on the page, no Florida footer line");
   const ca = await visit("CA");
-  check(ca.status === "notlegal" && /21\+/.test(ca.text) && ca.tels.includes("tel:18004262537") && !ca.books.length, `CA (not legal): no books, 21+ and helpline (${ca.status})`);
+  check(quiet(ca) && /21\+/.test(ca.intro) && /1-800-GAMBLER/.test(ca.intro), `CA (not legal): no promo box, 21+ and helpline stay (${ca.status})`);
   const none = await visit(null);
-  check(none.foot && !none.foot.hidden && /PLAYWISE/.test(none.foot.t), "unknown state: static footer kept (GAMBLER + Florida)");
+  check(quiet(none) && none.foot && !none.foot.hidden && /PLAYWISE/.test(none.foot.t), "unknown state: no promo cards, static footer kept (GAMBLER + Florida)");
+
+  // One book switched on renders only that card, and only where that book is legal.
+  const switched = async (st, key) => {
+    const ctx = await browser.newContext();
+    await ctx.addInitScript(({ st, key }) => {
+      localStorage.setItem("ls-age-ok", "1");
+      localStorage.setItem("ls-state", st);
+      let cfg;
+      Object.defineProperty(window, "SITE_CONFIG", {
+        configurable: true,
+        get() { return cfg; },
+        set(v) {
+          cfg = v;
+          if (v && v.offers) {
+            v.offers.enabled = true;
+            if (v.offers.books && v.offers.books[key]) v.offers.books[key].enabled = true;
+          }
+        },
+      });
+    }, { st, key });
+    await ctx.route(/ipdata\.info|cloudflareinsights|cdn-cgi\/rum|espncdn|site\.web\.api\.espn|site\.api\.espn|googleapis|gstatic/, r => r.abort());
+    const p = await ctx.newPage();
+    await p.goto(BASE, { waitUntil: "domcontentloaded" });
+    await p.waitForSelector(".slate, [data-offers]", { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    const r = await p.evaluate(() => {
+      const c = document.querySelector("[data-offers]");
+      return {
+        books: c ? [...c.querySelectorAll("[data-book]")].map(a => a.dataset.book) : [],
+        text: c ? c.innerText : "",
+        sections: document.querySelectorAll("section.offers").length,
+        ads: [...document.querySelectorAll("[data-ad-label]")].map(a => a.innerText),
+        app: (document.querySelector("#app") || {}).innerText || "",
+      };
+    });
+    await ctx.close();
+    return r;
+  };
+  const paFd = await switched("PA", "fanduel");
+  check(JSON.stringify(paFd.books) === '["fanduel"]' && /Bet \$5, get \$200 in bonus bets/.test(paFd.text) && !/Hard Rock|DraftKings|BetMGM/.test(paFd.text), `PA switch: only the FanDuel card (${paFd.books})`);
+  check(paFd.ads.length === 1 && paFd.ads[0] === "Ad · We may earn a commission · 21+", `PA switch: Ad label only on that card (${paFd.ads})`);
+  const flFd = await switched("FL", "fanduel");
+  check(!flFd.books.length && !flFd.sections && /Hard Rock Bet/.test(flFd.app), `FL switch: FanDuel card hidden, Hard Rock still named in odds (${flFd.books})`);
+  const flHr = await switched("FL", "hardrockbet");
+  check(JSON.stringify(flHr.books) === '["hardrockbet"]' && /No Sweat Bets/.test(flHr.text) && !/DraftKings|FanDuel|BetMGM/.test(flHr.text), `FL switch: only the Hard Rock card (${flHr.books})`);
+  const nyHr = await switched("NY", "hardrockbet");
+  check(!nyHr.books.includes("hardrockbet") && !/No Sweat/.test(nyHr.text), `NY switch: Hard Rock card hidden where it isn't legal (${nyHr.books})`);
 
   // ---- state helpline outside the offers card: 404, Pro, Value, alert sheet, homepage intro (all via GeoCore.rgCallHTML)
   const spots = async (st, url, sel, prep) => {

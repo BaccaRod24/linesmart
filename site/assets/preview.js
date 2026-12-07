@@ -28,7 +28,12 @@
       note.hidden = !out.length;
       note.textContent = out.length ? `${names.join(" and ")} ${out.length > 1 ? "aren't" : "isn't"} available in ${ev.stateName}; ${out.length > 1 ? "their" : "its"} odds are shown for price comparison only.` : "";
     }
-    const slot = document.getElementById("pvOffers"); if (slot) slot.innerHTML = geo.offersHTML("preview");
+    const slot = document.getElementById("pvOffers");
+    if (slot) {
+      const html = geo.offersHTML("preview");
+      slot.innerHTML = html;
+      slot.hidden = !html;
+    }
     ufcStatic();
   }
   window.LSPreview = { ufcStatic };

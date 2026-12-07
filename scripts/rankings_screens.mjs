@@ -96,7 +96,7 @@ for (const [file, width, height, hash, view, lg, need] of shots) {
   if (!/1-800-GAMBLER|1-833-PLAYWISE/.test(text)) fails.push(file + " missing helpline");
   if (!/Hard Rock Bet is the only legal online sportsbook/.test(text)) fails.push(file + " missing Florida line");
   if (/DraftKings and FanDuel are available in Florida|legal in Florida/.test(text) && !/not available in Florida/.test(text)) fails.push(file + " implies DK/FD are legal");
-  if (await page.locator("[data-ad-label]").count() < 1) fails.push(file + " missing Ad label");
+  if (await page.locator("[data-ad-label], section.offers").count() > 0) fails.push(file + " still shows a promo card or Ad label");
   if (view === "season" && need && !need.test(table)) fails.push(file + " missing the ranked stat");
   if (view === "season" && await page.locator("#proRankings th.rk-on").count() !== 1) fails.push(file + " should highlight one stat column");
   if (/pos=QB/.test(hash) && view === "season") {

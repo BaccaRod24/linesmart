@@ -9,6 +9,7 @@
  *   available: book keys legal there (offer order; Hard Rock first), unavailable: book keys NOT legal there
  *   (only when the state is known), offers: [{ key, name, url, affiliate, offer, detail, endsAt }], defaultBook, note }
  * Offers are only ever built for books in `available`, so a state where a book isn't legal can't get its CTA.
+ * A card is included only when cfg.enabled === true and that book's enabled === true (both default off).
  * A book with endsAt drops out of offers at that instant. It stays in available, so the odds column is unchanged.
  * evaluate(doc, offersCfg, loc, now): now is a ms timestamp or Date; omitted means Date.now(). */
 (function (root, factory) {
@@ -55,7 +56,8 @@
 
   function offerFor(key, cfg, now) {
     const b = ((cfg || {}).books || {})[key];
-    if (!b) return null;
+    // Missing `enabled` is off, so a book comes back only when its flag is set true.
+    if (!b || b.enabled !== true) return null;
     const url = b.affiliateUrl || b.officialUrl || "";
     if (!/^https:\/\//.test(url)) return null;
     const t = now == null ? Date.now() : (now instanceof Date ? now.getTime() : Number(now));
@@ -76,7 +78,7 @@
     const available = order.filter(k => legalBooks.has(k));
     const unavailable = BOOK_KEYS.filter(k => !legalBooks.has(k));
     const status = !st.onlineLegal ? "notlegal" : available.length ? "ok" : "nobooks";
-    const offers = cfg && cfg.enabled === false ? [] : available.map(k => offerFor(k, cfg, now)).filter(Boolean);
+    const offers = cfg && cfg.enabled === true ? available.map(k => offerFor(k, cfg, now)).filter(Boolean) : [];
     return { ...base, status, state: code, stateName: st.name, available, unavailable, offers, defaultBook: available[0] || null, note: st.note || null, uncertain: !!st.uncertain };
   }
 

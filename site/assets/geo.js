@@ -2,7 +2,8 @@
  * - State = manual pick ("Your state" picker, localStorage ls-state) > cached geo-IP lookup (ls-geo, TTL from config)
  *   > unknown. The lookup is a free keyless HTTPS call (SITE_CONFIG.geo.url) that only runs on the production hosts
  *   (or when localStorage ls-geo-force = "1", used by tests with a stubbed response). Failure = unknown: no offers.
- * - Offers card: only books legal online in that state, each with 21+ and 1-800-GAMBLER. Links go to the book's
+ * - Offers card: only when offers.enabled and that book's enabled are both true, and only in states where
+ *   the book is legal. Otherwise offersHTML returns nothing (no heading, no empty card). Links go to the book's
  *   official site until an affiliate URL is configured. [data-rg-call] spans (LSGeo.rgSpan) show the state helpline. Fires window "ls-state-change" when the state changes. */
 (function () {
   "use strict";
@@ -180,9 +181,17 @@
   window.addEventListener("ls-state-change", updateRGCalls);
   // short affiliate disclosure, always shown with sportsbook offers (the full "Ad" line replaces it once affiliate links are on)
   const DISC = `<p class="of-disc" role="note">LineSmart may earn a commission from sportsbook links. It never changes the odds we show. Offers are state-specific. <a href="affiliate-disclosure.html">Affiliate disclosure</a></p>`;
-  // compact ad label on every outbound sportsbook link (odds cells never link out, so they don't carry it)
+  // compact ad label on every outbound sportsbook link (odds cells never link out, so they don't carry it).
+  // It lives inside the card, so it is absent while the cards are off.
   const AD = `<span class="of-ad" data-ad-label>Ad · We may earn a commission · 21+</span>`;
+  // Both switches have to be on. A missing flag is off.
+  function offersOn() {
+    if (!OC || OC.enabled !== true) return false;
+    const books = OC.books || {};
+    return Object.keys(books).some(k => books[k] && books[k].enabled === true);
+  }
   function offersHTML(ctx) {
+    if (!offersOn()) return "";
     const ev = current();
     const change = `<button type="button" class="lnk of-change" data-state-pick>${ev.state ? `Your state: <b>${esc(ev.state)}</b> · Change` : "Pick your state"}</button>`;
     if (ev.status === "ok" && ev.offers.length) {
@@ -198,6 +207,8 @@
         }).join("")}</div>
         ${RG(ev.stateName, ev.state)}${aff || DISC}</section>`;
     }
+    // A known state with legal books but no enabled card: no heading and no empty box.
+    if (ev.status === "ok") return "";
     const msg = ev.status === "notlegal" ? `Online sports betting isn't legal in ${esc(ev.stateName)}, so we don't show sportsbook offers there. Odds and stats are for reference only.`
       : ev.status === "nobooks" ? `We don't show sportsbook offers in ${esc(ev.stateName)}. Odds are for reference only.`
       : ev.status === "nonus" ? "You appear to be outside the US. We only show sportsbook offers in US states where they're legal."

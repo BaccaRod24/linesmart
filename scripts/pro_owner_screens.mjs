@@ -110,7 +110,7 @@ const hot = await desk.page.locator("[data-pro-owner]").innerText();
 if (!/21\+/.test(hot)) errors.push("hot missing 21+");
 if (!/Hard Rock Bet is the only legal online sportsbook/.test(hot)) errors.push("hot missing Florida line");
 const books = await desk.page.locator("[data-offers] [data-book]").evaluateAll(els => els.map(e => e.dataset.book));
-if (books.some(b => b !== "hardrockbet")) errors.push("hot offer books " + books.join(","));
+if (books.length) errors.push("hot still shows offer cards " + books.join(","));
 await shot(phone.page, "#/owner/hot?lg=nfl", "owner_hot_mobile.png", "[data-screen='hot']");
 await desk.ctx.close();
 await phone.ctx.close();

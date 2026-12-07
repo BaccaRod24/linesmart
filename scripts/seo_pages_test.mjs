@@ -97,18 +97,24 @@ try {
     const view = async st => {
       await setState(st);
       await page.goto(BASE + gpath);
-      await page.waitForSelector("#app .books, #app section.offers, #app .offers", { timeout: 15000 }).catch(() => {});
+      await page.waitForSelector("#app .match", { timeout: 15000 }).catch(() => {});
+      await page.waitForSelector("#app h3, #app .noline, #app table.books", { timeout: 15000 }).catch(() => {});
       await page.waitForTimeout(500);
-      return page.evaluate(() => ({ offers: [...document.querySelectorAll("section.offers")].map(e => e.innerText).join(" | "), path: location.pathname, hash: location.hash,
+      return page.evaluate(() => ({ offers: [...document.querySelectorAll("section.offers, .of-book")].map(e => e.innerText).join(" | "),
+        app: (document.querySelector("#app") || {}).innerText.replace(/\s+/g, " ") || "",
+        ads: document.querySelectorAll("[data-ad-label]").length,
+        rg: /21\+/.test(document.body.innerText) && /1-800-GAMBLER/.test(document.body.innerText),
+        path: location.pathname, hash: location.hash,
         title: document.title, canon: (document.querySelector('link[rel="canonical"]') || {}).href }));
     };
     const fl = await view("FL");
     check(fl.path === "/" + gpath && fl.hash === "", `game page stays on its real URL (${fl.path}${fl.hash})`);
-    check(/Hard Rock/.test(fl.offers) && !/DraftKings|FanDuel|BetMGM|Caesars|Fanatics/i.test(fl.offers), `FL: offers show Hard Rock Bet only (${fl.offers.slice(0, 140)})`);
+    check(!fl.offers && fl.ads === 0 && fl.rg, `FL: no offer cards, 21+ and helpline stay (${fl.offers.slice(0, 80)})`);
+    check(/Hard Rock/.test(fl.app) && /Florida/.test(fl.app) && !/Bet \$5|No Sweat|bonus bets/.test(fl.app), `FL odds still name Hard Rock and Florida, with no promo copy (${fl.app.slice(0, 180)})`);
     const nv = await view("NV");
-    check(!/BetMGM/i.test(nv.offers), `NV: no BetMGM offer (${nv.offers.slice(0, 120)})`);
+    check(!nv.offers && !/BetMGM/i.test(nv.offers), `NV: no offer cards (${nv.offers.slice(0, 80)})`);
     const nj = await view("NJ");
-    check(/DraftKings|FanDuel/.test(nj.offers), `NJ: DraftKings/FanDuel offers (${nj.offers.slice(0, 120)})`);
+    check(!nj.offers && nj.ads === 0, `NJ: no offer cards (${nj.offers.slice(0, 80)})`);
     check(nj.canon === BASE.replace(/\/$/, "").replace(/^http:\/\/localhost:\d+/, "https://linesmart.app") + "/" + gpath || /linesmart\.app/.test(nj.canon), `canonical stays the real URL (${nj.canon})`);
     // #/ route with a real URL -> location replaced by that URL
     await page.goto(BASE + `#/g/${lg}/${gid}`);

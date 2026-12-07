@@ -112,7 +112,7 @@
           return;
         }
         const wrap = table.closest(".tbl-wrap") || table;
-        wrap.replaceWith(Object.assign(document.createElement("div"), { className: "noline", textContent: "No Hard Rock Bet line for this game." }));
+        wrap.replaceWith(Object.assign(document.createElement("div"), { className: "noline", textContent: "No Hard Rock Bet line for this fight." }));
       });
       const stripAm = s => s.replace(AM_ODDS, "$1").replace(/[ \t]{2,}/g, " ").replace(/\s*·\s*$/, "").trim();
       root.querySelectorAll("p, span.na, td.num").forEach(el => {

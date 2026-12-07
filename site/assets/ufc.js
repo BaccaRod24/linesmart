@@ -90,7 +90,7 @@
     const locked = !geoState() || florida();
     const foot = heldGame(g) ? `<div class="tfoot uf-res"><span>${esc(heldText(g))}</span></div>` : g.state === "post" ? `<div class="tfoot uf-res"><span>${esc(resultLine(g))}</span></div>`
       : locked
-        ? (o ? `<div class="tfoot"><span class="bk">Hard Rock Bet</span><span class="hint">${g.rounds || 3} rds</span></div>` : `<div class="noline">No Hard Rock Bet line for this game.</div>`)
+        ? (o ? `<div class="tfoot"><span class="bk">Hard Rock Bet</span><span class="hint">${g.rounds || 3} rds</span></div>` : `<div class="noline">No Hard Rock Bet line for this fight.</div>`)
         : o ? `<div class="tfoot"><span class="bk${window.LSGeo && !window.LSGeo.isAvailable(window.LSGeo.providerKey(o.provider)) ? " bk-na" : ""}"${window.LSGeo && window.LSGeo.naLabel(window.LSGeo.providerKey(o.provider)) ? ` title="${esc(window.LSGeo.naLabel(window.LSGeo.providerKey(o.provider)))}"` : ""}>${esc(bookLabel(o.provider) || "provider n/a")}</span>${(g.books || {}).hardrockbet && !(g.books.hardrockbet.stale) ? '<span class="bk hr">Hard Rock Bet</span>' : ""}<span class="hint">${g.rounds || 3} rds</span></div>`
       : `<div class="noline">Lines not posted yet</div>`;
     return `<a class="game bout c${cols.length}" href="#/g/${key}/${g.id}" aria-label="${esc(g.name)}">

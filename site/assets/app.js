@@ -1363,7 +1363,7 @@
     const fl = visitorFlorida();
     const live = g.state === "in";
     const hr = fl ? postedBook(g, "hardrockbet") : null;
-    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">${live ? "Off board, live" : "No Hard Rock Bet line for this game."}</div></div>`;
+    if (fl && !hr) return `<div class="card"><h3>Current line · Hard Rock Bet</h3><div class="noline">${live ? "Off board, live" : (kind === "mma" ? "No Hard Rock Bet line for this fight." : "No Hard Rock Bet line for this game.")}</div></div>`;
     const o = fl ? hr : (live ? (postedBook(g, "hardrockbet") || postedBook(g, "draftkings") || postedBook(g, "fanduel")) : g.odds);
     if (!o) return live
       ? `<div class="card"><h3>Current line</h3><div class="noline">Off board, live</div></div>`

@@ -104,6 +104,18 @@
     const g = G();
     return !!(g && g.isAvailable && g.isAvailable(key));
   };
+  /** Florida drops a prop Hard Rock Bet did not post. The line, the open, and the book list are Hard Rock's, so a gap, a move, or a hot streak cannot be graded on DraftKings or FanDuel. */
+  function flPropRows(rows) {
+    if (!flState()) return rows || [];
+    const out = [];
+    for (const r of rows || []) {
+      const hr = (r.books || []).find(b => b && b.key === "hardrockbet" && isNum(b.line));
+      if (!hr) continue;
+      out.push(Object.assign({}, r, { line: hr.line, open: null, books: [hr] }));
+    }
+    return out;
+  }
+  const flEmpty = () => `<p class="pro-empty">No Hard Rock Bet line for these props.</p>`;
   const bookName = key => showBook(key) ? `${esc((F().BOOK_NAME)[key] || key)}${bookBits(key).label ? ` <span class="na-st">${esc(bookBits(key).label)}</span>` : ""}` : "";
   const flNote = () => `<p class="note"><b>Florida:</b> Hard Rock Bet is the only legal online sportsbook there.</p>`;
 
@@ -569,7 +581,7 @@
     const docs = await propsDocs();
     const f = hotState();
     const labels = H.SPORT_LABEL;
-    const all = H.collect(docs);
+    const all = flPropRows(H.collect(docs));
     const sportAll = all.filter(r => r.lg === f.lg);
     const filtered = H.applyFilters(all, f);
     const extra = H.sportList(docs).filter(k => !H.SPORT_FIRST.includes(k));
@@ -616,7 +628,7 @@
         const shownH = hot.slice(0, 12);
         if (shownH.length) lists += `<section class="card pro-frame" id="ppvHotStreaks"><h3 class="ppv-h">${PILL} Hot streaks <span class="st-sub">${hot.length} in this filter</span></h3>${playerGroups(shownH, h => `<div class="ppv-line pro-prop"><span><span class="vs-lg">${esc(h.team)}</span> <b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small><small>Past results only.</small></span></div>`)}<p class="note">Same rule as the props page: over in at least 4 of the last 5 games played, or the same share when fewer games are in the log. This is a count of past games, not a pick.</p></section>`;
       }
-      if (!lists) lists = EMPTY;
+      if (!lists) lists = flState() ? flEmpty() : EMPTY;
     }
     const offers = G() && G().offersHTML ? G().offersHTML("pro") : "";
     const src = Object.entries(docs).map(([k, d]) => `${labels[k] || k.toUpperCase()}`).join(", ");
@@ -1023,7 +1035,7 @@
     const docs = await propsDocs();
     const f = hotFilter(ctx);
     const labels = H.SPORT_LABEL;
-    const all = H.collect(docs);
+    const all = flPropRows(H.collect(docs));
     const sportAll = all.filter(r => r.lg === f.lg);
     const filtered = H.applyFilters(all, f);
     const teams = [...new Set(sportAll.map(r => r.team).filter(Boolean))].sort();
@@ -1057,7 +1069,7 @@
       const prefer = preferBooks();
       if (H.hotStreaks(sportAll, prefer).available) {
         const hot = H.hotStreaks(filtered, prefer).rows.slice(0, 8);
-        if (hot.length) lists += `<h3 class="ppv-h">Hot streaks</h3>${playerGroups(hot, h => `<div class="ppv-line pro-prop"><span><b>${esc(h.name)} · ${esc(h.label)}</b><small>${esc(h.text)} in the last games played</small></span></div>`)}<p class="note">Past results only, not a pick.</p>`;
+        if (hot.length) lists += `<h3 class="ppv-h">Hot streaks</h3>${playerGroups(hot, h => `<div class="ppv-line pro-prop"><span><b>${esc(h.name)} · ${esc(h.label)}</b><small>O/U ${esc(Pnum(h.gradedLine))} · ${esc(h.text)} in the last games played</small></span></div>`)}<p class="note">Past results only, not a pick.</p>`;
       }
     }
     const html = `${flNote()}<p class="note">Built from the props file already on the site. Nothing here calls the odds provider. Saved filters stay in this browser.</p>
@@ -1065,7 +1077,7 @@
       <form id="proHotSave" class="ppv-form"><label class="vf-sel"><span>Save this filter</span><input name="name" maxlength="40" placeholder="Name" aria-label="Saved filter name"></label><button type="submit" class="chip">Save in this browser</button></form>
       <p class="ppv-out" id="proHotErr" role="alert"></p>
       ${savedHtml ? `<h3 class="ppv-h">Saved filters</h3>${savedHtml}` : `<h3 class="ppv-h">Saved filters</h3>`}
-      ${lists || EMPTY}
+      ${lists || (flState() ? flEmpty() : EMPTY)}
       <p class="note"><span class="of-21">21+</span> A price gap is not a suggestion to bet either number.</p>`;
     place("pro-props-panel", "props", panel("Hot props", html), ["#lines-s", "#ppPlayer", ".sx-player", ".phero", "h1"]);
   }

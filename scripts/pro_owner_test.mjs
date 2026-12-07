@@ -558,7 +558,7 @@ async function quiet(page) {
   await page.goto(BASE + "props-fixture/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#pro-props-panel", { timeout: 15000 });
   const propsText = await page.locator("#pro-props-panel").innerText();
-  check(/Hot props/.test(propsText) && /Price gaps/.test(propsText) && /Alex Sample/.test(propsText) && /Saved filters/.test(propsText), "props page shows hot filters");
+  check(/Hot props/.test(propsText) && /Alex Sample/.test(propsText) && /24\.5/.test(propsText) && /Saved filters/.test(propsText) && !/DraftKings|FanDuel|22\.5/.test(propsText), "FL props panel keeps the Hard Rock streak and drops the other books (" + propsText.replace(/\s+/g, " ").slice(0, 180) + ")");
   await page.evaluate(() => { localStorage.removeItem("ls-sb-auth"); window.dispatchEvent(new Event("ls-auth")); });
   await page.waitForFunction(() => !document.querySelector("[data-pro-owner-nav]") && !document.querySelector("[data-pro-enhance]"), null, { timeout: 8000 });
   check(true, "sign-out removes Pro panels and the nav link");

@@ -2461,6 +2461,9 @@ a.contact-cta:hover{color:var(--accent)}
 /* ===== crawlable pages (scripts/seo_pages.py): league hubs, games, props, teams, UFC events/fighters ===== */
 .seo-page #app{min-height:40vh}
 .seo-more{max-width:980px;margin:8px auto 0;padding-bottom:8px}
+@media (max-width:760px){
+  .seo-more{padding-bottom:calc(var(--bnav-h, 54px) + 8px + env(safe-area-inset-bottom, 0px))}
+}
 .seo-more > section{margin-top:4px}
 .seo-more h2.section-title{margin-top:26px}
 .sx-score{font-size:var(--fs-2xl);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--mute);line-height:1;margin-top:6px}

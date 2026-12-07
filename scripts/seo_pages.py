@@ -1518,8 +1518,11 @@ class League:
         return bits
 
     def lines_brief(self, g):
-        """'PHI -6.5 · O/U 54.5' from the reference book."""
-        return " · ".join(self.lines_bits(g))
+        """'PHI -6.5 · O/U 54.5' from the reference book. A UFC bout with no Hard Rock line says so."""
+        bits = self.lines_bits(g)
+        if self.lg == "ufc" and not bits and not self.is_final(g) and g.get("state") != "post":
+            return "No Hard Rock Bet line for this fight"
+        return " · ".join(bits)
 
     def score_line(self, g):
         a, h = g["away"], g["home"]
@@ -2466,7 +2469,7 @@ def game_intro(L, g, gid):
             parts.append(move)
     elif not pv.has_line(g):
         if L.lg == "ufc":
-            parts.append("See current odds.")
+            parts.append("No Hard Rock Bet line for this fight.")
         else:
             names = _compare_book_names(L.lg)
             if names:

@@ -249,6 +249,8 @@ def odds_table(g, kind):
     if not cols:
         o = g.get("odds") or {}
         if not has_line(g):
+            if kind == "mma":
+                return '<div class="noline">No Hard Rock Bet line for this fight.</div>'
             return '<div class="noline">Lines not posted yet. This page updates with every data refresh.</div>'
         books, cols = {"espn": o}, ["espn"]
     name = lambda k: BOOK_NAME.get(k) or BN.display_book((g.get("odds") or {}).get("provider")) or "ESPN"

@@ -212,7 +212,7 @@ const ufc = await page.evaluate(() => {
   };
 });
 const flHit = ufc.fl.words.concat(ufc.fl.prices);
-check(!flHit.length && /No Hard Rock Bet line for this game\./.test(ufc.flCard) && /No Hard Rock Bet line for this game\./.test(ufc.flLines) && !ufc.flMove, "FL UFC cards and the fight line hide DraftKings, FanDuel and their prices (" + (flHit.join(",") || "clean") + ")");
+check(!flHit.length && /No Hard Rock Bet line for this fight\./.test(ufc.flCard) && /No Hard Rock Bet line for this fight\./.test(ufc.flLines) && !ufc.flMove, "FL UFC cards and the fight line hide DraftKings, FanDuel and their prices (" + (flHit.join(",") || "clean") + ")");
 check(/Hard Rock Bet/.test(ufc.flHrCard) && ufc.flHrCard.includes("154") && ufc.flHrCard.includes("1.5") && !ufc.flHrCard.includes("187"), "FL UFC card with a Hard Rock line shows that line (" + ufc.flHrCard.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 180) + ")");
 check(/Current line · Hard Rock Bet/.test(ufc.flLinesHr) && ufc.flLinesHr.includes("154") && !ufc.flLinesHr.includes("187"), "FL fight page leads with Hard Rock Bet when it has posted");
 check(/No Hard Rock Bet line/.test(ufc.flStatic) && !/187|227|DraftKings|FanDuel/.test(ufc.flStatic), "FL static UFC prices and the DraftKings summary are removed (" + ufc.flStatic.replace(/\s+/g, " ").slice(0, 160) + ")");

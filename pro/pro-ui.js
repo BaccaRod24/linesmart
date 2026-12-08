@@ -154,10 +154,19 @@
     const st = document.getElementById("glass-preview-css");
     if (st) st.remove();
   }
-  // Glass D preview. The class is set only when this bundle is live and the stored session is the owner.
+  function daylightOn() {
+    return document.documentElement.getAttribute("data-theme") === "daylight";
+  }
+  let glassThemeWatch = false;
+  function watchGlassTheme() {
+    if (glassThemeWatch || !window.MutationObserver) return;
+    glassThemeWatch = true;
+    new MutationObserver(() => applyGlass()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+  // Glass D preview. The class is set only when this bundle is live, the stored session is the owner, and the theme is not daylight.
   function applyGlass() {
     const css = window.__GLASS_CSS || "";
-    const on = glassReady && ownerAccount() && glassStoredOn() && !!css;
+    const on = glassReady && ownerAccount() && glassStoredOn() && !daylightOn() && !!css;
     document.documentElement.classList.toggle("glass-preview", on);
     let st = document.getElementById("glass-preview-css");
     if (!on) { if (st) st.remove(); return; }
@@ -1306,5 +1315,6 @@
     if (n !== paint) return;
   }
   window.LSProApp = { view, boot, hide, enhance, alertCap: window.ProFeatures.ACTIVE_PRO };
+  watchGlassTheme();
   applyGlass();
 })();

@@ -64,11 +64,17 @@ check(!!ownerEmail && ownerEmail.includes("@"), "owner check still lives in the 
   check(!bare.length, `every glass rule is under html.glass-preview${bare.length ? ": " + bare.slice(0, 6).join(" | ") : ""}`);
   check(!/(?:^|[;{}])\s*(font-size|font-family|font-weight|line-height|letter-spacing|padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|height|min-height|max-height|width|min-width|max-width)\s*:/i.test(stripped), "glass css sets no font, spacing, padding, margin, or size");
   check(!stripped.includes("--bnav-h") && !stripped.includes("#app"), "glass css does not touch --bnav-h or #app");
-  const bnav = stripped.match(/html\.glass-preview \.bnav\{[^}]*\}/g) || [];
+  const bnav = stripped.match(/html\.glass-preview:not\(\[data-theme="daylight"\]\) \.bnav\{[^}]*\}/g) || [];
   check(bnav.length >= 1 && bnav.every(b => !/height|padding|margin|left|right|top|bottom\s*:|--bnav-h/.test(b)), "bottom nav geometry is untouched");
   check(!/\.pp-hot|\.pp-flame|\.of-ad|\.aff-tag/.test(stripped), "HOT badge, flames, and Ad labels are not restyled");
-  check(/html\.glass-preview \.pp-b,[\s\S]*?html\.glass-preview \.pp-b \*\{box-shadow:\s*none\}/.test(stripped), "last-5 chips only lose a shadow, they are not refilled");
-  check(/html\.glass-preview \.pp-card\{[^}]*border-color:\s*var\(--glass-edge\)/.test(stripped), "the prop card keeps the site blue outline");
+  check(/html\.glass-preview:not\(\[data-theme="daylight"\]\) \.pp-b,[\s\S]*?html\.glass-preview:not\(\[data-theme="daylight"\]\) \.pp-b \*\{box-shadow:\s*none\}/.test(stripped), "last-5 chips only lose a shadow, they are not refilled");
+  check(/html\.glass-preview:not\(\[data-theme="daylight"\]\) \.pp-card\{[^}]*border-color:\s*var\(--glass-edge\)/.test(stripped), "the prop card keeps the site blue outline");
+  const bareDay = sels.filter(s => !s.includes(':not([data-theme="daylight"])'));
+  check(!bareDay.length, `daylight is excluded from every glass rule${bareDay.length ? ": " + bareDay.slice(0, 4).join(" | ") : ""}`);
+  check(/0\.562/.test(stripped) && /0\.504/.test(stripped) && /0\.418/.test(stripped) && /0\.385/.test(stripped), "orb alphas match the final spec");
+  check(!/\.78/.test(stripped) && !/\/\.50\)/.test(stripped), "the brighter orb alphas are gone");
+  check(/--accent2:#b0f2ff/.test(stripped) && /--dim:#e2e8f8/.test(stripped) && /--pos:#6ee7b7/.test(stripped) && /--best-txt:#a5f3fc/.test(stripped), "final D text tokens");
+  check(/border-bottom:\s*0/.test(stripped) && !/border-bottom:\s*1px/.test(stripped), "the top bar line is not a layout border");
   const shadows = [...stripped.matchAll(/box-shadow\s*:\s*([^;}]+)/g)].map(m => m[1]);
   check(shadows.length > 0 && shadows.every(s => !/#[0-9a-f]/i.test(s) && !/rgb\(\s*(?!255\b)(?!0\b)\d/i.test(s)), "no colored glow in box-shadow");
   const webkit = (stripped.match(/-webkit-backdrop-filter\s*:/g) || []).length;
@@ -97,7 +103,7 @@ check(!!ownerEmail && ownerEmail.includes("@"), "owner check still lives in the 
   const gate = read("site/assets/pro-gate.js") + read("site/assets/pro-gate-core.js");
   check(!/glass-preview|__GLASS_CSS|GLASS_KEY/.test(gate), "the public gate never sets the glass class");
   const fn = (ui.match(/function applyGlass\(\) \{[\s\S]*?\n  \}/) || [""])[0];
-  check(/glassReady && ownerAccount\(\) && glassStoredOn\(\)/.test(fn) && /classList\.toggle\("glass-preview", on\)/.test(fn), "the class is toggled only when the owner verdict is on");
+  check(/glassReady && ownerAccount\(\) && glassStoredOn\(\) && !daylightOn\(\)/.test(fn) && /classList\.toggle\("glass-preview", on\)/.test(fn), "the class is toggled only when the owner verdict is on and the theme is not daylight");
   check(!/classList\.add\(\s*["']glass-preview["']/.test(ui), "nothing force-adds the glass class");
   check(/data-glass-toggle/.test(ui) && /GLASS_KEY = "ls-glass-preview"/.test(ui) && /!== "0"/.test(ui), "owner toggle is saved on this device and defaults on");
   check(/if \(!ownerAccount\(\)\) return ""/.test(ui), "the toggle is not rendered for other Pro accounts");
@@ -280,6 +286,22 @@ async function glassState(page) {
   check(g.offers === 0 && g.age && /1-800-GAMBLER|1-833-PLAYWISE/.test(await page.locator("body").innerText()), "Florida still shows 21+ and a helpline, with no offer cards");
   const fl = await page.evaluate(() => (document.querySelector("#stateBtn .st-l") || {}).textContent || "");
   check(fl.trim() === "FL", `state picker stayed FL (${fl.trim()})`);
+  await ctx.close();
+}
+
+{
+  const { ctx, page } = await open({ session: session(OWNER_TOKEN, ownerEmail, "rt-owner"), state: "PA" });
+  await page.goto(BASE + "?theme=daylight#/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".slate, .game, .page-head", { timeout: 15000 });
+  await page.waitForSelector("script[data-pro-bundle]", { timeout: 15000, state: "attached" });
+  await page.waitForTimeout(400);
+  let g = await glassState(page);
+  const theme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  check(theme === "daylight" && !g.on && !g.style && !g.field && !/26px/.test(g.blur), `daylight keeps today's look (${theme}, blur ${g.blur})`);
+  await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
+  await page.waitForFunction(() => document.documentElement.classList.contains("glass-preview"), null, { timeout: 5000 });
+  g = await glassState(page);
+  check(g.on && g.field, "leaving daylight turns the owner preview back on");
   await ctx.close();
 }
 

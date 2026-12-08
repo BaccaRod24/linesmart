@@ -1,0 +1,319 @@
+/* LineSmart glass D preview. Injected by the private Pro bundle only.
+   Every rule is under html.glass-preview and skips the daylight theme, so daylight stays the normal site.
+   Nothing here sets .bnav height, --bnav-h, or #app padding.
+
+   Dropped from glass-D.css because they change spacing:
+   - .intro .intro-rg padding: 8px 8px
+   - .intro .intro-rg margin-left: -8px and margin-right: -8px
+   The 21+ line keeps a dark backing on its existing box so it stays readable, and it does not move.
+
+   Orb alphas match the final D spec (blue .562/.504/.418, cyan .385).
+   Text tokens: --dim #e2e8f8, --pos #6ee7b7, --best-txt #a5f3fc, --accent2 #b0f2ff. */
+
+html.glass-preview:not([data-theme="daylight"]){
+  --c-blue:61 155 255;
+  --c-indigo:61 155 255;
+  --c-violet:61 155 255;
+  --c-teal:34 225 255;
+  --c-card-a:28%;
+  --c-card-blur:26px;
+  --c-card-sat:165%;
+  --c-cell:#060b1c;
+  --c-cell-a:36%;
+  --c-nav-a:88%;
+  --c-nav-blur:34px;
+  --c-top-a:58%;
+  --c-top-blur:24px;
+}
+html.glass-preview:not([data-theme="daylight"]){
+  --mute:#e6ebf9;
+  --dim:#e2e8f8;
+  --neg:#fec3cd;
+  --pos:#6ee7b7;
+  --best-txt:#a5f3fc;
+  --accent2:#b0f2ff;
+  --warn-txt:#fef0b8;
+  --warn:#fcd34d;
+}
+
+html.glass-preview:not([data-theme="daylight"]) .stale-note,
+html.glass-preview:not([data-theme="daylight"]) .mvbadge{
+  background:#050b1c;
+  background:color-mix(in srgb,#050b1c 62%,transparent);
+}
+
+html.glass-preview:not([data-theme="daylight"]) .intro .intro-rg{
+  color:var(--txt);
+  background:#050b1c;
+  background:color-mix(in srgb,#050b1c 78%,transparent);
+  border-radius:12px;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+html.glass-preview:not([data-theme="daylight"]) .intro .intro-rg a{color:#9ccbff}
+html.glass-preview:not([data-theme="daylight"]) .intro .intro-rg .age-pill{color:#9ccbff;border-color:rgb(156 203 255/.5)}
+
+html.glass-preview:not([data-theme="daylight"]) body::after{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;
+  background:
+    radial-gradient(circle 20vmax at 88% 14%,rgba(34,225,255,.385),rgba(34,225,255,.246) 45%,rgba(34,225,255,.085) 72%,rgba(34,225,255,0) 100%),
+    radial-gradient(circle 22vmax at 6% 38%,rgba(61,155,255,.562),rgba(61,155,255,.360) 45%,rgba(61,155,255,.130) 72%,rgba(61,155,255,0) 100%),
+    radial-gradient(circle 19vmax at 86% 62%,rgba(61,155,255,.562),rgba(61,155,255,.346) 45%,rgba(61,155,255,.122) 72%,rgba(61,155,255,0) 100%),
+    radial-gradient(circle 20vmax at 16% 88%,rgba(61,155,255,.504),rgba(61,155,255,.302) 45%,rgba(61,155,255,.108) 72%,rgba(61,155,255,0) 100%),
+    radial-gradient(circle 17vmax at 46% 78%,rgba(61,155,255,.418),rgba(61,155,255,.245) 45%,rgba(61,155,255,.086) 72%,rgba(61,155,255,0) 100%),
+    radial-gradient(circle 70vmax at 50% 50%,rgba(61,155,255,.115),rgba(61,155,255,0) 100%);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0/160px 160px,
+    radial-gradient(circle 20vmax at 88% 14%,rgb(var(--c-teal)/0.385),rgb(var(--c-teal)/0.246) 45%,rgb(var(--c-teal)/0.085) 72%,rgb(var(--c-teal)/0) 100%),
+    radial-gradient(circle 22vmax at 6% 38%,rgb(var(--c-violet)/0.562),rgb(var(--c-violet)/0.360) 45%,rgb(var(--c-violet)/0.130) 72%,rgb(var(--c-violet)/0) 100%),
+    radial-gradient(circle 19vmax at 86% 62%,rgb(var(--c-blue)/0.562),rgb(var(--c-blue)/0.346) 45%,rgb(var(--c-blue)/0.122) 72%,rgb(var(--c-blue)/0) 100%),
+    radial-gradient(circle 20vmax at 16% 88%,rgb(var(--c-indigo)/0.504),rgb(var(--c-indigo)/0.302) 45%,rgb(var(--c-indigo)/0.108) 72%,rgb(var(--c-indigo)/0) 100%),
+    radial-gradient(circle 17vmax at 46% 78%,rgb(var(--c-indigo)/0.418),rgb(var(--c-indigo)/0.245) 45%,rgb(var(--c-indigo)/0.086) 72%,rgb(var(--c-indigo)/0) 100%),
+    radial-gradient(circle 70vmax at 50% 50%,rgb(var(--c-indigo)/0.115),rgb(var(--c-indigo)/0) 100%);
+}
+html.glass-preview:not([data-theme="daylight"]) body::before{opacity:.30}
+
+html.glass-preview:not([data-theme="daylight"]) .game,
+html.glass-preview:not([data-theme="daylight"]) .card,
+html.glass-preview:not([data-theme="daylight"]) .pp-card,
+html.glass-preview:not([data-theme="daylight"]) .sr,
+html.glass-preview:not([data-theme="daylight"]) .tbl-wrap,
+html.glass-preview:not([data-theme="daylight"]) .skel-tile,
+html.glass-preview:not([data-theme="daylight"]) .hc-card,
+html.glass-preview:not([data-theme="daylight"]) .of-book,
+html.glass-preview:not([data-theme="daylight"]) .slate,
+html.glass-preview:not([data-theme="daylight"]) .tool,
+html.glass-preview:not([data-theme="daylight"]) .vspots,
+html.glass-preview:not([data-theme="daylight"]) .st-jump,
+html.glass-preview:not([data-theme="daylight"]) .mu-open,
+html.glass-preview:not([data-theme="daylight"]) .news-box,
+html.glass-preview:not([data-theme="daylight"]) .empty{
+  background:var(--surface);
+  background:
+    linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/.03) 28%,rgb(255 255 255/.01) 60%,rgb(255 255 255/.025) 100%),
+    color-mix(in srgb,var(--surface) var(--c-card-a),transparent);
+  border:1px solid rgb(255 255 255/.12);
+  border-top-color:rgb(255 255 255/.30);
+  border-bottom-color:rgb(255 255 255/.07);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 14px 34px -16px rgb(0 0 0/.65),0 2px 8px rgb(0 0 0/.30);
+}
+html.glass-preview:not([data-theme="daylight"]) .game,
+html.glass-preview:not([data-theme="daylight"]) .card,
+html.glass-preview:not([data-theme="daylight"]) .pp-card,
+html.glass-preview:not([data-theme="daylight"]) .sr,
+html.glass-preview:not([data-theme="daylight"]) .tbl-wrap,
+html.glass-preview:not([data-theme="daylight"]) .skel-tile,
+html.glass-preview:not([data-theme="daylight"]) .hc-card,
+html.glass-preview:not([data-theme="daylight"]) .of-book,
+html.glass-preview:not([data-theme="daylight"]) .slate,
+html.glass-preview:not([data-theme="daylight"]) .tool,
+html.glass-preview:not([data-theme="daylight"]) .vspots,
+html.glass-preview:not([data-theme="daylight"]) .st-jump,
+html.glass-preview:not([data-theme="daylight"]) .mu-open{
+  -webkit-backdrop-filter:blur(var(--c-card-blur)) saturate(var(--c-card-sat));
+  backdrop-filter:blur(var(--c-card-blur)) saturate(var(--c-card-sat));
+}
+html.glass-preview:not([data-theme="daylight"]) .game .card,
+html.glass-preview:not([data-theme="daylight"]) .game .tbl-wrap,
+html.glass-preview:not([data-theme="daylight"]) .game .pp-card,
+html.glass-preview:not([data-theme="daylight"]) .card .card,
+html.glass-preview:not([data-theme="daylight"]) .card .tbl-wrap,
+html.glass-preview:not([data-theme="daylight"]) .card .pp-card,
+html.glass-preview:not([data-theme="daylight"]) .card .of-book,
+html.glass-preview:not([data-theme="daylight"]) .pp-card .card,
+html.glass-preview:not([data-theme="daylight"]) .pp-card .tbl-wrap,
+html.glass-preview:not([data-theme="daylight"]) .sr .card,
+html.glass-preview:not([data-theme="daylight"]) .sr .tbl-wrap,
+html.glass-preview:not([data-theme="daylight"]) .skel-tile .card,
+html.glass-preview:not([data-theme="daylight"]) .hc-card .card,
+html.glass-preview:not([data-theme="daylight"]) .slate .tool,
+html.glass-preview:not([data-theme="daylight"]) .slate .st-jump,
+html.glass-preview:not([data-theme="daylight"]) .card .tool{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+html.glass-preview:not([data-theme="daylight"]) .card.offers,
+html.glass-preview:not([data-theme="daylight"]) .of-rg,
+html.glass-preview:not([data-theme="daylight"]) .intro-rg,
+html.glass-preview:not([data-theme="daylight"]) .footer,
+html.glass-preview:not([data-theme="daylight"]) .footer .rg,
+html.glass-preview:not([data-theme="daylight"]) .age-sheet,
+html.glass-preview:not([data-theme="daylight"]) .news-fine,
+html.glass-preview:not([data-theme="daylight"]) .age-help{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
+/* Pro prop cards keep the site blue outline. No colored glow. */
+html.glass-preview:not([data-theme="daylight"]) .pp-card{
+  border-color:var(--glass-edge);
+  box-shadow:var(--shadow-1);
+}
+
+html.glass-preview:not([data-theme="daylight"]) .match{
+  background:var(--surface);
+  background:
+    linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/.03) 28%,rgb(255 255 255/.01) 60%,rgb(255 255 255/.025) 100%),
+    color-mix(in srgb,var(--surface) var(--c-card-a),transparent);
+  border-color:rgb(255 255 255/.12);
+  border-top-color:rgb(255 255 255/.30);
+  border-bottom-color:rgb(255 255 255/.07);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 14px 34px -16px rgb(0 0 0/.65),0 2px 8px rgb(0 0 0/.30);
+  -webkit-backdrop-filter:blur(var(--c-card-blur)) saturate(var(--c-card-sat));
+  backdrop-filter:blur(var(--c-card-blur)) saturate(var(--c-card-sat));
+}
+html.glass-preview:not([data-theme="daylight"]) .gjump{
+  background:#060b1c;
+  background:color-mix(in srgb,#060b1c 40%,transparent);
+  border-color:rgb(255 255 255/.22) rgb(255 255 255/.12) rgb(255 255 255/.10) rgb(255 255 255/.18);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);
+  backdrop-filter:blur(16px) saturate(160%);
+}
+
+html.glass-preview:not([data-theme="daylight"]) .oc,
+html.glass-preview:not([data-theme="daylight"]) .books .px,
+html.glass-preview:not([data-theme="daylight"]) table.books .px,
+html.glass-preview:not([data-theme="daylight"]) .st,
+html.glass-preview:not([data-theme="daylight"]) .wx,
+html.glass-preview:not([data-theme="daylight"]) .pp-bk,
+html.glass-preview:not([data-theme="daylight"]) .av-chips span,
+html.glass-preview:not([data-theme="daylight"]) .al-bell.al-txt{
+  background:#060b1c;
+  background:color-mix(in srgb,var(--c-cell) var(--c-cell-a),transparent);
+  border-color:rgb(255 255 255/.20);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.14);
+}
+html.glass-preview:not([data-theme="daylight"]) .books td.best .px,
+html.glass-preview:not([data-theme="daylight"]) table.books td.best .px{
+  background:#060b1c;
+  background:linear-gradient(color-mix(in srgb,var(--best-hue) 20%,transparent),color-mix(in srgb,var(--best-hue) 20%,transparent)),color-mix(in srgb,var(--c-cell) var(--c-cell-a),transparent);
+  border-color:var(--best-line);
+  box-shadow:inset 0 0 0 1px var(--best-line);
+}
+html.glass-preview:not([data-theme="daylight"]) .books td.na-col .px,
+html.glass-preview:not([data-theme="daylight"]) table.books td.na-col .px{background:transparent;box-shadow:none}
+html.glass-preview:not([data-theme="daylight"]) .pp-b,
+html.glass-preview:not([data-theme="daylight"]) .pp-b *{box-shadow:none}
+html.glass-preview:not([data-theme="daylight"]) .chip:not(.on),
+html.glass-preview:not([data-theme="daylight"]) .tab:not(.active),
+html.glass-preview:not([data-theme="daylight"]) .lgc,
+html.glass-preview:not([data-theme="daylight"]) .seg,
+html.glass-preview:not([data-theme="daylight"]) .gjump,
+html.glass-preview:not([data-theme="daylight"]) .updated,
+html.glass-preview:not([data-theme="daylight"]) .search-btn{
+  background:var(--surface);
+  background:color-mix(in srgb,var(--surface) 50%,transparent);
+  border-color:rgb(255 255 255/.24) rgb(255 255 255/.12) rgb(255 255 255/.10) rgb(255 255 255/.18);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.12);
+}
+
+html.glass-preview:not([data-theme="daylight"]) .topbar{
+  background:var(--bg);
+  background:color-mix(in srgb,#060d20 var(--c-top-a),transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(var(--c-top-blur));
+  backdrop-filter:saturate(180%) blur(var(--c-top-blur));
+  border-bottom:0;
+  box-shadow:inset 0 -1px 0 rgb(255 255 255/.14),0 10px 24px -18px rgb(0 0 0/.7);
+}
+@media (max-width:760px){
+  html.glass-preview:not([data-theme="daylight"]) .bnav{
+    background:var(--bg2);
+    background:color-mix(in srgb,#0a1226 var(--c-nav-a),transparent);
+    border-color:rgb(255 255 255/.30) rgb(255 255 255/.14) rgb(255 255 255/.10) rgb(255 255 255/.22);
+    -webkit-backdrop-filter:saturate(180%) blur(var(--c-nav-blur));
+    backdrop-filter:saturate(180%) blur(var(--c-nav-blur));
+    box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 16px 34px -10px rgb(0 0 0/.75),0 2px 8px rgb(0 0 0/.35);
+  }
+}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html.glass-preview:not([data-theme="daylight"]){--c-card-a:82%;--c-cell-a:70%;--c-top-a:92%;--c-nav-a:96%}
+  html.glass-preview:not([data-theme="daylight"]) body::after{opacity:.55}
+}
+@media (prefers-reduced-transparency:reduce){
+  html.glass-preview:not([data-theme="daylight"]) body::after{content:none}
+  html.glass-preview:not([data-theme="daylight"]) .game,
+  html.glass-preview:not([data-theme="daylight"]) .card,
+  html.glass-preview:not([data-theme="daylight"]) .pp-card,
+  html.glass-preview:not([data-theme="daylight"]) .sr,
+  html.glass-preview:not([data-theme="daylight"]) .tbl-wrap,
+  html.glass-preview:not([data-theme="daylight"]) .skel-tile,
+  html.glass-preview:not([data-theme="daylight"]) .hc-card,
+  html.glass-preview:not([data-theme="daylight"]) .of-book,
+  html.glass-preview:not([data-theme="daylight"]) .slate,
+  html.glass-preview:not([data-theme="daylight"]) .tool,
+  html.glass-preview:not([data-theme="daylight"]) .vspots,
+  html.glass-preview:not([data-theme="daylight"]) .st-jump,
+  html.glass-preview:not([data-theme="daylight"]) .mu-open,
+  html.glass-preview:not([data-theme="daylight"]) .news-box,
+  html.glass-preview:not([data-theme="daylight"]) .empty,
+  html.glass-preview:not([data-theme="daylight"]) .chip,
+  html.glass-preview:not([data-theme="daylight"]) .tab,
+  html.glass-preview:not([data-theme="daylight"]) .lgc,
+  html.glass-preview:not([data-theme="daylight"]) .seg,
+  html.glass-preview:not([data-theme="daylight"]) .gjump,
+  html.glass-preview:not([data-theme="daylight"]) .updated,
+  html.glass-preview:not([data-theme="daylight"]) .search-btn,
+  html.glass-preview:not([data-theme="daylight"]) .topbar,
+  html.glass-preview:not([data-theme="daylight"]) .bnav,
+  html.glass-preview:not([data-theme="daylight"]) .oc,
+  html.glass-preview:not([data-theme="daylight"]) .books .px,
+  html.glass-preview:not([data-theme="daylight"]) .st,
+  html.glass-preview:not([data-theme="daylight"]) .match{
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:var(--surface);
+  }
+  html.glass-preview:not([data-theme="daylight"]) .topbar{background:var(--bg)}
+  html.glass-preview:not([data-theme="daylight"]) .bnav{background:var(--bg2)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.glass-preview:not([data-theme="daylight"]) .game,
+  html.glass-preview:not([data-theme="daylight"]) .card,
+  html.glass-preview:not([data-theme="daylight"]) .pp-card,
+  html.glass-preview:not([data-theme="daylight"]) .sr,
+  html.glass-preview:not([data-theme="daylight"]) .tbl-wrap,
+  html.glass-preview:not([data-theme="daylight"]) .skel-tile,
+  html.glass-preview:not([data-theme="daylight"]) .hc-card,
+  html.glass-preview:not([data-theme="daylight"]) .of-book,
+  html.glass-preview:not([data-theme="daylight"]) .slate,
+  html.glass-preview:not([data-theme="daylight"]) .tool,
+  html.glass-preview:not([data-theme="daylight"]) .vspots,
+  html.glass-preview:not([data-theme="daylight"]) .st-jump,
+  html.glass-preview:not([data-theme="daylight"]) .mu-open,
+  html.glass-preview:not([data-theme="daylight"]) .news-box,
+  html.glass-preview:not([data-theme="daylight"]) .empty,
+  html.glass-preview:not([data-theme="daylight"]) .chip,
+  html.glass-preview:not([data-theme="daylight"]) .tab,
+  html.glass-preview:not([data-theme="daylight"]) .lgc,
+  html.glass-preview:not([data-theme="daylight"]) .seg,
+  html.glass-preview:not([data-theme="daylight"]) .gjump,
+  html.glass-preview:not([data-theme="daylight"]) .updated,
+  html.glass-preview:not([data-theme="daylight"]) .search-btn,
+  html.glass-preview:not([data-theme="daylight"]) .topbar,
+  html.glass-preview:not([data-theme="daylight"]) .bnav,
+  html.glass-preview:not([data-theme="daylight"]) .oc,
+  html.glass-preview:not([data-theme="daylight"]) .books .px,
+  html.glass-preview:not([data-theme="daylight"]) .st,
+  html.glass-preview:not([data-theme="daylight"]) .match{
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:var(--surface);
+  }
+  html.glass-preview:not([data-theme="daylight"]) .topbar{background:var(--bg)}
+  html.glass-preview:not([data-theme="daylight"]) .bnav{background:var(--bg2)}
+}
+/* Phones: fewer and smaller blurs so a long props list does not repaint on every scroll frame.
+   A desktop pointer (the screenshot browser) keeps the full blur. */
+@media (max-width:760px) and (pointer:coarse){
+  html.glass-preview:not([data-theme="daylight"]){--c-card-blur:14px;--c-top-blur:16px;--c-nav-blur:20px}
+  html.glass-preview:not([data-theme="daylight"]) .pp-card{
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:var(--surface);
+    background:color-mix(in srgb,var(--surface) 64%,transparent);
+  }
+}

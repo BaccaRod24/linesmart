@@ -39,6 +39,8 @@
   };
 
   let keepScroll = false, afterPaint = () => {}, IX = null, PROPS = null, ALERTS = null;
+  // The bundle script only runs after is_pro() is true. hide() clears this so a revoked session cannot keep the preview.
+  let glassReady = true;
 
   const parts = () => {
     const raw = location.hash.replace(/^#\/?/, "");
@@ -131,6 +133,7 @@
   const future = (idx, now) => gamesOf(idx).filter(g => g.state === "pre" && Date.parse(g.date) > now);
 
   const OWNER_EMAIL = "copenhaverrodney24@yahoo.com";
+  const GLASS_KEY = "ls-glass-preview";
   // Label only. Who can open Pro is still is_pro(); this reads the stored session and does not call the network.
   function ownerAccount() {
     try {
@@ -141,6 +144,44 @@
       return email.toLowerCase() === OWNER_EMAIL;
     } catch (e) { return false; }
   }
+  // Missing key means on. "0" is the owner's off switch. Anyone else is ignored, because ownerAccount() is required.
+  function glassStoredOn() {
+    try { return localStorage.getItem(GLASS_KEY) !== "0"; }
+    catch (e) { return true; }
+  }
+  function clearGlass() {
+    document.documentElement.classList.remove("glass-preview");
+    const st = document.getElementById("glass-preview-css");
+    if (st) st.remove();
+  }
+  function daylightOn() {
+    return document.documentElement.getAttribute("data-theme") === "daylight";
+  }
+  let glassThemeWatch = false;
+  function watchGlassTheme() {
+    if (glassThemeWatch || !window.MutationObserver) return;
+    glassThemeWatch = true;
+    new MutationObserver(() => applyGlass()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+  // Glass D preview. The class is set only when this bundle is live, the stored session is the owner, and the theme is not daylight.
+  function applyGlass() {
+    const css = window.__GLASS_CSS || "";
+    const on = glassReady && ownerAccount() && glassStoredOn() && !daylightOn() && !!css;
+    document.documentElement.classList.toggle("glass-preview", on);
+    let st = document.getElementById("glass-preview-css");
+    if (!on) { if (st) st.remove(); return; }
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "glass-preview-css";
+      document.head.appendChild(st);
+    }
+    if (st.textContent !== css) st.textContent = css;
+  }
+  function glassButton() {
+    if (!ownerAccount()) return "";
+    const on = glassStoredOn();
+    return `<button type="button" class="chip${on ? " on" : ""}" data-glass-toggle aria-pressed="${on ? "true" : "false"}">Glass look: ${on ? "On" : "Off"}</button>`;
+  }
   function roleMark() {
     const owner = ownerAccount();
     return `<span class="pro-role pro-pill" data-pro-role="${owner ? "owner" : "pro"}">${owner ? "OWNER" : "PRO"}</span>`;
@@ -149,7 +190,7 @@
     const note = ownerAccount()
       ? "Your account only. No payment. Not linked from the public site."
       : "Pro access. No payment. Not linked from the public site.";
-    return `<div class="ppv-banner" role="status"><b>LineSmart Pro</b><span>${note}</span></div>`;
+    return `<div class="ppv-banner" role="status"><b>LineSmart Pro</b><span>${note}</span>${glassButton()}</div>`;
   }
   const labelOf = k => { const row = ((window.ProCore && window.ProCore.FEATURES) || []).find(x => x[0] === k); return row ? row[1] : k; };
   function head(screen, title, sub) {
@@ -845,6 +886,19 @@
       if (t.id === "ppvHotMk") location.hash = hotHash({ mk: t.value });
     });
     app.addEventListener("click", e => {
+      const glassBtn = e.target.closest && e.target.closest("[data-glass-toggle]");
+      if (glassBtn) {
+        e.preventDefault();
+        if (!ownerAccount()) return;
+        const nextOn = !glassStoredOn();
+        const store = localStore();
+        if (store) store.setItem(GLASS_KEY, nextOn ? "1" : "0");
+        applyGlass();
+        glassBtn.classList.toggle("on", nextOn);
+        glassBtn.setAttribute("aria-pressed", nextOn ? "true" : "false");
+        glassBtn.textContent = "Glass look: " + (nextOn ? "On" : "Off");
+        return;
+      }
       const sort = e.target.closest && e.target.closest("[data-pro-sort]");
       if (sort) { e.preventDefault(); sortMoves(sort); return; }
       if (e.target.closest && e.target.closest("[data-pro-enhance]")) return;
@@ -883,6 +937,8 @@
     bar.insertBefore(a, inst || null);
   }
   function boot() {
+    glassReady = true;
+    applyGlass();
     addNav();
     window.LSProApp.alertCap = F().ACTIVE_PRO;
     watchSlate();
@@ -890,6 +946,8 @@
     bindEmbed();
   }
   function hide() {
+    glassReady = false;
+    clearGlass();
     const a = document.querySelector("[data-pro-owner-nav]");
     if (a) a.remove();
     document.querySelectorAll("[data-pro-enhance], [data-pro-badge]").forEach(el => el.remove());
@@ -1257,4 +1315,6 @@
     if (n !== paint) return;
   }
   window.LSProApp = { view, boot, hide, enhance, alertCap: window.ProFeatures.ACTIVE_PRO };
+  watchGlassTheme();
+  applyGlass();
 })();

@@ -4,8 +4,8 @@
  "leagues": {
   "nba": {
    "cost": 0,
-   "events": 2,
-   "fetched": 2,
+   "events": 4,
+   "fetched": 4,
    "games": {
     "401937080": {
      "at": "2026-12-09T02:15:28Z",
@@ -1477,43 +1477,63 @@
      "date": "2026-12-09T02:30Z"
     },
     "401937107": {
-     "at": "2026-12-09T12:15:33Z",
+     "at": "2026-12-09T14:15:27Z",
      "atBy": {
-      "core": "2026-12-09T12:15:33Z",
+      "core": "2026-12-09T14:15:27Z",
       "extra": "2026-12-09T12:15:33Z"
      },
      "books": {},
      "date": "2026-12-11T00:00Z"
     },
     "401937109": {
-     "at": "2026-12-09T12:15:33Z",
+     "at": "2026-12-09T14:15:27Z",
      "atBy": {
-      "core": "2026-12-09T12:15:33Z",
+      "core": "2026-12-09T14:15:27Z",
       "extra": "2026-12-09T12:15:33Z"
      },
      "books": {},
      "date": "2026-12-11T00:00Z"
+    },
+    "401937110": {
+     "at": "2026-12-09T14:15:27Z",
+     "atBy": {
+      "core": "2026-12-09T14:15:27Z",
+      "extra": "2026-12-09T14:15:27Z"
+     },
+     "books": {},
+     "date": "2026-12-11T00:30Z"
+    },
+    "401937113": {
+     "at": "2026-12-09T14:15:27Z",
+     "atBy": {
+      "core": "2026-12-09T14:15:27Z",
+      "extra": "2026-12-09T14:15:27Z"
+     },
+     "books": {},
+     "date": "2026-12-11T02:00Z"
     }
    },
    "held": 0,
-   "pulledAt": "2026-12-09T12:15:33Z",
+   "pulledAt": "2026-12-09T14:15:27Z",
    "refreshed": [
     "401937107",
-    "401937109"
+    "401937109",
+    "401937110",
+    "401937113"
    ],
    "skipped": 0,
-   "withProps": 4
+   "withProps": 5
   },
   "nfl": {
-   "cost": 0,
+   "cost": 20,
    "events": 15,
-   "fetched": 0,
+   "fetched": 2,
    "games": {
     "401873109": {
-     "at": "2026-12-09T08:15:35Z",
+     "at": "2026-12-09T14:15:27Z",
      "atBy": {
-      "core": "2026-12-09T08:15:35Z",
-      "extra": "2026-12-09T08:15:35Z",
+      "core": "2026-12-09T14:15:27Z",
+      "extra": "2026-12-09T14:15:27Z",
       "far": "2026-12-09T08:15:35Z"
      },
      "books": {
@@ -1521,7 +1541,7 @@
        "anytime_td": {
         "Aaron Jones": [
          0.5,
-         150,
+         140,
          null
         ],
         "Ben Yurosek": [
@@ -1531,7 +1551,7 @@
         ],
         "Cameron Latu": [
          0.5,
-         3500,
+         4000,
          null
         ],
         "Cody White": [
@@ -1546,7 +1566,7 @@
         ],
         "DeMario Douglas": [
          0.5,
-         550,
+         600,
          null
         ],
         "DeeJay Dallas": [
@@ -1556,7 +1576,7 @@
         ],
         "Efton Chism III": [
          0.5,
-         2800,
+         2500,
          null
         ],
         "Eli Raridon": [
@@ -1571,7 +1591,7 @@
         ],
         "Hunter Henry": [
          0.5,
-         450,
+         425,
          null
         ],
         "Jeshaun Jones": [
@@ -1581,37 +1601,37 @@
         ],
         "Jordan Addison": [
          0.5,
-         290,
+         340,
          null
         ],
         "Jordan Mason": [
          0.5,
-         170,
+         175,
          null
         ],
         "Justin Jefferson": [
          0.5,
-         145,
+         140,
          null
         ],
         "Kirk Cousins": [
          0.5,
-         1100,
+         1200,
          null
         ],
         "Kyle Williams": [
          0.5,
-         1300,
+         1500,
          null
         ],
         "Lan Larison": [
          0.5,
-         2000,
+         2200,
          null
         ],
         "Mack Hollins": [
          0.5,
-         550,
+         500,
          null
         ],
         "Max Bredeson": [
@@ -1626,7 +1646,7 @@
         ],
         "Myles Price": [
          0.5,
-         900,
+         800,
          null
         ],
         "New England Patriots D/ST": [
@@ -1636,7 +1656,7 @@
         ],
         "Reggie Gilliam": [
          0.5,
-         2800,
+         5500,
          null
         ],
         "Rhamondre Stevenson": [
@@ -1646,7 +1666,7 @@
         ],
         "Romeo Doubs": [
          0.5,
-         550,
+         650,
          null
         ],
         "T.J. Hockenson": [
@@ -1661,7 +1681,7 @@
         ],
         "Tommy DeVito": [
          0.5,
-         650,
+         700,
          null
         ]
        },
@@ -1685,8 +1705,8 @@
         ],
         "Tommy DeVito": [
          18.5,
-         -114,
-         -111
+         -116,
+         -110
         ]
        },
        "pass_int": {
@@ -1716,104 +1736,104 @@
         ],
         "Tommy DeVito": [
          0.5,
-         -236,
-         182
+         -243,
+         188
         ]
        },
        "pass_yds": {
         "Kirk Cousins": [
-         236.5,
-         -111,
-         -113
+         235.5,
+         -113,
+         -111
         ],
         "Tommy DeVito": [
          182.5,
-         -112,
-         -112
+         -111,
+         -113
         ]
        },
        "rec_yds": {
         "Aaron Jones": [
-         8.5,
-         -117,
-         -107
+         9.5,
+         -105,
+         -119
         ],
         "DeMario Douglas": [
-         32.5,
-         -109,
-         -115
-        ],
-        "Eli Raridon": [
-         21.5,
-         -109,
-         -115
-        ],
-        "Hunter Henry": [
-         27.5,
-         -116,
-         -109
-        ],
-        "Jordan Addison": [
-         39.5,
-         -110,
-         -114
-        ],
-        "Justin Jefferson": [
-         81.5,
-         -114,
-         -110
-        ],
-        "Mack Hollins": [
-         27.5,
+         30.5,
          -115,
          -109
         ],
-        "Rhamondre Stevenson": [
+        "Eli Raridon": [
          21.5,
-         -111,
-         -113
+         -115,
+         -109
         ],
-        "Romeo Doubs": [
-         24.5,
+        "Hunter Henry": [
+         28.5,
          -109,
          -115
         ],
-        "T.J. Hockenson": [
-         46.5,
+        "Jordan Addison": [
+         37.5,
+         -109,
+         -115
+        ],
+        "Justin Jefferson": [
+         82.5,
+         -111,
+         -112
+        ],
+        "Mack Hollins": [
+         28.5,
+         -112,
+         -112
+        ],
+        "Rhamondre Stevenson": [
+         21.5,
          -114,
          -110
+        ],
+        "Romeo Doubs": [
+         24.5,
+         -113,
+         -111
+        ],
+        "T.J. Hockenson": [
+         47.5,
+         -109,
+         -115
         ]
        },
        "receptions": {
         "Aaron Jones": [
          1.5,
-         -125,
-         -102
+         -129,
+         101
         ],
         "DeMario Douglas": [
          3.5,
-         112,
-         -143
+         117,
+         -150
         ],
         "Eli Raridon": [
          2.5,
-         113,
-         -144
+         109,
+         -139
         ],
         "Hunter Henry": [
          3.5,
-         119,
-         -152
+         113,
+         -144
         ],
         "Jordan Addison": [
-         3.5,
-         125,
-         -160
+         2.5,
+         -170,
+         132
         ],
         "Justin Jefferson": [
          6.5,
-         -136,
-         107
+         -141,
+         111
         ],
         "Mack Hollins": [
          2.5,
@@ -1827,8 +1847,8 @@
         ],
         "Romeo Doubs": [
          2.5,
-         109,
-         -139
+         104,
+         -133
         ],
         "T.J. Hockenson": [
          4.5,
@@ -1860,16 +1880,16 @@
          -114
         ],
         "Rhamondre Stevenson": [
-         78.5,
-         -112,
-         -114
+         79.5,
+         -111,
+         -115
         ]
        },
        "rush_yds": {
         "Aaron Jones": [
-         33.5,
-         -116,
-         -108
+         34.5,
+         -108,
+         -116
         ],
         "Corey Kiner": [
          19.5,
@@ -1877,9 +1897,9 @@
          -111
         ],
         "Jordan Mason": [
-         48.5,
-         -115,
-         -109
+         49.5,
+         -112,
+         -112
         ],
         "Rhamondre Stevenson": [
          52.5,
@@ -1907,7 +1927,7 @@
         ],
         "Cameron Latu": [
          0.5,
-         5000,
+         4500,
          null
         ],
         "Cody White": [
@@ -1947,7 +1967,7 @@
         ],
         "Hunter Henry": [
          0.5,
-         390,
+         400,
          null
         ],
         "Jeshaun Jones": [
@@ -1977,7 +1997,7 @@
         ],
         "Kyle Williams": [
          0.5,
-         1500,
+         1600,
          null
         ],
         "Lan Larison": [
@@ -2012,7 +2032,7 @@
         ],
         "Reggie Gilliam": [
          0.5,
-         5000,
+         5500,
          null
         ],
         "Rhamondre Stevenson": [
@@ -2037,7 +2057,7 @@
         ],
         "Tommy DeVito": [
          0.5,
-         650,
+         700,
          null
         ]
        },
@@ -2051,13 +2071,13 @@
        "pass_tds": {
         "Kirk Cousins": [
          1.5,
-         140,
-         -188
+         138,
+         -186
         ],
         "Tommy DeVito": [
          0.5,
-         -225,
-         164
+         -230,
+         168
         ]
        },
        "pass_yds": {
@@ -2178,14 +2198,14 @@
        },
        "rush_rec_yds": {
         "Aaron Jones": [
-         46.5,
-         -115,
-         -113
+         47.5,
+         -113,
+         -115
         ],
         "Rhamondre Stevenson": [
          77.5,
-         -114,
-         -114
+         -115,
+         -113
         ]
        },
        "rush_yds": {
@@ -2220,12 +2240,12 @@
        "anytime_td": {
         "Aaron Jones": [
          0.5,
-         140,
+         135,
          null
         ],
         "Ben Yurosek": [
          0.5,
-         2250,
+         2000,
          null
         ],
         "Cameron Latu": [
@@ -2265,7 +2285,7 @@
         ],
         "Gavin Bartholomew": [
          0.5,
-         1400,
+         1500,
          null
         ],
         "Hunter Henry": [
@@ -2280,7 +2300,7 @@
         ],
         "Jordan Addison": [
          0.5,
-         300,
+         325,
          null
         ],
         "Jordan Mason": [
@@ -2290,7 +2310,7 @@
         ],
         "Justin Jefferson": [
          0.5,
-         140,
+         135,
          null
         ],
         "Kirk Cousins": [
@@ -2305,12 +2325,12 @@
         ],
         "Lan Larison": [
          0.5,
-         1600,
+         2250,
          null
         ],
         "Mack Hollins": [
          0.5,
-         500,
+         475,
          null
         ],
         "Max Bredeson": [
@@ -2330,12 +2350,12 @@
         ],
         "Romeo Doubs": [
          0.5,
-         550,
+         575,
          null
         ],
         "T.J. Hockenson": [
          0.5,
-         250,
+         260,
          null
         ],
         "Tai Felton": [
@@ -2364,8 +2384,8 @@
        "pass_cmp": {
         "Kirk Cousins": [
          21.5,
-         -110,
-         -120
+         -105,
+         -125
         ],
         "Tommy DeVito": [
          18.5,
@@ -2387,7 +2407,7 @@
        },
        "pass_rush_yds": {
         "Tommy DeVito": [
-         202.5,
+         201.5,
          -115,
          -115
         ]
@@ -2395,8 +2415,8 @@
        "pass_tds": {
         "Kirk Cousins": [
          1.5,
-         125,
-         -170
+         130,
+         -165
         ],
         "Tommy DeVito": [
          0.5,
@@ -2411,7 +2431,7 @@
          -115
         ],
         "Tommy DeVito": [
-         180.5,
+         181.5,
          -115,
          -115
         ]
@@ -2419,8 +2439,8 @@
        "rec_yds": {
         "Aaron Jones": [
          8.5,
-         -115,
-         -115
+         -120,
+         -110
         ],
         "DeMario Douglas": [
          30.5,
@@ -2428,9 +2448,9 @@
          -115
         ],
         "Eli Raridon": [
-         21.5,
-         -120,
-         -110
+         22.5,
+         -115,
+         -115
         ],
         "Hunter Henry": [
          27.5,
@@ -2438,7 +2458,7 @@
          -115
         ],
         "Jordan Addison": [
-         38.5,
+         37.5,
          -115,
          -115
         ],
@@ -2448,9 +2468,9 @@
          -115
         ],
         "Mack Hollins": [
-         26.5,
-         -120,
-         -110
+         27.5,
+         -115,
+         -115
         ],
         "Rhamondre Stevenson": [
          21.5,
@@ -2459,8 +2479,8 @@
         ],
         "Romeo Doubs": [
          22.5,
-         -110,
-         -120
+         -115,
+         -115
         ],
         "T.J. Hockenson": [
          47.5,
@@ -2471,8 +2491,8 @@
        "receptions": {
         "Aaron Jones": [
          1.5,
-         -135,
-         105
+         -130,
+         100
         ],
         "DeMario Douglas": [
          3.5,
@@ -2487,27 +2507,27 @@
         "Hunter Henry": [
          3.5,
          110,
-         -140
+         -145
         ],
         "Jordan Addison": [
+         2.5,
+         -165,
+         125
+        ],
+        "Justin Jefferson": [
+         6.5,
+         -145,
+         110
+        ],
+        "Mack Hollins": [
          2.5,
          -175,
          130
         ],
-        "Justin Jefferson": [
-         6.5,
-         -150,
-         115
-        ],
-        "Mack Hollins": [
-         2.5,
-         -170,
-         130
-        ],
         "Rhamondre Stevenson": [
          3.5,
-         115,
-         -150
+         120,
+         -155
         ],
         "Romeo Doubs": [
          2.5,
@@ -2528,20 +2548,20 @@
         ],
         "Jordan Mason": [
          12.5,
-         -105,
-         -125
+         -110,
+         -120
         ],
         "Rhamondre Stevenson": [
          14.5,
-         -110,
-         -120
+         -115,
+         -115
         ]
        },
        "rush_rec_yds": {
         "Aaron Jones": [
-         46.5,
-         -120,
-         -110
+         47.5,
+         -110,
+         -120
         ],
         "Rhamondre Stevenson": [
          77.5,
@@ -2562,8 +2582,8 @@
         ],
         "Jordan Mason": [
          48.5,
-         -110,
-         -120
+         -115,
+         -115
         ],
         "Rhamondre Stevenson": [
          52.5,
@@ -2572,8 +2592,8 @@
         ],
         "Tommy DeVito": [
          15.5,
-         -120,
-         -110
+         -115,
+         -115
         ]
        }
       }
@@ -12279,11 +12299,11 @@
      "date": "2026-12-14T01:20Z"
     },
     "401873123": {
-     "at": "2026-12-08T20:15:19Z",
+     "at": "2026-12-09T14:15:27Z",
      "atBy": {
-      "core": "2026-12-08T20:15:19Z",
-      "extra": "2026-12-08T20:15:19Z",
-      "far": "2026-12-08T20:15:19Z"
+      "core": "2026-12-09T14:15:27Z",
+      "extra": "2026-12-09T14:15:27Z",
+      "far": "2026-12-09T14:15:27Z"
      },
      "books": {
       "draftkings": {
@@ -12305,17 +12325,17 @@
         ],
         "DK Metcalf": [
          0.5,
-         320,
+         350,
          null
         ],
         "Darnell Washington": [
          0.5,
-         650,
+         700,
          null
         ],
         "Eli Heidenreich": [
          0.5,
-         4000,
+         3500,
          null
         ],
         "Germie Bernard": [
@@ -12335,12 +12355,12 @@
         ],
         "Jaylen Warren": [
          0.5,
-         140,
+         145,
          null
         ],
         "Josh Cameron": [
          0.5,
-         320,
+         310,
          null
         ],
         "Kaden Wetjen": [
@@ -12350,17 +12370,17 @@
         ],
         "Mason Rudolph": [
          0.5,
-         1400,
+         1200,
          null
         ],
         "Max Hurleman": [
          0.5,
-         800,
+         1000,
          null
         ],
         "Michael Pittman Jr.": [
          0.5,
-         600,
+         650,
          null
         ],
         "Nate Boerkircher": [
@@ -12370,12 +12390,12 @@
         ],
         "Pat Freiermuth": [
          0.5,
-         550,
+         600,
          null
         ],
         "Pittsburgh Steelers D/ST": [
          0.5,
-         600,
+         550,
          null
         ],
         "Quintin Morris": [
@@ -12385,7 +12405,7 @@
         ],
         "Riley Nowakowski": [
          0.5,
-         3500,
+         4000,
          null
         ],
         "Robert Tonyan": [
@@ -12400,12 +12420,12 @@
         ],
         "Tanner Koziol": [
          0.5,
-         1800,
+         1900,
          null
         ],
         "Travis Hunter": [
          0.5,
-         500,
+         475,
          null
         ],
         "Trevor Lawrence": [
@@ -12417,71 +12437,83 @@
        "pass_att": {
         "Mason Rudolph": [
          29.5,
-         -110,
-         -115
+         -125,
+         -102
         ],
         "Trevor Lawrence": [
-         30.5,
-         -121,
-         -105
+         32.5,
+         -104,
+         -123
         ]
        },
        "pass_cmp": {
         "Mason Rudolph": [
          18.5,
-         -117,
-         -109
+         -109,
+         -117
         ],
         "Trevor Lawrence": [
          20.5,
-         100,
-         -127
+         -106,
+         -120
+        ]
+       },
+       "pass_int": {
+        "Mason Rudolph": [
+         0.5,
+         -138,
+         108
+        ],
+        "Trevor Lawrence": [
+         0.5,
+         -130,
+         102
         ]
        },
        "pass_tds": {
         "Mason Rudolph": [
          0.5,
-         -258,
-         198
+         -231,
+         179
         ],
         "Trevor Lawrence": [
          1.5,
-         -102,
-         -125
+         -106,
+         -120
         ]
        },
        "pass_yds": {
         "Mason Rudolph": [
-         181.5,
-         -113,
-         -111
+         180.5,
+         -112,
+         -112
         ],
         "Trevor Lawrence": [
-         224.5,
+         227.5,
          -113,
          -111
         ]
        },
        "rec_yds": {
         "DK Metcalf": [
-         40.5,
+         39.5,
          -114,
          -110
         ],
         "Darnell Washington": [
-         12.5,
-         -111,
-         -113
+         11.5,
+         -114,
+         -110
         ],
         "Germie Bernard": [
-         20.5,
-         -111,
-         -113
+         19.5,
+         -108,
+         -116
         ],
         "Pat Freiermuth": [
          19.5,
-         -112,
-         -112
+         -111,
+         -113
         ]
        },
        "receptions": {
@@ -12492,18 +12524,18 @@
         ],
         "Darnell Washington": [
          1.5,
-         124,
-         -158
+         128,
+         -164
         ],
         "Germie Bernard": [
          2.5,
-         -102,
-         -125
+         109,
+         -139
         ],
         "Pat Freiermuth": [
          2.5,
-         104,
-         -133
+         118,
+         -151
         ]
        }
       },
@@ -12511,12 +12543,12 @@
        "anytime_td": {
         "Brenton Strange": [
          0.5,
-         280,
+         300,
          null
         ],
         "Brian Thomas Jr": [
          0.5,
-         470,
+         480,
          null
         ],
         "CJ Williams": [
@@ -12526,12 +12558,12 @@
         ],
         "DK Metcalf": [
          0.5,
-         320,
+         330,
          null
         ],
         "Darnell Washington": [
          0.5,
-         550,
+         600,
          null
         ],
         "Eli Heidenreich": [
@@ -12541,27 +12573,27 @@
         ],
         "Germie Bernard": [
          0.5,
-         480,
+         500,
          null
         ],
         "Jacksonville Jaguars Defense": [
          0.5,
-         700,
+         750,
          null
         ],
         "Jakobi Meyers": [
          0.5,
-         150,
+         160,
          null
         ],
         "Jaylen Warren": [
          0.5,
-         145,
+         155,
          null
         ],
         "Josh Cameron": [
          0.5,
-         270,
+         290,
          null
         ],
         "Kaden Wetjen": [
@@ -12581,22 +12613,22 @@
         ],
         "Michael Pittman Jr.": [
          0.5,
-         700,
+         750,
          null
         ],
         "Nate Boerkircher": [
          0.5,
-         470,
+         450,
          null
         ],
         "Pat Freiermuth": [
          0.5,
-         460,
+         500,
          null
         ],
         "Pittsburgh Steelers Defense": [
          0.5,
-         700,
+         750,
          null
         ],
         "Quintin Morris": [
@@ -12606,7 +12638,7 @@
         ],
         "Riley Nowakowski": [
          0.5,
-         3500,
+         4000,
          null
         ],
         "Robert Tonyan": [
@@ -12616,7 +12648,7 @@
         ],
         "Roman Wilson": [
          0.5,
-         1300,
+         1400,
          null
         ],
         "Tanner Koziol": [
@@ -12626,25 +12658,25 @@
         ],
         "Travis Hunter": [
          0.5,
-         460,
+         490,
          null
         ],
         "Trevor Lawrence": [
          0.5,
-         430,
+         460,
          null
         ]
        },
        "pass_tds": {
         "Mason Rudolph": [
          0.5,
-         -260,
-         188
+         -245,
+         178
         ],
         "Trevor Lawrence": [
          1.5,
-         -104,
-         -128
+         102,
+         -136
         ]
        },
        "pass_yds": {
@@ -12654,7 +12686,7 @@
          -114
         ],
         "Trevor Lawrence": [
-         224.5,
+         231.5,
          -114,
          -114
         ]
@@ -12671,12 +12703,12 @@
          -114
         ],
         "Germie Bernard": [
-         20.5,
+         18.5,
          -114,
          -114
         ],
         "Pat Freiermuth": [
-         19.5,
+         20.5,
          -114,
          -114
         ]
@@ -12694,13 +12726,13 @@
         ],
         "Germie Bernard": [
          2.5,
-         -102,
-         -130
+         104,
+         -138
         ],
         "Pat Freiermuth": [
          2.5,
-         114,
-         -152
+         112,
+         -148
         ]
        }
       },
@@ -12708,12 +12740,12 @@
        "anytime_td": {
         "Brenton Strange": [
          0.5,
-         260,
+         275,
          null
         ],
         "Brian Thomas Jr": [
          0.5,
-         425,
+         450,
          null
         ],
         "CJ Williams": [
@@ -12723,27 +12755,27 @@
         ],
         "DK Metcalf": [
          0.5,
-         300,
+         325,
          null
         ],
         "Darnell Washington": [
          0.5,
-         550,
+         575,
          null
         ],
         "Germie Bernard": [
          0.5,
-         450,
+         475,
          null
         ],
         "Jakobi Meyers": [
          0.5,
-         160,
+         170,
          null
         ],
         "Jaylen Warren": [
          0.5,
-         140,
+         145,
          null
         ],
         "Josh Cameron": [
@@ -12758,12 +12790,12 @@
         ],
         "Mason Rudolph": [
          0.5,
-         1400,
+         1100,
          null
         ],
         "Michael Pittman Jr.": [
          0.5,
-         575,
+         600,
          null
         ],
         "Nate Boerkircher": [
@@ -12773,12 +12805,12 @@
         ],
         "Pat Freiermuth": [
          0.5,
-         450,
+         500,
          null
         ],
         "Quintin Morris": [
          0.5,
-         900,
+         1100,
          null
         ],
         "Robert Tonyan": [
@@ -12788,12 +12820,12 @@
         ],
         "Roman Wilson": [
          0.5,
-         1100,
+         1400,
          null
         ],
         "Tanner Koziol": [
          0.5,
-         800,
+         1100,
          null
         ],
         "Travis Hunter": [
@@ -12803,39 +12835,51 @@
         ],
         "Trevor Lawrence": [
          0.5,
-         425,
+         450,
          null
         ]
        },
        "pass_att": {
         "Mason Rudolph": [
          29.5,
-         -115,
-         -115
-        ],
-        "Trevor Lawrence": [
-         30.5,
          -120,
          -110
+        ],
+        "Trevor Lawrence": [
+         32.5,
+         -110,
+         -120
         ]
        },
        "pass_cmp": {
         "Mason Rudolph": [
          18.5,
-         -115,
-         -115
+         -110,
+         -120
         ],
         "Trevor Lawrence": [
          20.5,
-         -105,
-         -125
+         -110,
+         -120
+        ]
+       },
+       "pass_int": {
+        "Mason Rudolph": [
+         0.5,
+         -140,
+         110
+        ],
+        "Trevor Lawrence": [
+         0.5,
+         -130,
+         100
         ]
        },
        "pass_tds": {
         "Mason Rudolph": [
          0.5,
-         -260,
-         185
+         -250,
+         175
         ],
         "Trevor Lawrence": [
          1.5,
@@ -12845,12 +12889,12 @@
        },
        "pass_yds": {
         "Mason Rudolph": [
-         181.5,
+         182.5,
          -115,
          -115
         ],
         "Trevor Lawrence": [
-         225.5,
+         229.5,
          -115,
          -115
         ]
@@ -12862,12 +12906,12 @@
          -115
         ],
         "Darnell Washington": [
-         12.5,
-         -115,
-         -115
+         11.5,
+         -120,
+         -110
         ],
         "Germie Bernard": [
-         20.5,
+         19.5,
          -115,
          -115
         ],
@@ -12885,18 +12929,18 @@
         ],
         "Darnell Washington": [
          1.5,
-         125,
+         130,
          -170
         ],
         "Germie Bernard": [
          2.5,
-         -105,
-         -125
+         105,
+         -135
         ],
         "Pat Freiermuth": [
          2.5,
          110,
-         -140
+         -145
         ]
        }
       }
@@ -12904,9 +12948,12 @@
      "date": "2026-12-15T01:15Z"
     }
    },
-   "held": 15,
-   "pulledAt": "2026-12-09T12:15:33Z",
-   "refreshed": [],
+   "held": 13,
+   "pulledAt": "2026-12-09T14:15:27Z",
+   "refreshed": [
+    "401873109",
+    "401873123"
+   ],
    "skipped": 0,
    "withProps": 15
   }

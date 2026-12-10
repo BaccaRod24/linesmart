@@ -233,6 +233,37 @@ check([r["player"] for r in roster_leaders] == ["Joe Fagnano", "Derrick Henry"],
 roster_card = P.leaders_card(roster_detail)
 check("Lamar Jackson" not in roster_card and "Joe Fagnano" in roster_card and "Derrick Henry" in roster_card, "team leaders card shows the next passer, not the IR passer")
 
+# Current starter replaces a healthy-but-benched, injured, or off-roster passing leader.
+def _qb_detail(tid, leader, starter, extra=None, injuries=None):
+    leaders = [
+        {"teamId": tid, "cat": "Passing Yards", "player": leader[0], "value": leader[1], "id": leader[2], "pos": "QB"},
+        {"teamId": tid, "cat": "Rushing Yards", "player": "Lead Back", "value": "500", "id": "rb1", "pos": "RB"},
+        {"teamId": tid, "cat": "Receiving Yards", "player": "Lead WR", "value": "700", "id": "wr1", "pos": "WR"},
+    ]
+    if extra:
+        leaders.extend(extra)
+    return {"leaders": leaders, "injuries": injuries or {}, "startingQB": {tid: {
+        "id": starter[2], "player": starter[0], "pos": "QB", "cat": "Passing Yards", "value": starter[1], "teamId": tid,
+    }}}
+
+min_rows = P.leader_rows(_qb_detail("16", ("Kyler Murray", "100/154, 1022 YDS, 5 TD, 3 INT", "3917315"),
+                                   ("Kirk Cousins", "94/140, 1010 YDS, 5 TD, 4 INT", "14880")))
+check(min_rows[0]["player"] == "Kirk Cousins" and min_rows[0]["value"].startswith("94/140"), f"MIN team leaders use Cousins, not the passing-yards leader ({[r['player'] for r in min_rows]})")
+check("Kyler Murray" not in [r["player"] for r in min_rows] and "Lead Back" in [r["player"] for r in min_rows], "benched passer is left off; the RB stays")
+min_card = P.leaders_card(_qb_detail("16", ("Kyler Murray", "1022 YDS", "3917315"), ("Kirk Cousins", "1010 YDS", "14880")))
+check("Kirk Cousins" in min_card and "Kyler Murray" not in min_card and "current starter" in min_card, "MIN team leaders card shows Cousins")
+
+ne_rows = P.leader_rows(_qb_detail("17", ("Drake Maye", "181/276, 2330 YDS, 18 TD", "4431452"),
+                                   ("Tommy DeVito", "52/79, 585 YDS, 5 TD", "4240391"),
+                                   injuries={"17": [{"player": "Drake Maye", "id": "4431452", "status": "Out", "pos": "QB"}]}))
+check([r["player"] for r in ne_rows][0] == "Tommy DeVito" and "Drake Maye" not in [r["player"] for r in ne_rows], f"NE team leaders use DeVito when Maye is Out ({[r['player'] for r in ne_rows]})")
+
+pit_rows = P.leader_rows(_qb_detail("23", ("Aaron Rodgers", "220/361, 2241 YDS, 16 TD", "8439"),
+                                    ("Mason Rudolph", "30/48, 430 YDS, 2 TD", "3116407")))
+check(pit_rows[0]["player"] == "Mason Rudolph" and "Aaron Rodgers" not in [r["player"] for r in pit_rows], f"PIT team leaders use Rudolph, not the off-roster passer ({[r['player'] for r in pit_rows]})")
+pit_card = P.leaders_card(_qb_detail("23", ("Aaron Rodgers", "2241 YDS", "8439"), ("Mason Rudolph", "430 YDS", "3116407")))
+check("Mason Rudolph" in pit_card and "Aaron Rodgers" not in pit_card, "PIT team leaders card does not show Rodgers")
+
 q_rows = P.leader_rows({"leaders": [
     {"teamId": "12", "cat": "Passing Yards", "player": "Patrick Mahomes", "value": "1,795", "pos": "QB"},
     {"teamId": "12", "cat": "Rushing Yards", "player": "Kenneth Walker III", "value": "770", "pos": "RB"},

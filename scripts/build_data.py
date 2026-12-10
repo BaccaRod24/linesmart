@@ -392,6 +392,437 @@ def parse_summary(lg, g, m):
             det["box"] = box
     return det
 
+# ESPN game summaries list one passing leader: the season passing-yards leader.
+# That is not the starter (a healthy backup can lead the team, and an injured or
+# released quarterback can still top the list). Depth-chart order plus the active
+# roster picks the quarterback who is actually playing.
+QB_CORE = "https://sports.core.api.espn.com/v2/sports/"
+_ATHLETE_REF = re.compile(r"/athletes/(\d+)")
+_ACTIVE_ROSTER_GROUPS = {"offense", "defense", "specialteam"}
+_INACTIVE_ROSTER_TYPES = {"practice-squad", "suspended", "injured-reserve", "ir", "inactive"}
+
+
+def nfl_season_year(now=None):
+    """Season label on ESPN's core leaders URL. January and February still belong to last year's season."""
+    now = now or dt.datetime.now(ET)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=ET)
+    now = now.astimezone(ET)
+    return now.year if now.month >= 3 else now.year - 1
+
+
+def _athlete_id(node):
+    """Athlete id from an ESPN id field or a core-API athlete $ref."""
+    if isinstance(node, dict):
+        if node.get("id") not in (None, ""):
+            return str(node.get("id"))
+        node = node.get("$ref") or ""
+    m = _ATHLETE_REF.search(str(node or ""))
+    return m.group(1) if m else ""
+
+
+def _qb_urls(lg, tid, season):
+    base = f"{SITE}{lg['path']}/teams/{tid}"
+    return {
+        "depth": f"{base}/depthcharts",
+        "roster": f"{base}/roster",
+        "leaders": f"{QB_CORE}football/leagues/nfl/seasons/{int(season)}/types/2/teams/{tid}/leaders",
+    }
+
+
+def _fetch_json(fetch, url):
+    """Parsed JSON object, or None. A network or HTTP error does not escape."""
+    try:
+        data = fetch(url)
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _group_key(name):
+    return re.sub(r"[^a-z]", "", str(name or "").lower())
+
+
+def depth_chart_qbs(doc):
+    """Quarterbacks in depth-chart order, from the first chart that lists a qb."""
+    if not isinstance(doc, dict):
+        return []
+    charts = doc.get("depthchart") or []
+    if isinstance(charts, dict):
+        charts = [charts]
+    if not isinstance(charts, list):
+        return []
+    for chart in charts:
+        if not isinstance(chart, dict):
+            continue
+        positions = chart.get("positions") or {}
+        if not isinstance(positions, dict):
+            continue
+        slot = None
+        for key, val in positions.items():
+            if str(key).lower() == "qb" and isinstance(val, dict):
+                slot = val
+                break
+        athletes = (slot or {}).get("athletes") if slot else None
+        if not isinstance(athletes, list) or not athletes:
+            continue
+        out = [a for a in athletes if isinstance(a, dict) and _athlete_id(a)]
+        if out:
+            return out
+    return []
+
+
+def parse_roster_qbs(doc):
+    """Map QB id -> {id, player, pos, active, athlete}.
+
+    None when the payload is not a roster, so a failed fetch is not treated as an
+    empty roster. active means the 53-man roster (offense, defense, or special teams)
+    and a status that is not practice squad, IR, suspended, or inactive.
+    """
+    if not isinstance(doc, dict) or not isinstance(doc.get("athletes"), list):
+        return None
+    out = {}
+    for grp in doc.get("athletes") or []:
+        if not isinstance(grp, dict):
+            continue
+        active_group = _group_key(grp.get("position")) in _ACTIVE_ROSTER_GROUPS
+        items = grp.get("items") if isinstance(grp.get("items"), list) else []
+        for a in items:
+            if not isinstance(a, dict):
+                continue
+            pos = ((a.get("position") or {}).get("abbreviation") or "")
+            if str(pos).upper() != "QB":
+                continue
+            pid = _athlete_id(a)
+            if not pid:
+                continue
+            st = a.get("status") if isinstance(a.get("status"), dict) else {}
+            stype = str(st.get("type") or "").lower()
+            active = active_group and stype not in _INACTIVE_ROSTER_TYPES
+            prev = out.get(pid)
+            if prev and prev.get("active"):
+                continue
+            out[pid] = {
+                "id": pid,
+                "player": a.get("displayName") or a.get("fullName") or "",
+                "pos": "QB",
+                "active": active,
+                "athlete": a,
+            }
+    return out
+
+
+def parse_passing_leaders(doc):
+    """Ranked passingLeader rows from the core team-leaders payload. Names are filled later."""
+    if not isinstance(doc, dict):
+        return []
+    block = None
+    for cat in doc.get("categories") or []:
+        if isinstance(cat, dict) and cat.get("name") == "passingLeader":
+            block = cat
+            break
+    if not block:
+        return []
+    out = []
+    for i, row in enumerate(block.get("leaders") or [], 1):
+        if not isinstance(row, dict):
+            continue
+        pid = _athlete_id(row.get("athlete"))
+        if not pid:
+            continue
+        out.append({
+            "id": pid, "rank": i, "player": "", "pos": "QB", "cat": "Passing Yards",
+            "value": row.get("displayValue") or "", "teamId": "",
+        })
+    return out
+
+
+def passing_prop_ids(items):
+    """Athlete ids with a full-game passing-yards prop, in feed order. Duplicates dropped."""
+    ids, seen = [], set()
+    for it in items or []:
+        if not isinstance(it, dict):
+            continue
+        name = ((it.get("type") or {}).get("name") or "")
+        norm = re.sub(r"\s*\(incl\.?\s*overtime\)\s*$", "", str(name), flags=re.I).strip().lower()
+        if norm != "total passing yards":
+            continue
+        pid = _athlete_id(it.get("athlete"))
+        if pid and pid not in seen:
+            seen.add(pid)
+            ids.append(pid)
+    return ids
+
+
+def _pv_mod():
+    import previews
+    return previews
+
+
+def _qb_unavailable(athlete, summary_rows):
+    """True for Out, Doubtful, IR, Suspended, PUP, or Inactive on the depth chart, roster, or injury list."""
+    pv = _pv_mod()
+    statuses, pid, name = [], "", ""
+    if isinstance(athlete, dict):
+        pid = _athlete_id(athlete)
+        name = str(athlete.get("displayName") or athlete.get("player") or athlete.get("fullName") or "").lower()
+        for inj in athlete.get("injuries") or []:
+            if isinstance(inj, dict) and inj.get("status"):
+                statuses.append(inj.get("status"))
+        hold = pv.roster_hold_status(athlete)
+        if hold:
+            statuses.append(hold)
+    for r in summary_rows or []:
+        if not isinstance(r, dict) or not r.get("status"):
+            continue
+        rid = str(r.get("id") or "")
+        rname = str(r.get("player") or "").lower()
+        if (pid and rid and rid == pid) or (name and rname == name):
+            statuses.append(r.get("status"))
+    return any(pv.injury_availability(s) == "skip" for s in statuses)
+
+
+def label_passers(passers, depth_qbs, roster_qbs, summary_leaders, team_id):
+    """Copy ranked passers and fill names from the depth chart, the roster, then the game summary."""
+    names = {}
+    for a in depth_qbs or []:
+        pid = _athlete_id(a)
+        n = a.get("displayName") or a.get("player") or ""
+        if pid and n:
+            names[pid] = n
+    for pid, row in (roster_qbs or {}).items():
+        if row.get("player"):
+            names.setdefault(str(pid), row["player"])
+    for row in summary_leaders or []:
+        if not isinstance(row, dict) or str(row.get("teamId")) != str(team_id):
+            continue
+        pid = str(row.get("id") or "")
+        if pid and row.get("player"):
+            names.setdefault(pid, row.get("player"))
+    out = []
+    for p in passers or []:
+        pid = str(p.get("id") or "")
+        out.append({
+            "id": pid, "rank": p.get("rank"), "player": names.get(pid) or p.get("player") or "",
+            "pos": p.get("pos") or "QB", "cat": p.get("cat") or "Passing Yards",
+            "value": p.get("value") or "", "teamId": str(team_id),
+        })
+    return out
+
+
+def pick_starting_qb(depth_qbs, roster_qbs, passers, summary_injuries=None, prop_ids=None, team_id=None):
+    """First depth-chart QB who is not a hold and is on the active roster.
+
+    roster_qbs is None when the roster could not be read: depth-chart order still
+    applies, and players are not dropped just because the roster is missing. When
+    nobody qualifies, fall back to a QB who has a passing-yards prop for this game
+    and still passes the same checks. The stat line is that player's passingLeader row.
+    """
+    summary_injuries = summary_injuries or []
+    passers = passers or []
+
+    def roster_row(pid):
+        if not isinstance(roster_qbs, dict):
+            return None
+        return roster_qbs.get(str(pid))
+
+    def on_active(pid):
+        if not isinstance(roster_qbs, dict):
+            return True
+        row = roster_row(pid)
+        return bool(row and row.get("active"))
+
+    def name_for(pid, athlete=None):
+        if isinstance(athlete, dict):
+            n = athlete.get("displayName") or athlete.get("player") or athlete.get("fullName")
+            if n:
+                return n
+        row = roster_row(pid)
+        if row and row.get("player"):
+            return row["player"]
+        for p in passers:
+            if str(p.get("id")) == str(pid) and p.get("player"):
+                return p["player"]
+        return ""
+
+    def value_for(pid):
+        for p in passers:
+            if str(p.get("id")) == str(pid) and p.get("value") not in (None, ""):
+                return p.get("value")
+        return ""
+
+    def record(pid, athlete, source):
+        rec = {
+            "id": str(pid), "player": name_for(pid, athlete), "pos": "QB", "cat": "Passing Yards",
+            "value": value_for(pid) or "—", "source": source,
+        }
+        if team_id is not None:
+            rec["teamId"] = str(team_id)
+        return rec
+
+    def eligible(pid, athlete):
+        if not pid or not on_active(pid):
+            return False
+        row = roster_row(pid)
+        body = (row or {}).get("athlete") if row else None
+        if _qb_unavailable(body or athlete or {"id": pid}, summary_injuries):
+            return False
+        if athlete and body and athlete is not body and _qb_unavailable(athlete, None):
+            return False
+        return True
+
+    for a in depth_qbs or []:
+        pid = _athlete_id(a)
+        if eligible(pid, a):
+            return record(pid, a, "depth")
+
+    known = {_athlete_id(a) for a in (depth_qbs or []) if _athlete_id(a)}
+    if isinstance(roster_qbs, dict):
+        known.update(str(k) for k in roster_qbs)
+    passer_ids = {str(p.get("id")) for p in passers if p.get("id")}
+    depth_missing = not list(depth_qbs or [])
+    roster_missing = not isinstance(roster_qbs, dict)
+    for raw in prop_ids or []:
+        pid = str(raw or "")
+        if not pid:
+            continue
+        if pid not in known and not (roster_missing and depth_missing and pid in passer_ids):
+            continue
+        athlete = next((a for a in (depth_qbs or []) if _athlete_id(a) == pid), None)
+        if athlete is None and isinstance(roster_qbs, dict) and roster_qbs.get(pid):
+            athlete = roster_qbs[pid].get("athlete")
+        if eligible(pid, athlete or {"id": pid, "displayName": name_for(pid)}):
+            return record(pid, athlete, "prop")
+    return None
+
+
+def _summary_injuries(det, tid):
+    inj = (det or {}).get("injuries") or {}
+    if not isinstance(inj, dict):
+        return []
+    rows = inj.get(str(tid))
+    if rows is None:
+        rows = inj.get(tid)
+    return rows if isinstance(rows, list) else []
+
+
+def _fetch_prop_ids(fetch, gid):
+    """Passing-yards prop athlete ids for one game. Empty when the request fails."""
+    if not gid:
+        return []
+    base = (f"{QB_CORE}football/leagues/nfl/events/{gid}/competitions/{gid}/odds/100/propBets"
+            "?lang=en&region=us&limit=1000")
+    first = _fetch_json(fetch, base)
+    if not first:
+        return []
+    items = list(first.get("items") or [])
+    try:
+        pages = int(first.get("pageCount") or 1)
+    except (TypeError, ValueError):
+        pages = 1
+    for page in range(2, min(max(pages, 1), 3) + 1):
+        nxt = _fetch_json(fetch, f"{base}&page={page}")
+        if not nxt:
+            break
+        items.extend(nxt.get("items") or [])
+    return passing_prop_ids(items)
+
+
+def attach_starting_qbs(lg, games, details, fetch=None, season=None):
+    """Store detail.startingQB[teamId] and detail.passers[teamId] on NFL games.
+
+    Depth-chart, roster, and core passing-leader requests are per team. Any one of
+    them failing leaves that piece out and does not stop the build. Passing-yards
+    props are fetched only when the depth chart did not yield a starter.
+    """
+    empty = {"teams": 0, "starters": 0, "failed": 0}
+    if (lg or {}).get("key") != "nfl" or not isinstance(details, dict):
+        return empty
+    fetch = fetch or getj
+    try:
+        season = int(season or nfl_season_year())
+    except (TypeError, ValueError):
+        season = nfl_season_year()
+    tids, pending = [], []
+    for g in games or []:
+        if not isinstance(g, dict) or not isinstance(details.get(g.get("id")), dict):
+            continue
+        pending.append(g)
+        for side in ("home", "away"):
+            tid = str(((g.get(side) or {}).get("id")) or "")
+            if tid and tid not in tids:
+                tids.append(tid)
+    sources, failed = {}, 0
+
+    def load(tid):
+        urls = _qb_urls(lg, tid, season)
+        return (_fetch_json(fetch, urls["depth"]), _fetch_json(fetch, urls["roster"]), _fetch_json(fetch, urls["leaders"]))
+
+    if tids:
+        with cf.ThreadPoolExecutor(min(8, len(tids))) as ex:
+            futs = {ex.submit(load, tid): tid for tid in tids}
+            for fut in cf.as_completed(futs):
+                tid = futs[fut]
+                try:
+                    sources[tid] = fut.result()
+                except Exception:
+                    sources[tid] = (None, None, None)
+    for tid in tids:
+        if (sources.get(tid) or (None, None, None)) == (None, None, None):
+            failed += 1
+    prop_cache, starters = {}, 0
+
+    def props_for(gid):
+        if gid not in prop_cache:
+            try:
+                prop_cache[gid] = _fetch_prop_ids(fetch, gid)
+            except Exception:
+                prop_cache[gid] = []
+        return prop_cache[gid]
+
+    for g in pending:
+        det = details.get(g.get("id"))
+        starting, ranked, prepared, need_props = {}, {}, {}, []
+        for side in ("home", "away"):
+            tid = str(((g.get(side) or {}).get("id")) or "")
+            if not tid:
+                continue
+            try:
+                depth, roster, leaders = sources.get(tid) or (None, None, None)
+                qbs = depth_chart_qbs(depth) if isinstance(depth, dict) else []
+                roster_map = parse_roster_qbs(roster) if isinstance(roster, dict) else None
+                labeled = label_passers(
+                    parse_passing_leaders(leaders) if isinstance(leaders, dict) else [],
+                    qbs, roster_map, det.get("leaders"), tid)
+                if labeled:
+                    ranked[tid] = labeled
+                summary_inj = _summary_injuries(det, tid)
+                prepared[tid] = (qbs, roster_map, labeled, summary_inj)
+                starter = pick_starting_qb(qbs, roster_map, labeled, summary_inj, None, tid)
+                if starter and starter.get("player"):
+                    starting[tid] = starter
+                else:
+                    need_props.append(tid)
+            except Exception:
+                failed += 1
+        if need_props:
+            prop_ids = props_for(g.get("id"))
+            for tid in need_props:
+                try:
+                    qbs, roster_map, labeled, summary_inj = prepared.get(tid) or ([], None, [], [])
+                    starter = pick_starting_qb(qbs, roster_map, labeled, summary_inj, prop_ids, tid)
+                    if starter and starter.get("player"):
+                        starting[tid] = starter
+                except Exception:
+                    failed += 1
+        if starting:
+            det["startingQB"] = starting
+            starters += len(starting)
+        if ranked:
+            det["passers"] = ranked
+    return {"teams": len(tids), "starters": starters, "failed": failed}
+
+
 def team_splits(lg, tid):
     """Compute record, scoring and home/away splits from the team's schedule (completed games only)."""
     s = getj(f"{SITE}{lg['path']}/teams/{tid}/schedule")
@@ -878,6 +1309,15 @@ def build_league(lg, days, pull=None, odds_cache=None, hist_dir=None, snap_dir=N
         except Exception as ex:
             wx = dict(errors=[f"weather failed: {str(ex)[:120]}"])
         report["weather"] = wx
+    if lg.get("key") == "nfl":
+        try:
+            qrep = attach_starting_qbs(lg, [g for g in games if not g.get("stale")], details)
+            report["endpoints"]["startingQB"] = f"teams {qrep['teams']}, starters {qrep['starters']}"
+            if qrep.get("failed"):
+                log(f"[nfl] starting QB: {qrep['failed']} team(s) had no depth chart, roster, or passing leaders")
+        except Exception as ex:
+            log(f"[nfl] starting QB skipped: {str(ex)[:160]}")
+            report["endpoints"]["startingQB"] = "failed"
     # write
     ldir = os.path.join(OUT, lg["key"]); os.makedirs(os.path.join(ldir, "games"), exist_ok=True)
     for fn in os.listdir(os.path.join(ldir, "games")): os.remove(os.path.join(ldir, "games", fn))

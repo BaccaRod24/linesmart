@@ -215,6 +215,43 @@ const onlyLamar = M.visibleLeaders(
   { "33": [{ player: "Lamar Jackson", id: "3916387", status: "Injured Reserve", pos: "QB" }] });
 check(onlyLamar.length === 0, "when the only passer is IR on the roster and absent from the summary, the line is left off", "inj");
 
+// Current starter fills the QB slot. A healthy backup who leads passing yards, an Out season leader,
+// and an off-roster passer do not. RB/WR still use the injury filter.
+const skill = (tid, name, id, cat, pos, value) => ({ teamId: tid, cat, player: name, value, id, pos });
+const minLeaders = [
+  skill("16", "Kyler Murray", "3917315", "Passing Yards", "QB", "100/154, 1022 YDS, 5 TD, 3 INT"),
+  skill("16", "Aaron Jones Sr.", "rb", "Rushing Yards", "RB", "500"),
+  skill("16", "Out WR", "wr-out", "Receiving Yards", "WR", "900"),
+  skill("16", "Justin Jefferson", "wr", "Receiving Yards", "WR", "800"),
+];
+const minPick = M.pickKeyPlayers("nfl", minLeaders, { "16": [{ player: "Out WR", id: "wr-out", status: "Out", pos: "WR" }] }, "16", {
+  startingQB: { "16": { id: "14880", player: "Kirk Cousins", pos: "QB", cat: "Passing Yards", value: "94/140, 1010 YDS, 5 TD, 4 INT", teamId: "16" } },
+});
+check(minPick.map(p => p.name).join("|") === "Kirk Cousins|Aaron Jones Sr.|Justin Jefferson", `MIN key matchup is Cousins, not Murray, and the Out receiver falls through (${minPick.map(p => p.name).join("|")})`, "qb");
+check(!minPick.some(p => /murray|out wr/i.test(p.name)), "benched passer and Out receiver are both left off", "qb");
+
+const neLeaders = [
+  skill("17", "Drake Maye", "4431452", "Passing Yards", "QB", "181/276, 2330 YDS, 18 TD"),
+  skill("17", "Rhamondre Stevenson", "rb", "Rushing Yards", "RB", "400"),
+  skill("17", "DeMario Douglas", "wr", "Receiving Yards", "WR", "500"),
+];
+const nePick = M.pickKeyPlayers("nfl", neLeaders, { "17": [{ player: "Drake Maye", id: "4431452", status: "Out", pos: "QB" }] }, "17", {
+  startingQB: { "17": { id: "4240391", player: "Tommy DeVito", pos: "QB", cat: "Passing Yards", value: "52/79, 585 YDS, 5 TD", teamId: "17" } },
+});
+check(nePick.map(p => p.name).join("|") === "Tommy DeVito|Rhamondre Stevenson|DeMario Douglas", `NE key matchup is DeVito when Maye is Out (${nePick.map(p => p.name).join("|")})`, "qb");
+
+const pitLeaders = [
+  skill("23", "Aaron Rodgers", "8439", "Passing Yards", "QB", "220/361, 2241 YDS, 16 TD"),
+  skill("23", "Jaylen Warren", "rb", "Rushing Yards", "RB", "856"),
+  skill("23", "DK Metcalf", "wr", "Receiving Yards", "WR", "529"),
+];
+const pitPick = M.pickKeyPlayers("nfl", pitLeaders, {}, "23", {
+  startingQB: { "23": { id: "3116407", player: "Mason Rudolph", pos: "QB", cat: "Passing Yards", value: "30/48, 430 YDS, 2 TD", teamId: "23" } },
+});
+check(pitPick.map(p => p.name).join("|") === "Mason Rudolph|Jaylen Warren|DK Metcalf", `PIT key matchup is Rudolph, not Rodgers (${pitPick.map(p => p.name).join("|")})`, "qb");
+const noStarter = M.pickKeyPlayers("nfl", minLeaders, {}, "16", { startingQB: { "17": { id: "4240391", player: "Tommy DeVito", pos: "QB", cat: "Passing Yards", value: "585" } } });
+check(noStarter[0].name === "Kyler Murray", "a starter stored for the other team does not replace this side", "qb");
+
 // ---------- no betting-encouragement language in the shipped UI copy
 const fs = await import("fs");
 const ui = fs.readFileSync(new URL("../site/assets/matchup.js", import.meta.url), "utf8") + fs.readFileSync(new URL("../site/assets/matchup-core.js", import.meta.url), "utf8");

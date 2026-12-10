@@ -718,6 +718,47 @@ def _has_stat_line(x):
     return bool((x.get("cat") or "").strip() and (x.get("player") or "").strip() and str(x.get("value") if x.get("value") is not None else "").strip())
 
 
+def _starting_qb_for(detail, tid):
+    """detail.startingQB[teamId] when the data build stored a current starter."""
+    raw = (detail or {}).get("startingQB") or {}
+    if not isinstance(raw, dict):
+        return None
+    row = raw.get(str(tid))
+    if row is None:
+        row = raw.get(tid)
+    return row if isinstance(row, dict) and (row.get("player") or row.get("name")) else None
+
+
+def _is_qb_leader_row(x):
+    cat = str((x or {}).get("cat") or "").lower()
+    pos = str((x or {}).get("pos") or "").upper()
+    return pos == "QB" or "pass" in cat
+
+
+def _starter_leader_row(starter, tid, injury_rows):
+    """The current starter as a Passing Yards line, or None when he is a hold."""
+    name = starter.get("player") or starter.get("name") or ""
+    value = starter.get("value")
+    if value is None or str(value).strip() == "":
+        value = "—"
+    row = {
+        "teamId": str(tid), "cat": starter.get("cat") or "Passing Yards", "player": name,
+        "value": value, "pos": starter.get("pos") or "QB",
+        "id": str(starter["id"]) if starter.get("id") else "",
+    }
+    if not _has_stat_line(row):
+        return None
+    inj = _injury_for_leader(row, injury_rows)
+    av = injury_availability((inj or {}).get("status"))
+    if av == "skip":
+        return None
+    return {
+        "teamId": row["teamId"], "cat": row["cat"], "player": name, "value": row["value"],
+        "pos": row["pos"] or (inj or {}).get("pos") or "QB",
+        "badge": str((inj or {}).get("status") or "") if av == "badge" else "",
+    }
+
+
 def leader_rows(detail):
     """Team-leader lines for a static game page.
 
@@ -726,6 +767,9 @@ def leader_rows(detail):
     line. Questionable and day-to-day leaders who have a stat line stay and carry a badge. Players
     who appear only on the injury report are not added. A side with fewer eligible leaders simply
     shows fewer lines.
+
+    When detail.startingQB names the current quarterback, that player is the passing line. A
+    benched or off-roster passing-yards leader (still healthy, still in the summary) is not shown.
     """
     detail = detail or {}
     leaders = detail.get("leaders") or []
@@ -740,9 +784,15 @@ def leader_rows(detail):
             by[tid] = []
             teams.append(tid)
         by[tid].append(x)
+    for tid in (detail.get("startingQB") or {}):
+        tid = str(tid)
+        if tid not in by:
+            by[tid] = []
+            teams.append(tid)
     out = []
     for tid in teams:
         rows = _combine_injury_rows(_injury_rows(injuries, tid), _injury_rows(roster_inj, tid))
+        starter = _starting_qb_for(detail, tid)
         cats, byc = [], {}
         for x in by[tid]:
             c = x.get("cat") or ""
@@ -750,20 +800,30 @@ def leader_rows(detail):
                 byc[c] = []
                 cats.append(c)
             byc[c].append(x)
+        team_rows = []
+        if starter:
+            srow = _starter_leader_row(starter, tid, rows)
+            if srow:
+                team_rows.append(srow)
         for c in cats:
+            if starter and "pass" in (c or "").lower():
+                continue
             for x in byc[c]:
+                if starter and _is_qb_leader_row(x):
+                    continue
                 name = x.get("player") or ""
                 inj = _injury_for_leader(x, rows)
                 av = injury_availability((inj or {}).get("status"))
                 if av == "skip":
                     continue
-                out.append({
+                team_rows.append({
                     "teamId": tid, "cat": x.get("cat") or "", "player": name,
                     "value": x.get("value"),
                     "pos": x.get("pos") or (inj or {}).get("pos") or "",
                     "badge": str((inj or {}).get("status") or "") if av == "badge" else "",
                 })
                 break
+        out.extend(team_rows)
     return out[:8]
 
 
@@ -775,7 +835,8 @@ def leaders_card(detail):
     for x in rows:
         badge = f' <span class="badge q">{esc(x.get("badge"))}</span>' if x.get("badge") else ""
         bits.append(f"<li><span class=\"na\">{esc(x.get('cat'))}</span> <b>{esc(x.get('player'))}</b> {esc(x.get('value'))}{badge}</li>")
-    note = '<div class="note">Out, Doubtful and injured-reserve players are left off. Questionable and day-to-day players stay, marked with a badge.</div>'
+    qb = "The quarterback line is the current starter. " if (detail or {}).get("startingQB") else ""
+    note = f'<div class="note">{qb}Out, Doubtful and injured-reserve players are left off. Questionable and day-to-day players stay, marked with a badge.</div>'
     return f'<div class="card"><h3>Team leaders</h3><ul class="pv-list">{"".join(bits)}</ul>{note}</div>'
 
 

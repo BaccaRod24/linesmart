@@ -179,7 +179,7 @@
       if (!id || !pos) { const p = roster(l.teamId, l.player); if (p) { id = id || p.id; pos = pos || p.pos; } }
       return { ...l, id: id || "", pos: pos || "" };
     });
-    const pick = t => M.pickKeyPlayers(lg, leaders, det.injuries || {}, t.id, { limit: 3, rosterInjuries: holds || {} }).map(p => {
+    const pick = t => M.pickKeyPlayers(lg, leaders, det.injuries || {}, t.id, { limit: 3, rosterInjuries: holds || {}, startingQB: det.startingQB || null }).map(p => {
       let id = p.id, pos = p.pos;
       if (!id || !pos) { const hit = roster(t.id, p.name); if (hit) { id = id || hit.id; pos = pos || hit.pos; } }
       return { ...p, id: id || "", pos: pos || "" };
@@ -194,7 +194,10 @@
       return p.id ? `<a class="mu-km" href="#/p/${lg}/${esc(p.id)}/m">${inner}</a>` : `<div class="mu-krow">${inner}</div>`;
     };
     const blocks = sides.map((t, i) => { const opp = sides[1 - i], ps = pick(t); const src = t.logo && window.LSLogo ? window.LSLogo.src(t.logo, 28) : t.logo; return ps.length ? `<div class="card mu-kmc"><h3>${src ? `<img src="${esc(src)}" alt="" width="28" height="28" onerror="this.remove()">` : ""}${esc(t.name)}</h3>${ps.map(p => row(p, t, opp)).join("")}</div>` : ""; }).join("");
-    el.innerHTML = blocks ? `<div class="section-title">Key player matchups</div><div class="cols">${blocks}</div><div class="note">Season leaders vs the opponent's defense against their position (rank 1 = fewest allowed). Out, Doubtful and injured-reserve players are left off; Questionable and day-to-day players stay, with a badge. Tap a player for form, history vs this opponent and hit rates.</div>` : (app.notAvail ? app.notAvail("Key player matchups", "Not available") : `<div class="card na-card"><h3>Key player matchups</h3><div class="na">Not available</div></div>`);
+    const leadNote = lg === "nfl"
+      ? "The quarterback is the current starter. Other spots are season leaders vs the opponent's defense against their position (rank 1 = fewest allowed). "
+      : "Season leaders vs the opponent's defense against their position (rank 1 = fewest allowed). ";
+    el.innerHTML = blocks ? `<div class="section-title">Key player matchups</div><div class="cols">${blocks}</div><div class="note">${leadNote}Out, Doubtful and injured-reserve players are left off; Questionable and day-to-day players stay, with a badge. Tap a player for form, history vs this opponent and hit rates.</div>` : (app.notAvail ? app.notAvail("Key player matchups", "Not available") : `<div class="card na-card"><h3>Key player matchups</h3><div class="na">Not available</div></div>`);
   }
 
   window.LSMatchup = { mount, keyMatchups, SUPPORTED };

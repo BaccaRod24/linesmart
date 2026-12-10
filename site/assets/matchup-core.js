@@ -325,6 +325,40 @@
     const value = l.value == null ? "" : String(l.value).trim();
     return !!(cat && (l.player || l.name) && value);
   }
+  function teamStarter(opts, teamId) {
+    const map = opts && opts.startingQB;
+    if (!map || typeof map !== "object") return null;
+    const row = Object.prototype.hasOwnProperty.call(map, String(teamId)) ? map[String(teamId)] : map[teamId];
+    return row && typeof row === "object" ? row : null;
+  }
+  function samePlayer(a, b) {
+    if (!a || !b) return false;
+    const ida = a.id != null && String(a.id) !== "" ? String(a.id) : "";
+    const idb = b.id != null && String(b.id) !== "" ? String(b.id) : "";
+    if (ida && idb && ida === idb) return true;
+    const na = String(a.player || a.name || "").toLowerCase();
+    const nb = String(b.player || b.name || "").toLowerCase();
+    return !!(na && na === nb);
+  }
+  /** Passing category, or any row already marked as a quarterback. */
+  function isQbLeader(l) {
+    const pos = String((l && l.pos) || "").toUpperCase();
+    const cat = String((l && l.cat) || "").toLowerCase();
+    return pos === "QB" || /pass/.test(cat);
+  }
+  function asStarterRow(starter, teamId) {
+    const name = starter.player || starter.name || "";
+    const value = starter.value != null && String(starter.value).trim() !== "" ? String(starter.value) : "—";
+    return {
+      id: starter.id != null && starter.id !== "" ? String(starter.id) : "",
+      pos: starter.pos || "QB",
+      player: name,
+      name,
+      cat: starter.cat || "Passing Yards",
+      value,
+      teamId: String(teamId),
+    };
+  }
   /**
    * Up to `limit` key players for one team (default 3). Skips Out, Doubtful, IR and the same roster
    * holds (Suspended, PUP, Reserve/..., Inactive). opts.rosterInjuries is {teamId: rows} from the
@@ -333,6 +367,9 @@
    * then a leader from another category. Questionable and day-to-day leaders stay, with a badge.
    * Names that appear only on the injury report are not used. Returns fewer than `limit` when
    * no eligible leader is left.
+   * NFL: opts.startingQB[teamId] fills the quarterback slot, so a benched or off-roster passing
+   * leader is not shown and an injured season leader falls through to the current starter.
+   * Running backs and receivers still use the injury and roster-hold filter above.
    */
   function pickKeyPlayers(lg, leaders, injuries, teamId, opts) {
     const limit = (opts && opts.limit) || 3;
@@ -344,6 +381,8 @@
       if (!byCat.has(c)) { byCat.set(c, []); cats.push(c); }
       byCat.get(c).push(l);
     }
+    const starter = lg === "nfl" ? teamStarter(opts, teamId) : null;
+    const starterRow = starter ? asStarterRow(starter, teamId) : null;
     const seen = new Set(), out = [];
     const nameKey = n => "n:" + String(n || "").toLowerCase();
     const idKey = id => (id != null && id !== "" ? "i:" + String(id) : "");
@@ -351,6 +390,7 @@
       if (out.length >= limit) return false;
       const name = l.player || l.name || "";
       if (!hasStatLine(l)) return false;
+      if (starterRow && isQbLeader(l) && !samePlayer(l, starterRow)) return false;
       const ik = idKey(l.id), nk = nameKey(name);
       if ((ik && seen.has(ik)) || seen.has(nk)) return false;
       const inj = injuryForLeader(l, rows);
@@ -363,6 +403,7 @@
       out.push(decorateLeader({ ...l, pos, teamId }, inj, av));
       return true;
     }
+    if (starterRow) consider(starterRow);
     for (const c of cats) for (const l of byCat.get(c)) if (consider(l)) break;
     if (out.length < limit) for (const c of cats) for (const l of byCat.get(c)) consider(l);
     return out;

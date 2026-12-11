@@ -245,7 +245,9 @@ jobs:
       # Only persist history from a successful build. On a push race, fetch the new tip
       # and merge this run's snapshot onto it. Rosters, matchups, weather, advanced
       # stats, pages, and the health log are merged per record (a newer tip is never
-      # replaced by the stale snapshot). Never force-push.
+      # replaced by the stale snapshot). pages/opens-<lg>.json rides in that pages
+      # snapshot: a book entry is kept whole, the earlier first-recorded time wins,
+      # and a tie keeps the tip. Never force-push.
       - name: Save line history snapshot
         if: steps.build.outcome == 'success' && steps.hist.outcome == 'success'
         continue-on-error: true

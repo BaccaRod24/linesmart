@@ -34,6 +34,10 @@ venue, an nflverse team or line):
 - Health is one JSON file per run (`health/<run id>.json`). Same `runId` is
   one entry (newer `at` wins). Other runs stay. Findings are deduped, tip
   order first, capped at 80 like `health_record`.
+- `opens-<lg>.json` is first-recorded lines, one object per game per book.
+  A book entry is kept whole (fields are not blended). The earlier `t` wins;
+  a tie, or a missing `t`, keeps the tip's entry. A game or book only one
+  side has is kept.
 """
 from __future__ import annotations
 
@@ -416,6 +420,58 @@ def _run_id(rec, fallback):
     return str(fallback)
 
 
+_OPEN_T = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
+
+
+def _open_time(entry):
+    """ISO timestamp on a first-recorded book entry, or None."""
+    if not isinstance(entry, dict):
+        return None
+    t = entry.get("t")
+    if isinstance(t, str) and _OPEN_T.match(t.strip()):
+        return t.strip()
+    return None
+
+
+def _prefer_open(tip_entry, snap_entry):
+    """Keep the earlier first-recorded line, whole. A tie or a missing time keeps the tip."""
+    tip_t, snap_t = _open_time(tip_entry), _open_time(snap_entry)
+    if tip_t and snap_t and snap_t < tip_t:
+        return copy.deepcopy(snap_entry)
+    return copy.deepcopy(tip_entry)
+
+
+def merge_opens(tip, snap):
+    """Merge pages/opens-<lg>.json. Book entries are not blended field by field."""
+    if not isinstance(tip, dict):
+        return copy.deepcopy(tip)
+    if not isinstance(snap, dict):
+        return copy.deepcopy(tip)
+    out = {}
+    for gid in set(tip) | set(snap):
+        tv, sv = tip.get(gid), snap.get(gid)
+        if gid not in snap or not isinstance(sv, dict):
+            if gid in tip:
+                out[gid] = copy.deepcopy(tv)
+            continue
+        if gid not in tip:
+            out[gid] = copy.deepcopy(sv)
+            continue
+        if not isinstance(tv, dict):
+            out[gid] = copy.deepcopy(tv)
+            continue
+        books = {}
+        for bk in set(tv) | set(sv):
+            if bk not in sv:
+                books[bk] = copy.deepcopy(tv[bk])
+            elif bk not in tv:
+                books[bk] = copy.deepcopy(sv[bk])
+            else:
+                books[bk] = _prefer_open(tv[bk], sv[bk])
+        out[gid] = books
+    return out
+
+
 def merge_tree(src, dst) -> int:
     """Merge every JSON file in `src` onto the same name in `dst`. Files only on `dst` stay."""
     src, dst = Path(src), Path(dst)
@@ -441,7 +497,13 @@ def merge_tree(src, dst) -> int:
         if tip is None:
             print(f"[{label}] {name}: tip unreadable; left untouched", file=sys.stderr)
             continue
-        merged = merge_value(tip, snap)
+        if name.startswith("opens-"):
+            if not isinstance(tip, dict) or not isinstance(snap, dict):
+                print(f"[{label}] {name}: not an object; tip left untouched", file=sys.stderr)
+                continue
+            merged = merge_opens(tip, snap)
+        else:
+            merged = merge_value(tip, snap)
         changed = _write(dest, merged)
         extra = ""
         if isinstance(tip, dict) and isinstance(snap, dict) and isinstance(merged, dict):

@@ -200,6 +200,55 @@ with tempfile.TemporaryDirectory() as tmp:
     check(again.returncode == 0 and "unchanged" in again.stdout, "a second merge does not rewrite settled files")
     check(load(dst / "games-nba.json") == games, "merging again leaves the games file the same")
 
+# pages/opens-<lg>.json is first-recorded lines. A push race must not blend two
+# copies of the same book, and must not drop a game the other side lacks.
+EARLY = "2026-12-10T18:00:00Z"
+LATER = "2026-12-11T15:00:00Z"
+tip_opens = {
+    "401": {
+        "draftkings": {"hs": -3, "tot": 43.5, "hml": -150, "aml": 130, "t": EARLY},
+        "hardrockbet": {"hs": -3.5, "hml": -160, "aml": 140, "t": EARLY},
+    },
+    "402": {"fanduel": {"hs": -1, "tot": 47, "hml": -110, "aml": -110, "t": EARLY}},
+}
+snap_opens = {
+    "401": {
+        # Later clock and an extra total must not replace or blend into the tip's line.
+        "draftkings": {"hs": -7, "tot": 41, "hml": -200, "aml": 170, "t": LATER},
+        # Earlier clock wins as a whole entry, not field-by-field.
+        "hardrockbet": {"hs": -2.5, "t": "2026-12-09T12:00:00Z"},
+        "fanduel": {"hs": -3, "tot": 44, "hml": -145, "aml": 125, "t": LATER},
+    },
+    "403": {"draftkings": {"hs": 3, "tot": 45, "hml": 140, "aml": -160, "t": EARLY}},
+}
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    src, dst = root / "snap", root / "pages"
+    write(dst / "opens-nfl.json", tip_opens)
+    write(dst / "opens-nba.json", {"9": {"draftkings": {"hs": -5, "t": EARLY}}})
+    write(src / "opens-nfl.json", snap_opens)
+    write(src / "opens-nhl.json", {"7": {"fanduel": {"hs": -1.5, "t": EARLY}}})
+    (src / "opens-mlb.json").write_text("{not json", encoding="utf-8")
+    write(dst / "opens-mlb.json", {"8": {"draftkings": {"hs": 1.5, "t": EARLY}}})
+
+    first = run_merge(src, dst)
+    check(first.returncode == 0, f"opens merge exits 0 ({first.returncode} {first.stderr})")
+    opens = load(dst / "opens-nfl.json")
+    dk = (opens.get("401") or {}).get("draftkings")
+    check(dk == tip_opens["401"]["draftkings"], "a later snapshot does not overwrite the tip's first-recorded DraftKings line")
+    hr = (opens.get("401") or {}).get("hardrockbet")
+    check(hr == {"hs": -2.5, "t": "2026-12-09T12:00:00Z"}, "an earlier snapshot line replaces a later tip line as a whole entry")
+    check("tot" not in (hr or {}), "the earlier line is not blended with fields from the later one")
+    check((opens.get("401") or {}).get("fanduel") == snap_opens["401"]["fanduel"], "a book only the snapshot has is added")
+    check(opens.get("402") == tip_opens["402"], "a game only the tip has stays")
+    check(opens.get("403") == snap_opens["403"], "a game only the snapshot has is added")
+    check(load(dst / "opens-nba.json")["9"]["draftkings"]["hs"] == -5, "an opens file the snapshot lacks stays")
+    check(load(dst / "opens-nhl.json")["7"]["fanduel"]["hs"] == -1.5, "an opens file the tip lacks is added")
+    check(load(dst / "opens-mlb.json")["8"]["draftkings"]["hs"] == 1.5, "a broken opens snapshot does not wipe the tip file")
+    again = run_merge(src, dst)
+    check(again.returncode == 0 and "unchanged" in again.stdout, "a second opens merge does not rewrite settled files")
+    check(load(dst / "opens-nfl.json") == opens, "merging the opens file again leaves it the same")
+
 src_text = SCRIPT.read_text(encoding="utf-8")
 check("the-odds-api" not in src_text and "ODDS_API" not in src_text and "urlopen" not in src_text,
       "the merge script does not call the Odds API")

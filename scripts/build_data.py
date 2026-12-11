@@ -1290,7 +1290,9 @@ def build_league(lg, days, pull=None, odds_cache=None, hist_dir=None, snap_dir=N
         with open(os.path.join(snap_dir, f"{lg['key']}.json"), "w") as fh: json.dump(dict(league=lg["key"], t=run_t, games=snap), fh)
     if hist_dir:
         hpath = os.path.join(hist_dir, f"{lg['key']}.json")
-        hist = LH.load(hpath, lg["key"]); added = LH.merge(hist, snap, run_t); pruned = LH.prune(hist); LH.save(hpath, hist)
+        hist = LH.load(hpath, lg["key"]); added = LH.merge(hist, snap, run_t)
+        LH.capture_before_prune(hist_dir, lg["key"], hist)  # pages/opens-<lg>.json, before prune drops the game
+        pruned = LH.prune(hist); LH.save(hpath, hist)
         report["history"] = f"+{added} points, pruned {pruned}, tracking {len(hist['games'])} games"
     else:
         hist = dict(league=lg["key"], games={}); LH.merge(hist, snap, run_t)

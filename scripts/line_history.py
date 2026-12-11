@@ -28,6 +28,11 @@ Keys: hs/as = home/away spread, hso/aso = spread prices, hml/aml/dml = moneyline
 Pruning: games that started more than PRUNE_DAYS ago, or were last seen more than
 PRUNE_DAYS ago (postponed / dropped from the window), are removed.
 
+First-recorded lines for DraftKings, FanDuel and Hard Rock Bet are copied out
+before that prune into pages/opens-<league>.json on the same branch. One entry
+per game per book, taken from the first stored point (not the ESPN open), and
+never replaced once stored. The history file is still pruned; the opens file is not.
+
 CLI (used by the workflow to re-apply a run's snapshot onto a freshly fetched
 history branch if the first push lost a race):
     python3 scripts/line_history.py apply --snap-dir .linehist-snap --history-dir _history/history
@@ -523,6 +528,174 @@ def save(path, hist):
     tmp = path + ".tmp"
     with open(tmp, "w") as fh: json.dump(hist, fh, separators=(",", ":"), sort_keys=True)
     os.replace(tmp, path)
+
+# ---------------------------------------------------------------- durable first-recorded lines
+# The history file forgets a game PRUNE_DAYS after it starts. FanDuel and Hard Rock
+# Bet have no other copy of the first line we recorded (the archive keeps DraftKings
+# opens from ESPN, and closing numbers only). pages/opens-<league>.json keeps one
+# record per book: the first point in that book's series. It is not read by the
+# page builder.
+OPEN_BOOKS = ("draftkings", "fanduel", "hardrockbet")
+OPEN_LINE_KEYS = ("hs", "tot", "hml", "aml")
+
+def history_error(path):
+    """None when path is a v1 line-history file. 'missing' or 'malformed' otherwise."""
+    if not path or not os.path.isfile(path):
+        return "missing"
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError, UnicodeError):
+        return "malformed"
+    if not isinstance(doc, dict) or doc.get("v") != 1 or not isinstance(doc.get("games"), dict):
+        return "malformed"
+    return None
+
+def first_recorded_line(points):
+    """{hs, tot, hml, aml, t} from the first point in a book's series, or None.
+
+    Later points are the line moving, not the first line we recorded. A point
+    with none of the stored fields (spread, total, moneylines) is skipped.
+    """
+    if not isinstance(points, list) or not points:
+        return None
+    row = points[0]
+    if not isinstance(row, (list, tuple)) or len(row) < 2:
+        return None
+    t, pt = row[0], row[1]
+    if not isinstance(t, str) or not t.strip() or not isinstance(pt, dict):
+        return None
+    rec = {k: pt[k] for k in OPEN_LINE_KEYS if pt.get(k) is not None}
+    if not rec:
+        return None
+    rec["t"] = t
+    return rec
+
+def _book_stored(entry):
+    """True when this book already has a first-recorded line we must not replace."""
+    if not isinstance(entry, dict):
+        return False
+    if isinstance(entry.get("t"), str) and entry.get("t").strip():
+        return True
+    return any(entry.get(k) is not None for k in OPEN_LINE_KEYS)
+
+def update_opens(opens, hist, now=None):
+    """Add first-recorded lines that are not stored yet. Returns (doc, added).
+
+    A book entry already in `opens` is left as it was. That includes after the
+    game has started: the kickoff does not rewrite a line we already kept, and
+    it does not block a book the file does not have yet (the backfill of the
+    current history window). Games already in the file stay when this history
+    no longer lists them. `now` is the build clock (callers pass it); a stored
+    book is kept before the start too, because the first point does not move.
+    """
+    _ = now
+    out = {}
+    if isinstance(opens, dict):
+        for gid, slot in opens.items():
+            out[str(gid)] = dict(slot) if isinstance(slot, dict) else slot
+    games = hist.get("games") if isinstance(hist, dict) else None
+    if not isinstance(games, dict):
+        return out, 0
+    added = 0
+    for gid, g in games.items():
+        gid = str(gid)
+        if not isinstance(g, dict):
+            continue
+        prev = out.get(gid)
+        if gid in out and not isinstance(prev, dict):
+            continue
+        books = g.get("books") if isinstance(g.get("books"), dict) else {}
+        slot = dict(prev) if isinstance(prev, dict) else {}
+        slot_added = 0
+        for bk in OPEN_BOOKS:
+            if _book_stored(slot.get(bk)):
+                continue
+            rec = first_recorded_line(books.get(bk))
+            if not rec:
+                continue
+            slot[bk] = rec
+            slot_added += 1
+        if slot_added:
+            out[gid] = slot
+            added += slot_added
+    return out, added
+
+def _read_opens(path):
+    """(doc, error). error is None, 'unreadable', or 'not an object'. Missing -> ({}, None)."""
+    if not path or not os.path.isfile(path):
+        return {}, None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError, UnicodeError):
+        return None, "unreadable"
+    if not isinstance(doc, dict):
+        return None, "not an object"
+    return doc, None
+
+def _write_json(path, doc):
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    text = json.dumps(doc, sort_keys=True, separators=(",", ":"))
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+def persist_opens(history_path, opens_path, now=None, league="", hist=None):
+    """Fold first-recorded lines into opens_path. Returns how many book lines were added.
+
+    A missing or malformed history file is a no-op: one log line, and the opens
+    file is not created or changed. When the file on disk is valid, `hist` (the
+    in-memory copy after this run's merge and before prune) is what gets
+    recorded, so a game this run is about to drop is still captured. An
+    unreadable opens file is also left untouched.
+    """
+    label = league or os.path.splitext(os.path.basename(history_path or "history"))[0] or "history"
+    err = history_error(history_path)
+    if err:
+        print(f"[opens] {label}: history {err}; leaving openers unchanged")
+        return 0
+    if not (isinstance(hist, dict) and isinstance(hist.get("games"), dict)):
+        try:
+            with open(history_path, encoding="utf-8") as fh:
+                hist = json.load(fh)
+        except (OSError, ValueError, UnicodeError):
+            print(f"[opens] {label}: history malformed; leaving openers unchanged")
+            return 0
+    existing, oerr = _read_opens(opens_path)
+    if oerr:
+        print(f"[opens] {label}: openers file {oerr}; leaving it unchanged")
+        return 0
+    updated, added = update_opens(existing, hist, now)
+    if not added:
+        print(f"[opens] {label}: no new first lines ({len(updated)} games kept)")
+        return 0
+    _write_json(opens_path, updated)
+    print(f"[opens] {label}: recorded {added} first lines across {len(updated)} games")
+    return added
+
+def capture_before_prune(hist_dir, league, hist, now=None):
+    """Write pages/opens-<league>.json beside the history dir. Never raises.
+
+    Called after merge and before prune. The pages directory is the one the
+    data-history push already commits, and the push-race retry merges it per record.
+    """
+    league = str(league or "")
+    try:
+        if not hist_dir or not league:
+            print("[opens] history dir or league missing; leaving openers unchanged")
+            return 0
+        root = os.path.dirname(os.path.abspath(hist_dir))
+        return persist_opens(
+            os.path.join(hist_dir, f"{league}.json"),
+            os.path.join(root, "pages", f"opens-{league}.json"),
+            now=now, league=league, hist=hist)
+    except Exception as ex:
+        print(f"[opens] {league or 'history'}: skipped ({ex.__class__.__name__})")
+        return 0
 
 # ---------------------------------------------------------------- movement summary for the site
 # American odds jump from -100 to +100, so cur - open inflates any move across even money by 200

@@ -1,5 +1,8 @@
 /* Tiny public loader. Does nothing visible unless is_pro() returns true, then fetches the
-   private bundle. Local flags are not an input. No Pro screens live in this file. */
+   private bundle. Local flags are not an input. No Pro screens live in this file.
+   Once is_pro() is the boolean true, the home-screen icon, short name and manifest
+   point at the Pro set. Signing out, or a definite false, puts the standard set back.
+   Already-installed home-screen icons are not updated by this swap. */
 (function () {
   "use strict";
   const G = window.ProGateCore, AC = window.AcctCore;
@@ -152,8 +155,27 @@
     }
     if (fireHash && G.isOwnerHash(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
+  // iOS reads apple-touch-icon and apple-mobile-web-app-title from the live DOM.
+  // Android reads the manifest. Same id as the standard manifest, so a swap can
+  // change the name and icons without looking like a different app. Relative URLs
+  // follow <base> on generated pages and stay valid under a subpath.
+  function homeIcon(pro) {
+    const icon = pro ? "assets/brand/pro/apple-touch-icon.png" : "assets/brand/apple-touch-icon.png";
+    const title = pro ? "LS Pro" : "LineSmart";
+    const man = pro ? "manifest-pro.webmanifest" : "manifest.webmanifest";
+    const touch = document.querySelector('link[rel="apple-touch-icon"]');
+    if (touch && touch.getAttribute("href") !== icon) touch.setAttribute("href", icon);
+    for (const name of ["apple-mobile-web-app-title", "application-name"]) {
+      const meta = document.querySelector('meta[name="' + name + '"]');
+      if (meta && meta.getAttribute("content") !== title) meta.setAttribute("content", title);
+    }
+    const link = document.querySelector('link[rel="manifest"]');
+    if (link && link.getAttribute("href") !== man) link.setAttribute("href", man);
+    if (document.documentElement) document.documentElement.dataset.homeIcon = pro ? "pro" : "standard";
+  }
   function conceal() {
     verified = false;
+    homeIcon(false);
     if (window.LSProApp && window.LSProApp.hide) window.LSProApp.hide();
   }
 
@@ -192,6 +214,7 @@
         if (verified) await reveal(false);
         return;
       }
+      homeIcon(true);
       if (!window.LSProApp) {
         let code = "";
         try { code = await bundle(tok); } catch (e) { code = ""; }

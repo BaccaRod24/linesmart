@@ -4,6 +4,10 @@ window.SITE_CONFIG = {
   tagline: "Betting data & matchup intel",
   defaultLeague: "nfl",          // used if it has games; otherwise first league with games
   timeZone: "America/New_York",  // all times shown in ET
+  // Browser push for line alerts. Public key only. The private key is the GitHub secret VAPID_PRIVATE_KEY.
+  push: {
+    vapidPublicKey: "BD6M8jy5a4UYu59J2WpT1HYBYMp9RyNMEnx50HoovjWRAvw2A4Vs3m7dwd7Zp4U_Py1ATPbsjwc4iz8GAopkFe4",
+  },
   tzLabel: "ET",
   // Affiliate disclosure. Keep `enabled: false` until the site actually carries affiliate links.
   // When true, every [data-aff-disclosure] slot (footer, near sportsbook lines) shows `text`, and

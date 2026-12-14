@@ -524,9 +524,8 @@ for (const lg of ["nfl", "nba"]) {
       await p.goto(BASE + `#/g/nfl/${gid}`, { waitUntil: "networkidle" }); await p.waitForSelector(".match", { timeout: 15000 }).catch(() => {});
       const g = await p.evaluate(() => ({ heads: [...document.querySelectorAll(".books thead th")].map(t => t.textContent.replace(/\s+/g, " ")), naCols: document.querySelectorAll(".books th.na-col").length,
         bestNa: document.querySelectorAll(".books td.na-col.best").length, offer: [...document.querySelectorAll("[data-offers] [data-book]")].map(a => a.dataset.book) }));
-      const dkHead = g.heads.find(h => /DraftKings/.test(h)) || "";
-      check(/Not available in FL/.test(dkHead) && g.naCols >= 1 && g.bestNa === 0, `FL game: DraftKings column labeled "Not available in FL", never highlighted best (${dkHead})`, "geo");
-      check(g.heads.findIndex(h => /Hard Rock/.test(h)) < g.heads.findIndex(h => /DraftKings/.test(h)), "FL game: Hard Rock Bet column first", "geo");
+      const flBody = await p.evaluate(() => (document.querySelector("#app") || {}).innerText || "");
+      check(!/DraftKings|FanDuel/.test(flBody) && /Hard Rock Bet/.test(flBody) && g.naCols === 0 && g.bestNa === 0, `FL game: Hard Rock Bet only, no other book name or unavailable column (${g.heads.join(" | ")})`, "geo");
       check(JSON.stringify(g.offer) === "[]" && !(await dkfdLinks(p)).length && !(await p.$$("a[href*='hardrock.bet']")).length, "FL game: no offer cards and no sportsbook links", "geo");
       // manual override through the picker: New Jersey
       await p.click("#stateBtn"); await p.waitForSelector("#stateDlg[open] #stSel");

@@ -81,20 +81,54 @@ def pick_events(calendar, now, up_n=UPCOMING_EVENTS, up_days=UPCOMING_DAYS, past
     up = [r for r in rows if r[0] + dt.timedelta(hours=8) >= now and r[0] <= now + dt.timedelta(days=up_days)][:up_n]
     return [(eid, lab, d.isoformat()) for d, eid, lab in past + up]
 
+def _as_list(v):
+    """ESPN sometimes sends records/linescores as a list and sometimes as a $ref object. Only a list is iterable rows."""
+    return v if isinstance(v, list) else []
+
+def fighter_id(c):
+    """Athlete id from a competitor. Core rows often keep the id only on athlete.$ref."""
+    if not isinstance(c, dict): return ""
+    fid = str(c.get("id") or "")
+    if fid and fid != "None": return fid
+    a = c.get("athlete") if isinstance(c.get("athlete"), dict) else {}
+    return _ref_id(a.get("$ref"), "athletes") or _ref_id(c.get("$ref"), "competitors") or ""
+
 def fighter_brief(c):
-    """site-scoreboard competitor -> LineSmart team-like fighter record"""
-    a = c.get("athlete") or {}
-    flag = a.get("flag") or {}
-    rec = next((r.get("summary") for r in c.get("records") or [] if r.get("name") in ("overall", "total") or r.get("type") == "total"), None)
+    """site-scoreboard competitor -> LineSmart team-like fighter record.
+
+    A core competitor (or an unexpanded scoreboard row) sends linescores and records as
+    {"$ref": "..."} objects, not lists. Iterating those yields the key strings, and .get on a
+    string raises, which dropped every fight on the card (14 bouts on the Dec 5/7 card).
+    """
+    if not isinstance(c, dict):
+        return dict(id="", abbr="", name="", short="", last="", logo=None, country=None, color=None, record=None, winner=False, order=None, judges=None)
+    a = c.get("athlete") if isinstance(c.get("athlete"), dict) else {}
+    flag = a.get("flag") if isinstance(a.get("flag"), dict) else {}
+    rec = None
+    for r in _as_list(c.get("records")):
+        if isinstance(r, dict) and (r.get("name") in ("overall", "total") or r.get("type") == "total"):
+            rec = r.get("summary"); break
     nm = a.get("displayName") or a.get("fullName") or ""
     last = nm.split(" ")[-1] if nm else ""
     short = a.get("shortName") or nm
     tot = None
-    for ls in c.get("linescores") or []:
-        if ls.get("value") is not None: tot = ls.get("value")
-    return dict(id=str(c.get("id") or ""), abbr=last.upper()[:12] if last else "", name=nm, short=short, last=last,
+    for ls in _as_list(c.get("linescores")):
+        if isinstance(ls, dict) and ls.get("value") is not None: tot = ls.get("value")
+    return dict(id=fighter_id(c), abbr=last.upper()[:12] if last else "", name=nm, short=short, last=last,
                 logo=flag.get("href"), country=flag.get("alt"), color=None, record=rec, winner=bool(c.get("winner")),
                 order=c.get("order"), judges=tot)
+
+def competitor_rows(comp):
+    """[{id, winner}] from a competition. A $ref object is not a list of fighters."""
+    cs = comp.get("competitors") if isinstance(comp, dict) else None
+    if isinstance(cs, dict):
+        cs = cs.get("items") if isinstance(cs.get("items"), list) else []
+    if not isinstance(cs, list): return []
+    out = []
+    for x in cs:
+        fid = fighter_id(x)
+        if fid: out.append(dict(id=fid, winner=bool(x.get("winner")) if isinstance(x, dict) else False))
+    return out
 
 def parse_odds(o, away_id, home_id):
     """core odds item (DraftKings) -> flat LineSmart odds; ESPN's home/away athlete odds are mapped by athlete id."""
@@ -249,7 +283,7 @@ def backfill_missing_methods(getj, cache, log=print):
 
 def form_entry(fid, comp, status, names):
     """core competition (+status) -> one fight in a fighter's history, from that fighter's point of view."""
-    cs = comp.get("competitors") or []
+    cs = competitor_rows(comp)
     me = next((c for c in cs if str(c.get("id")) == str(fid)), None)
     op = next((c for c in cs if str(c.get("id")) != str(fid)), None)
     if not me: return None
@@ -329,7 +363,14 @@ def fighter_form(fids, getj, cache, log=print, workers=12):
         cid, ref = cid_ref
         try:
             c = gj(_q(ref)); st = gj(_q(ref.split("?")[0] + "/status"))
-            return cid, dict(c={k: c.get(k) for k in ("$ref", "id", "date", "type")} | {"competitors": [dict(id=str(x.get("id")), winner=x.get("winner")) for x in c.get("competitors") or []]},
+            rows = competitor_rows(c)
+            # Core sometimes returns competitors as {"$ref": ".../competitors"} instead of the rows.
+            raw = c.get("competitors") if isinstance(c, dict) else None
+            if not rows and isinstance(raw, dict) and raw.get("$ref"):
+                page = gj(_q(_https(raw["$ref"])))
+                items = page.get("items") if isinstance(page, dict) else page
+                rows = competitor_rows({"competitors": items if isinstance(items, list) else []})
+            return cid, dict(c={k: c.get(k) for k in ("$ref", "id", "date", "type")} | {"competitors": rows},
                              s={k: st.get(k) for k in ("period", "displayClock", "type", "result")})
         except Exception: calls["err"] += 1; return cid, None
     with cf.ThreadPoolExecutor(workers) as ex:

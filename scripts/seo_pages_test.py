@@ -1827,7 +1827,8 @@ def home_order_tests():
     h1 = "Free sports odds comparison, player props and matchups"
     check(src.find('id="intro"') < src.find('id="app"'), "raw HTML: #intro stays before the #app shell")
     check(f"<h1 id=\"introTitle\">{h1}</h1>" in src, "raw HTML: H1 text unchanged")
-    check(src.count("LineSmart compares <strong>Hard Rock Bet</strong>") == 1, "raw HTML: first intro paragraph stays")
+    check(src.count("LineSmart compares <strong>Hard Rock Bet</strong>, <strong>DraftKings</strong>") == 1, "raw HTML: first intro paragraph stays")
+    check("data-books-fl" in src and "In Florida, Hard Rock Bet is the only legal online sportsbook." in src and "DraftKings" not in src.split('data-books-fl', 1)[1].split("</span>", 1)[0], "raw HTML: Florida intro names only Hard Rock Bet")
     check('class="intro-more"' in src and 'href="nfl/"' in src and 'href="ufc/"' in src, "raw HTML: second intro paragraph and hub links stay")
     check('class="intro-rg"' in src and "1-800-GAMBLER" in src and "1-833-PLAYWISE" in src, "raw HTML: 21+ line stays")
     check("noindex" not in src.lower(), "raw HTML: no noindex")

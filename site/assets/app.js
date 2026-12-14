@@ -124,8 +124,71 @@
     const row = (((META && META.freshness) || {}).leagues || {})[key];
     if (!row || !row.stale || !row.pulledAt) return "";
     const every = (META.freshness || {}).gameInterval || 30;
-    return `<div class="stale-note" role="status"><b>Odds are stale.</b> The last Hard Rock Bet, FanDuel and DraftKings pull for this league was ${esc(fullET(row.pulledAt))}. Lines usually refresh about every ${every} min. This is a snapshot, not a live board.</div>`;
+    const who = visitorFlorida() ? "Hard Rock Bet" : "Hard Rock Bet, FanDuel and DraftKings";
+    return `<div class="stale-note" role="status"><b>Odds are stale.</b> The last ${who} pull for this league was ${esc(fullET(row.pulledAt))}. Lines usually refresh about every ${every} min. This is a snapshot, not a live board.</div>`;
   };
+  // Newest odds pull among in-season leagues that still have upcoming games. Falls back to the Hard Rock stamp.
+  // Worked out in the browser so the notice can go stale while no refresh is running.
+  function oddsPullAt(meta) {
+    const leagues = ((meta && meta.freshness) || {}).leagues || {};
+    let best = "";
+    for (const row of Object.values(leagues)) {
+      if (!row || !row.pulledAt || !row.inWindow || !(Number(row.upcoming) > 0)) continue;
+      if (String(row.pulledAt) > best) best = String(row.pulledAt);
+    }
+    if (best) return best;
+    const asOf = meta && meta.hardrock && meta.hardrock.asOf;
+    return asOf ? String(asOf) : "";
+  }
+  function oddsStaleAfterMin(meta) {
+    const fr = (meta && meta.freshness) || {};
+    let interval = Number(fr.gameInterval);
+    if (!Number.isFinite(interval) || interval <= 0) {
+      const lc = meta && meta.hardrock && meta.hardrock.lastCheck;
+      interval = Number(lc && lc.gameInterval) || 30;
+    }
+    // 45 minutes. A budget guard that slows pulls past 30 min uses 1.5 intervals so the notice
+    // does not fire on a cadence we chose.
+    return interval > 30 ? Math.max(45, Math.round(interval * 1.5)) : 45;
+  }
+  function oddsIsStale(meta, nowMs) {
+    const t = Date.parse(oddsPullAt(meta));
+    if (!Number.isFinite(t)) return false;
+    return (nowMs - t) > oddsStaleAfterMin(meta) * 60000;
+  }
+  function paintOddsStamp(nowMs) {
+    const u = document.getElementById("updated");
+    const note = document.getElementById("oddsAsof");
+    if (!META || !u) return;
+    const at = oddsPullAt(META);
+    const iso = at || (META.generated ? new Date(META.generated).toISOString() : "");
+    if (!iso) return;
+    const now = nowMs || Date.now();
+    const stale = at ? oddsIsStale(META, now) : false;
+    const clock = fmt(iso, { hour: "numeric", minute: "2-digit" });
+    // A real pull is "Odds as of". The build-time fallback is not a pull, so it says "Updated".
+    const lead = at ? "Odds as of " : "Updated ";
+    const short = at ? "As of " : "Updated ";
+    const full = lead + fullET(iso);
+    const limit = oddsStaleAfterMin(META);
+    u.title = full;
+    u.setAttribute("aria-label", stale ? full + ". These lines are more than " + limit + " minutes old." : full);
+    u.classList.toggle("is-stale", stale);
+    u.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="u-txt"><span class="u-long">${esc(lead)}</span><span class="u-short">${esc(short)}</span><span class="u-time">${esc(clock)}</span><span class="u-tz"> ET</span></span>`;
+    if (!note) return;
+    note.classList.toggle("is-stale", stale);
+    note.classList.toggle("is-home", homeRoute());
+    note.hidden = false;
+    if (stale) note.removeAttribute("aria-hidden"); else note.setAttribute("aria-hidden", "true");
+    note.textContent = stale ? `Odds as of ${fullET(iso)}. These lines are more than ${limit} minutes old. This is a snapshot, not a live board.` : "";
+  }
+  let oddsTimer = 0;
+  function armOddsClock() {
+    paintOddsStamp();
+    if (oddsTimer) return;
+    oddsTimer = setInterval(() => paintOddsStamp(), 60000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") paintOddsStamp(); });
+  }
   const addStale = (st, what) => {   // views rendered by other modules (UFC): put the note under the page heading
     const h = staleNote(st, what); if (!h) return;
     const at = app.querySelector(".page-head, .match");
@@ -335,7 +398,9 @@
     return null;
   }
   function booksGrid(g, kind) {
-    const order = sortByState(CARD_BOOKS.map(b => b.key)).map(k => CARD_BOOKS.find(b => b.key === k));
+    let order = sortByState(CARD_BOOKS.map(b => b.key)).map(k => CARD_BOOKS.find(b => b.key === k));
+    // Florida: Hard Rock Bet only. No "Not available in FL" column for any other book.
+    if (visitorFlorida()) order = order.filter(bk => bk.key === "hardrockbet");
     const soccer = kind === "soccer", mma = kind === "mma";
     const move = moveOf(g) || {};
     const mv = move.book;
@@ -552,7 +617,7 @@
     const stats = [
       stat("", "cal", S ? "Games today" : "Upcoming", S ? T.today : T.upcoming, S ? `${esc(T.upcoming)} upcoming` : ""),
       stat(T.live ? "live" : "", "pulse", "Live now", S ? T.live : null, (T.live ? "in progress" : "none right now") + ' <span class="st-arrow">· see all ›</span>', "#/live"),
-      stat("", "layers", "Props tracked", T.props, propLgs || "DraftKings"),
+      stat("", "layers", "Props tracked", T.props, propLgs || "No props yet"),
       stat("hot", "bolt", "Hot props", S ? T.hot : null, '4/5+ over <span class="st-arrow">· see all ›</span>', "#/props?hot=1"),
       stat("wxw", "cloud", "Weather watch", S ? T.wxWatch : null, 'wind · cold · rain <span class="st-arrow">· see all ›</span>', "#/weather"),
     ].join("");
@@ -658,7 +723,6 @@
       <span class="chip">Next ${data.windowDays} days</span>
       <span class="chip-break" aria-hidden="true"></span>
       <span class="chip">Lines: <b>Hard Rock Bet</b></span>
-      <span class="chip" aria-label="DraftKings and FanDuel are not available in Florida">DK &amp; FD not in FL</span>
       </div>${staleNote(data.stale)}${oddsStaleNote(key)}`
       : `<div class="chips">
       <span class="chip"><b>${data.report.upcoming}</b> upcoming</span>
@@ -1128,7 +1192,7 @@
       const av = document.getElementById("advGame");
       if (av && window.LSAdv) {
         const tok = NAV;
-        window.LSAdv.mountGame(av, key, g, () => tok === NAV).then(() => {
+        window.LSAdv.mountGame(av, key, Object.assign({}, g, { detail: det }), () => tok === NAV, det).then(() => {
           if (tok === NAV && av && !av.textContent.trim()) av.innerHTML = notAvail("ATS and team ratings", "Not available");
         }).catch(e => { if (tok === NAV) av.innerHTML = notAvail("ATS and team ratings", "Not available"); console.warn(e); });
       }
@@ -1139,7 +1203,9 @@
     html += matchupJump(key, id);
     if (!held && LV() && window.LiveCore && window.LiveCore.supported(key) && (g.state === "in" || window.LiveCore.needsLive({ lg: key, id: g.id, state: g.state, date: g.date })))
       html += `<div id="liveBox" class="lbx-wrap">${liveBoxHtml(LV().box(key, g.id), A, H, kind, g, key)}</div>`;
-    html += `<div class="section-title">Betting lines${window.LSAlerts && g.state === "pre" ? `<span class="st-act">${window.LSAlerts.pageBell(key, g)}</span>` : ""}</div><div class="cols">${linesCard(g, kind)}${booksCard(g, kind, key)}</div>${window.LSAlerts && window.LSAlerts.pageCta ? window.LSAlerts.pageCta(key, g) : ""}${offersSlot("game")}`;
+    const lineBell = window.LSAlerts && g.state === "pre" ? window.LSAlerts.pageBell(key, g) : "";
+    const lineNote = window.LSAlerts && window.LSAlerts.pageCta ? window.LSAlerts.pageCta(key, g) : "";
+    html += `<div class="section-title">Betting lines${lineBell ? `<span class="st-act">${lineBell}</span>` : ""}${lineNote}</div><div class="cols">${linesCard(g, kind)}${booksCard(g, kind, key)}</div>${offersSlot("game")}`;
     if (window.LSBets) html += window.LSBets.trackCard(key, g, kind);
     const lm = lineMoveSection(d, g, kind);
     html += lm.html;
@@ -1235,8 +1301,9 @@
     books = sortByState(books);   // books legal in the visitor's state first (Hard Rock Bet in FL)
     // Florida UFC: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings
     // moneyline, so a bout with no Hard Rock history shows no movement chart at all.
-    const flMma = kind === "mma" && visitorFlorida();
-    if (flMma) {
+    const flAny = visitorFlorida();
+    // Florida: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings line.
+    if (flAny) {
       books = books.filter(b => b === "hardrockbet");
       if (!books.length) return none;
     }
@@ -1325,13 +1392,13 @@
       const since = !fromOdds && H.firstSeen ? `Tracking since ${esc(fullET(H.firstSeen))} · last checked ${esc(fullET(H.lastSeen))}` : "History not recorded for this game yet; showing ESPN's open vs current";
       const opNote = openFor(st.bk);
       const openIsFirst = opNote.src === "first recorded line" || (st.mk === "total" && opNote.totSrc === "first recorded line");
-      const openSentence = flMma
+      const openSentence = flAny
         ? (openIsFirst ? "Open = first recorded line." : "Open = the opening line.")
         : openIsFirst
         ? "Open = first recorded line. The ESPN open was missing or never traded in our snapshots."
         : "Open = opening line as reported by ESPN (DraftKings).";
-      const totSentence = !flMma && !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
-      const snapNote = flMma
+      const totSentence = !flAny && !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
+      const snapNote = flAny
         ? "Lines are snapshotted about every 30 min (Hard Rock Bet); points mark recorded changes."
         : "Lines are snapshotted about every 30 min (Hard Rock Bet, FanDuel and DraftKings via The Odds API, budget permitting; DraftKings via ESPN when the Odds API lacks it); points mark recorded changes.";
       el.innerHTML = `<div class="lmhead"><h3>${esc(MARKETS[st.mk].label)} movement <span class="na">· ${esc(fromOdds ? bookLabel(o.provider) || "" : BOOKNAME(st.bk))}</span></h3><div class="lmctl">${segB}<div class="seg">${segM}</div></div></div>
@@ -1390,35 +1457,9 @@
       <div class="note">Source: ${esc(source)} — as reported by ${esc(fl ? "Hard Rock Bet" : (bookLabel(o.provider) || "the listed book"))}. "open" = opening line (line movement).${pNa ? ` ${esc(BOOKNAME(pk))} isn't available in ${esc((GEO().current() || {}).stateName || "your state")}; shown for price comparison only.` : ""}</div></div>`;
   }
 
-  // Florida with no Hard Rock line: out-of-state prices stay, but not as a one-column book table.
-  function outOfStateSnapshot(g, kind, B) {
-    const MINUS = "\u2212";
-    const neg = s => (s == null || s === "" ? "" : String(s).replace(/-/g, MINUS));
-    const priced = v => (isNum(v) ? neg(v > 0 ? "+" + v : String(v)) : "");
-    const pair = (abbr, n, odds) => {
-      if (!isNum(n) && !isNum(odds)) return "N/A";
-      const main = isNum(n) ? neg(n > 0 ? "+" + n : n === 0 ? "PK" : String(n)) : "";
-      const o = isNum(odds) ? ` (${priced(odds)})` : "";
-      return `${esc(abbr)}${main ? " " + main : ""}${o}`;
-    };
-    const keys = ["draftkings", "fanduel"].filter(k => B[k] && bookHasLine(B[k]));
-    if (!keys.length) return "";
-    const spreadLabel = kind === "hockey" ? "Puck line" : kind === "baseball" ? "Run line" : "Spread";
-    const blocks = keys.map(k => {
-      const b = B[k], name = BOOKNAME(k);
-      const src = k === "draftkings" && b.source !== "The Odds API" ? `${name} · ESPN copy` : `${name} · ${b.source || "The Odds API"}`;
-      const rows = [];
-      if (kind !== "soccer" && kind !== "mma" && (isNum(b.awaySpread) || isNum(b.homeSpread)))
-        rows.push(`<li><span>${spreadLabel}</span><span>${pair(g.away.abbr, b.awaySpread, b.awaySpreadOdds)}</span><span>${pair(g.home.abbr, b.homeSpread, b.homeSpreadOdds)}</span></li>`);
-      if (isNum(b.awayML) || isNum(b.homeML))
-        rows.push(`<li><span>Moneyline</span><span>${esc(g.away.abbr)} ${priced(b.awayML) || "N/A"}</span><span>${esc(g.home.abbr)} ${priced(b.homeML) || "N/A"}</span></li>`);
-      if (kind === "soccer" && isNum(b.drawML))
-        rows.push(`<li><span>Draw</span><span>${priced(b.drawML)}</span><span></span></li>`);
-      if (isNum(b.total))
-        rows.push(`<li><span>${kind === "mma" ? "Total rounds" : "Total"}</span><span>O ${b.total}${isNum(b.overOdds) ? ` (${priced(b.overOdds)})` : ""}</span><span>U ${b.total}${isNum(b.underOdds) ? ` (${priced(b.underOdds)})` : ""}</span></li>`);
-      return `<div class="cmp-out"><p class="cmp-out-src">${esc(src)}</p><ul class="cmp-out-rows">${rows.join("")}</ul></div><p class="note">${esc(name)} is not a legal online sportsbook in Florida. These prices are a market reference only.</p>`;
-    }).join("");
-    return `<div class="card"><h3>Odds comparison</h3><div class="noline">No Hard Rock Bet line for this game.</div><p class="cmp-out-kicker">Out-of-state prices below are for comparison only. Not available in Florida.</p>${blocks}${affLine()}</div>`;
+  // Florida with no Hard Rock line: the empty state only. No other book's name or price.
+  function outOfStateSnapshot() {
+    return `<div class="card"><h3>Odds comparison</h3><div class="noline">No Hard Rock Bet line for this game.</div>${affLine()}</div>`;
   }
 
   function booksCard(g, kind, lg) {
@@ -1432,9 +1473,9 @@
     // some MLS lines) would render an all-"N/A" column. The footnote names the books left out.
     const allBooks = books;
     books = books.filter(bk => B[bk.key]);
-    if (visitorFlorida() && !postedBook(g, "hardrockbet")) {
-      const snap = outOfStateSnapshot(g, kind, B);
-      if (snap) return snap;
+    if (visitorFlorida()) {
+      books = books.filter(bk => bk.key === "hardrockbet");
+      if (!books.length) return outOfStateSnapshot();
     }
     const missing = allBooks.filter(bk => !B[bk.key]);
     const missNote = !books.length ? "" : missing.length ? (g.state === "in"
@@ -1478,15 +1519,18 @@
     // newest of the meta stamp and this game's own book stamps (an edge-cached meta.json can lag the game file)
     const lastPull = [HR.asOf, ...Object.values(B).map(b => b.asOf)].filter(Boolean).sort().pop();
     const everyLabel = every >= 60 ? `${+(every / 60).toFixed(1)} h` : `${every} min`;
-    const hrNote = (HR.asOf ? `Hard Rock Bet, FanDuel and DraftKings via The Odds API. Pre-game lines only: they're hidden once a game starts.`
-                            : "Hard Rock Bet, FanDuel and DraftKings via The Odds API; no pull yet.") + pace;
-    const dkNote = dkPaid ? "DraftKings' opening line (line movement) comes from ESPN. "
-                 : B.draftkings ? "DraftKings here is ESPN's copy (The Odds API had no DraftKings line for this game at the last pull). " : "";
     const fl = ev && ev.state === "FL";
-    const sourceDetail = `${hrNote}${missNote}${dkNote ? " " + dkNote.trim() : ""}`.replace(/\s+/g, " ").trim();
+    const hrNote = fl
+      ? ((HR.asOf ? "Hard Rock Bet via The Odds API. Pre-game lines only: they're hidden once a game starts."
+                  : "Hard Rock Bet via The Odds API; no pull yet.") + pace)
+      : ((HR.asOf ? `Hard Rock Bet, FanDuel and DraftKings via The Odds API. Pre-game lines only: they're hidden once a game starts.`
+                  : "Hard Rock Bet, FanDuel and DraftKings via The Odds API; no pull yet.") + pace);
+    const dkNote = fl ? "" : (dkPaid ? "DraftKings' opening line (line movement) comes from ESPN. "
+                 : B.draftkings ? "DraftKings here is ESPN's copy (The Odds API had no DraftKings line for this game at the last pull). " : "");
+    const sourceDetail = `${hrNote}${fl ? "" : missNote}${dkNote ? " " + dkNote.trim() : ""}`.replace(/\s+/g, " ").trim();
     const asofLead = lastPull ? `Lines as of ${esc(timeET(lastPull))} · refreshed about every ${esc(everyLabel)}` : "";
     const asof = `${asofLead ? `<p class="books-asof">${asofLead}</p>` : ""}${fl && sourceDetail ? `<p class="books-src">${sourceDetail}</p>` : ""}`;
-    const FL_FOOT = "Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison only.";
+    const FL_FOOT = "Hard Rock Bet is the only legal online sportsbook in Florida.";
     const note = fl ? FL_FOOT : `${legalHave > 1 ? "Best available price highlighted in green. " : ""}${hrNote}${missNote} ${dkNote}${outNote}`;
     if (!books.length) {   // no book has a current line: say why instead of a table of N/A
       const closed = allBooks.some(bk => staleB[bk.key] && staleB[bk.key].stale);
@@ -2194,16 +2238,22 @@
   }
   function gameStatsHtml(key, g, d, rosterInjuries) {
     const det = d.detail || {};
-    const leaders = window.MatchCore && window.MatchCore.visibleLeaders ? window.MatchCore.visibleLeaders(det.leaders || [], det.injuries || {}, rosterInjuries || det.rosterInjuries || {}) : (det.leaders || []);
+    let leaders = window.MatchCore && window.MatchCore.visibleLeaders ? window.MatchCore.visibleLeaders(det.leaders || [], det.injuries || {}, rosterInjuries || det.rosterInjuries || {}) : (det.leaders || []);
+    if (window.MatchCore && window.MatchCore.applyStartingQB) leaders = window.MatchCore.applyStartingQB(leaders, det.startingQB);
     const H = g.home, A = g.away;
     const rows = t => {
       const xs = leaders.filter(x => String(x.teamId) === String(t.id));
       if (!xs.length) return `<tr><td colspan="3">${NA}</td></tr>`;
-      return xs.map(x => `<tr><td>${esc(x.cat || "")}</td><td><span data-leader="${esc(x.player)}">${esc(x.player)}</span>${x.badge ? ` <span class="badge q">${esc(x.badge)}</span>` : ""}</td><td class="num">${esc(x.value || "")}</td></tr>`).join("");
+      return xs.map(x => {
+        const raw = x.value == null ? "" : String(x.value).trim();
+        const has = raw && raw !== "—" && raw !== "–" && raw !== "-";
+        return `<tr><td>${esc(x.cat || "")}</td><td><span data-leader="${esc(x.player)}">${esc(x.player)}</span>${x.badge ? ` <span class="badge q">${esc(x.badge)}</span>` : ""}</td>${has ? `<td class="num">${esc(raw)}</td>` : ""}</tr>`;
+      }).join("");
     };
     const card = t => `<div class="card g-leaders"><h3>${logo(t)}${esc(t.name)}</h3><table><tbody>${rows(t)}</tbody></table></div>`;
     const body = leaders.length ? `<div class="cols">${card(A)}${card(H)}</div>` : notAvail("Season leaders", "Not available");
-    return `<div class="section-title">Player stats</div>${body}<div class="note">Season leaders from this game's file. A name links to the player when the on-site index has it.</div>
+    const qbNote = det.startingQB && Object.keys(det.startingQB).length ? " The quarterback is the current starter." : "";
+    return `<div class="section-title">Player stats</div>${body}<div class="note">Season leaders from this game's file.${qbNote} A name links to the player when the on-site index has it. Quarterback EPA is in the efficiency matchup above.</div>
       <a class="mu-open" href="#/stats/${esc(key)}"><span class="mu-open-t">All player stats</span><span class="mu-open-s">Search ${esc(lgName(key))} season leaders</span></a>`;
   }
   async function linkLeaders(lg, tok) {
@@ -2381,8 +2431,7 @@
       try { META = await getJSON("data/meta.json"); const pg = META.pages; if (!pg) PAGES = {}; else if (PAGES.generated !== pg.generated) PAGES = await getJSON("data/pages.json").catch(() => ({})); }
       catch (e) { app.innerHTML = `<div class="empty"><h3>No data yet</h3>Run <code>python3 scripts/build_data.py</code> then reload.</div>`; return; }
       realizeLinks();
-      const gen = META.generated ? new Date(META.generated) : null;
-      if (gen) { const iso = gen.toISOString(); const u = document.getElementById("updated"); const full = "Odds updated " + fullET(iso); u.title = full; u.setAttribute("aria-label", full); u.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="u-txt"><span class="u-long">Odds updated </span><span class="u-short">Updated </span>${esc(fmt(iso, { hour: "numeric", minute: "2-digit" }))}<span class="u-tz"> ET</span></span>`; }
+      armOddsClock();
     }
     // an app route that has a real page: go there (replace, so Back doesn't bounce)
     const real = realPath(location.hash);
@@ -2515,11 +2564,16 @@
     if (sj) appEl.insertBefore(more, sj);
     else appEl.appendChild(more);
   }
+  function homeRoute() {
+    return (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0] === "";
+  }
   async function route() {
     parkHomeSeo();
     const introEl = document.getElementById("intro");
     const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
     if (introEl) introEl.hidden = h0 !== "";
+    const oddsNote = document.getElementById("oddsAsof");
+    if (oddsNote) oddsNote.classList.toggle("is-home", h0 === "");
     syncMoreOdds();
     syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
@@ -2559,7 +2613,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, gameTile, lineMoveSection, gameJump, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, gameTile, lineMoveSection, gameJump, oddsPullAt, oddsStaleAfterMin, oddsIsStale, paintOddsStamp, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

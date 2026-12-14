@@ -164,7 +164,7 @@ check("free bet" not in ix.lower() and "risk-free" not in ix.lower() and "risk f
 check("The Odds API" in intro and "DraftKings opening lines" in intro and "UFC odds are DraftKings lines via ESPN" in intro, "homepage states the real sources")
 check("21+" in ix and "1-800-GAMBLER" in ix and "1-833-PLAYWISE" in ix and "1-888-ADMIT-IT" in ix, "21+ notice and state helplines stay")
 man = json.load(open(os.path.join(root, "site", "manifest.webmanifest")))
-check("FanDuel" in man["description"] and "Hard Rock Bet" in man["description"] and "21+" in man["description"], "manifest description names the three books")
+check(man["description"] == "Free odds, line movement and player props." and "DraftKings" not in man["description"] and "FanDuel" not in man["description"], "manifest description is neutral")
 
 now = P.parse_dt("2026-10-28T18:00:00Z")
 ufc_L = SP.League("ufc", {"league": {"kind": "mma"}, "games": []}, None, None, now, SP.BASE_URL)

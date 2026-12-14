@@ -230,5 +230,70 @@ check("saved cache keeps the unrelated stub method", UF.methods_from_cache(saved
 check("saved cache replaced the stub with competitors and a finish",
       "competitors" in ((saved["fights"].get(STUB) or {}).get("c") or {}) and bool(UF.methods_from_cache(saved).get(STUB, {}).get("method")))
 
+# ---------- core competitor shape: linescores/records are $ref objects (not lists).
+# Iterating those used to call .get on the key strings and drop the whole card. The Dec 5 card
+# (still the live card on Dec 7) is 14 fights.
+def core_fighter(fid, order, winner, name=None):
+    row = {
+        "id": str(fid), "order": order, "winner": winner,
+        "athlete": {"$ref": f"http://sports.core.api.espn.com/v2/sports/mma/athletes/{fid}?lang=en"},
+        "linescores": {"$ref": f"http://sports.core.api.espn.com/v2/x/competitors/{fid}/linescores"},
+        "records": {"$ref": f"http://sports.core.api.espn.com/v2/x/athletes/{fid}/records"},
+    }
+    if name:
+        row["athlete"]["displayName"] = name
+        row["athlete"]["shortName"] = name.split(" ")[-1]
+        row["athlete"]["flag"] = {"href": "https://a.espncdn.com/flag.png", "alt": "USA"}
+        row["records"] = [{"name": "overall", "type": "total", "summary": "10-1-0"}]
+    return row
+parsed, raised_n = [], 0
+for i in range(14):
+    try:
+        parsed.append(UF.fighter_brief(core_fighter(5000 + i, 1 if i % 2 == 0 else 2, i % 2 == 0)))
+    except Exception:
+        raised_n += 1
+check("14 core-shaped fighters parse", raised_n == 0 and len(parsed) == 14 and parsed[0]["id"] == "5000" and parsed[0]["winner"] is True and parsed[1]["name"] == "", raised_n)
+named = UF.fighter_brief(core_fighter(5212599, 1, True, "Anvarbek Daniyalbekov"))
+check("name and record still read when linescores is a $ref", named["name"] == "Anvarbek Daniyalbekov" and named["record"] == "10-1-0" and named["country"] == "USA", named)
+id_only = {"order": 2, "winner": False, "athlete": {"$ref": "http://sports.core.api.espn.com/v2/sports/mma/athletes/4341572?lang=en"},
+           "linescores": {"$ref": "http://x/linescores"}, "records": {"$ref": "http://x/records"}}
+check("athlete id comes from athlete.$ref when the row has none", UF.fighter_id(id_only) == "4341572" and UF.fighter_brief(id_only)["id"] == "4341572")
+ev14 = {"id": "600062700", "name": "UFC Fight Night", "date": "2026-12-05T18:00Z", "shortName": "FN"}
+built = 0
+for i in range(14):
+    away, home = core_fighter(6000 + i, 1, True, f"Fighter {i}A"), core_fighter(7000 + i, 2, False, f"Fighter {i}B")
+    comp = {"id": str(401900000 + i), "date": "2026-12-05T14:50Z", "competitors": [away, home],
+            "cardSegment": {"name": "main", "description": "Main Card"}, "type": {"text": "Welterweight"}, "matchNumber": i + 1, "description": "3 Rnd"}
+    sb = {"id": comp["id"], "competitors": [away, home], "status": {"type": {"state": "post", "completed": True, "name": "STATUS_FINAL", "shortDetail": "Final"}}}
+    try:
+        g = UF.bout_game(ev14, comp, sb, {"type": {"completed": True, "state": "post", "name": "STATUS_FINAL"}, "period": 3, "displayClock": "5:00", "result": {"displayName": "Decision"}}, None)
+        if g["away"]["name"].startswith("Fighter") and g["home"]["id"] == str(7000 + i): built += 1
+    except Exception as e:
+        check("bout did not raise", False, e)
+        break
+check("14 bouts build from core-shaped scoreboard rows", built == 14, built)
+
+def ref_get(url):
+    assert "the-odds-api" not in url and "odds-api" not in url
+    if "/eventlog" in url:
+        return {"events": {"items": [{"played": True, "competition": {"$ref": "http://sports.core.api.espn.com/v2/sports/mma/leagues/ufc/events/9/competitions/401937586"}}]}}
+    if "/competitors" in url:
+        return {"items": [
+            {"winner": True, "athlete": {"$ref": "http://sports.core.api.espn.com/v2/sports/mma/athletes/3028863"}},
+            {"winner": False, "athlete": {"$ref": "http://sports.core.api.espn.com/v2/sports/mma/athletes/9001"}},
+        ]}
+    if "/status" in url:
+        return {"type": {"completed": True, "name": "STATUS_FINAL"}, "period": 3, "displayClock": "5:00", "result": {"displayName": "Decision"}}
+    if "/athletes/" in url:
+        return {"displayName": "Named " + re.search(r"/athletes/(\d+)", url).group(1)}
+    if "/competitions/401937586" in url:
+        return {"id": "401937586", "date": "2026-12-05T14:50Z", "type": {"text": "Middleweight"},
+                "$ref": "http://sports.core.api.espn.com/v2/sports/mma/leagues/ufc/events/9/competitions/401937586",
+                "competitors": {"$ref": "http://sports.core.api.espn.com/v2/sports/mma/leagues/ufc/events/9/competitions/401937586/competitors"}}
+    raise RuntimeError(url)
+form_r, calls_r = UF.fighter_form(["3028863"], ref_get, dict(v=1, fights={}, names={}), log=lambda *a: None, workers=2)
+hr = form_r.get("3028863") or []
+check("$ref competitors are followed instead of failing the fight", calls_r.get("err") == 0 and len(hr) == 1 and hr[0]["res"] == "W" and hr[0]["oppId"] == "9001" and hr[0]["opp"] == "Named 9001", (calls_r, hr[:1]))
+
 print(f"ufc_test: {ok} passed, {fail} failed")
 sys.exit(1 if fail else 0)

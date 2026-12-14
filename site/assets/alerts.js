@@ -10,14 +10,15 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const alertCap = () => (window.LSProApp && window.LSProApp.alertCap) || C.MAX_ACTIVE;
   const allowed = () => C.allowedBooks(G() ? k => G().isAvailable(k) : null);
+  const flVisitor = () => { const ev = G() && G().current && G().current(); return !!(ev && ev.state === "FL"); };
   const kick = d => (A() && A().fullET ? A().fullET(d) : new Date(d).toLocaleString());
   const fmtV = (kind, v) => (kind === "ml_target" ? C.fmtOdds(v) : /total/.test(kind) || kind === "prop_move" ? C.fmtTotal(v) : C.fmtLine(v));
 
   // ---------- bell markup (called by app.js and props.js)
   const tileBell = (lg, g) => (g && g.state === "pre" && g.books ? `<button type="button" class="al-bell al-tile" data-al="${esc(lg)}/${esc(g.id)}" aria-label="${esc(`Line alert: ${g.away.name} at ${g.home.name}`)}" title="Line alert"><span class="al-bell-face"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span></button>` : "");
-  const pageBell = (lg, g) => (g && g.state === "pre" ? `<button type="button" class="al-bell al-txt" data-al="${esc(lg)}/${esc(g.id)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg> Alert</button>` : "");
-  // compact "Get a line alert" entry under the odds table (game view; static pages get the same markup from scripts/seo_pages.py)
-  const pageCta = (lg, g) => (g && g.state === "pre" ? `<div class="al-cta"><button type="button" class="al-cta-btn" data-al="${esc(lg)}/${esc(g.id)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg> Get a line alert</button><span class="al-cta-note">Get an email when this line moves or hits your number. Free account, up to 5 alerts a day.</span></div>` : "");
+  const pageBell = (lg, g) => (g && g.state === "pre" ? `<button type="button" class="sl-pill sl-s0" data-al="${esc(lg)}/${esc(g.id)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg> <span>Line alert</span></button>` : "");
+  // The title-row button is the only control. The note keeps the existing daily-limit sentence.
+  const pageCta = (lg, g) => (g && g.state === "pre" ? `<div class="al-cta"><span class="al-cta-note">Get an email when this line moves or hits your number. Free account, up to 5 alerts a day.</span></div>` : "");
   const propBell = (lg, gid, pid, mk, name, label) => `<button type="button" class="al-bell pp-al" data-al-prop="${esc([lg, gid, pid, mk].join("|"))}" data-name="${esc(name)}" data-label="${esc(label)}" aria-label="${esc(`Line alert: ${name} ${label}`)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg> Alert</button>`;
 
   // ---------- sheet
@@ -48,7 +49,7 @@
           <div class="al-sign-msg${err ? " ac-err" : ""}" ${err ? 'role="alert"' : 'role="status"'}>${esc(err || "")}</div>
           <div class="bt-dl-foot"><a class="lnk" href="#/account" data-x>Account</a><span style="flex:1"></span><button type="button" class="chip" data-x>Not now</button><button type="submit" class="bt-add">Email me a code</button></div>
         </form>
-        <p class="ac-p">Florida: Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison where they're legal.</p>
+        ${flVisitor() ? `<p class="ac-p">Florida: Hard Rock Bet is the only legal online sportsbook in Florida.</p>` : ""}
         <p class="al-rg">21+ | Gambling problem? ${rg}</p></div>`;
       d.querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", close));
       const form = d.querySelector("#alSign");
@@ -171,6 +172,65 @@
     const form = d.querySelector("form");
     if (form) form.addEventListener("submit", e => { e.preventDefault(); if (n) { if (/_move$/.test(S.f.kind)) S.f.points = n.value; else S.f.target = n.value; } save(); });
   }
+  const PUSH_OFF = "ls-push-off";
+  function b64urlToBytes(s) {
+    const pad = "=".repeat((4 - (s.length % 4)) % 4);
+    const bin = atob(String(s || "").replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function pushOn() { return typeof Notification !== "undefined" && "serviceWorker" in navigator && "PushManager" in window; }
+  function iosNeedsHome() {
+    const ua = navigator.userAgent || "";
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    return ios && !standalone;
+  }
+  const vapidKey = () => (window.SITE_CONFIG && window.SITE_CONFIG.push && window.SITE_CONFIG.push.vapidPublicKey) || "";
+  async function savePushSub(sub) {
+    const json = sub.toJSON ? sub.toJSON() : sub;
+    const keys = (json && json.keys) || {};
+    if (!json || !json.endpoint || !keys.p256dh || !keys.auth) return;
+    const sb = await ACC().client();
+    const row = { endpoint: json.endpoint, p256dh: keys.p256dh, auth: keys.auth, user_agent: String(navigator.userAgent || "").slice(0, 300) };
+    const { error } = await sb.from("push_subscriptions").insert(row);
+    if (error && !/duplicate|unique|23505/i.test(String(error.message || error.code || error))) throw error;
+  }
+  async function currentPush() {
+    if (!pushOn()) return null;
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+  function pushOffer(host) {
+    if (!host || flVisitor() || !pushOn()) return;
+    try { if (localStorage.getItem(PUSH_OFF) === "1") return; } catch (e) { return; }
+    if (Notification.permission === "denied") return;
+    const ios = iosNeedsHome();
+    host.insertAdjacentHTML("beforeend", `<div class="al-push" id="alPush"><p class="ac-p"><b>Also get this as a notification on this device?</b></p>${ios ? `<p class="ac-p">On iPhone: tap Share → Add to Home Screen, then open LineSmart from your Home Screen and turn on notifications.</p>` : ""}<div class="bt-dl-foot">${ios ? "" : `<button type="button" class="bt-add" id="alPushOn">Turn on notifications</button>`}<button type="button" class="chip" id="alPushNo">No thanks</button></div></div>`);
+    const box = host.querySelector("#alPush");
+    host.querySelector("#alPushNo").addEventListener("click", () => { try { localStorage.setItem(PUSH_OFF, "1"); } catch (e) {} box.remove(); });
+    const yes = host.querySelector("#alPushOn");
+    if (!yes) return;
+    yes.addEventListener("click", async () => {
+      yes.disabled = true;
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { yes.disabled = false; return; }
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(vapidKey()) });
+        await savePushSub(sub);
+        try { localStorage.removeItem(PUSH_OFF); } catch (e) {}
+        box.outerHTML = `<p class="ac-p">Notifications are on for this device.</p>`;
+      } catch (e) { yes.disabled = false; yes.textContent = "Try again"; }
+    });
+  }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", ev => {
+    const data = ev.data || {};
+    if (data.type !== "push-resubscribe" || flVisitor() || !ACC() || !ACC().signedIn || !ACC().signedIn()) return;
+    savePushSub(data.sub).catch(() => {});
+  });
+
   async function save() {
     const prev = C.build(S.f, { game: S.g, league: S.lg, props: S.props, allowed: allowed(), now: Date.now() });
     if (!prev.ok) return render(prev.error);
@@ -187,7 +247,9 @@
         <div class="bt-dl-foot"><a class="lnk" href="#/account" data-x>Manage alerts</a><span style="flex:1"></span><button type="button" class="bt-add" data-x>Done</button></div>
         <div id="alWait"></div></div>`;
       dialog().querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", close));
-      maybeWaitlist(dialog().querySelector("#alWait"));
+      const wait = dialog().querySelector("#alWait");
+      pushOffer(wait);
+      maybeWaitlist(wait);
     } catch (e) {
       const msg = window.LSProApp && /alert_limit/.test(String((e && (e.message || e.hint)) || e || ""))
         ? `You already have ${alertCap()} active alerts. Delete one in Account to add another.`
@@ -229,6 +291,7 @@
         : LERR && !rows.length ? ""
         : rows.length ? `<ul class="al-list">${rows.map(row).join("")}</ul>` : `<p class="ac-p">No alerts yet. Tap <b>Alert</b> on a game or player prop to get one email when the line moves or hits your number.</p>`}
         <div class="note">Each alert emails you once, then turns off, and ends when the game starts. Up to ${alertCap()} active alerts. Checked after each odds update, about every 30 minutes. Every alert email has a link back here to stop alerts.</div>
+        ${flVisitor() || !pushOn() ? "" : `<div class="ac-btns"><button type="button" class="chip" data-al-push>Browser notifications</button></div>`}
         ${rows.length ? `<div class="ac-btns"><button type="button" class="chip bt-del" data-al-delall>Delete all alerts</button></div>` : ""}</div>
       ${window.LSPro ? window.LSPro.teaser("alerts") : ""}`;
   }
@@ -236,6 +299,30 @@
   function bindAccount(host) {
     HOST = host; if (!host || host.dataset.alBound) return; host.dataset.alBound = "1";
     host.addEventListener("click", async e => {
+      const pushBtn = e.target.closest("[data-al-push]");
+      if (pushBtn) {
+        e.preventDefault();
+        pushBtn.disabled = true;
+        try {
+          if (iosNeedsHome()) { LERR = "On iPhone: tap Share → Add to Home Screen, then open LineSmart from your Home Screen and turn on notifications."; return; }
+          const existing = await currentPush();
+          if (existing) {
+            const sb = await ACC().client();
+            await sb.from("push_subscriptions").delete().eq("endpoint", existing.endpoint);
+            await existing.unsubscribe().catch(() => {});
+            try { localStorage.setItem(PUSH_OFF, "1"); } catch (err) {}
+          } else {
+            const perm = await Notification.requestPermission();
+            if (perm !== "granted") return;
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(vapidKey()) });
+            await savePushSub(sub);
+            try { localStorage.removeItem(PUSH_OFF); } catch (err) {}
+          }
+        } catch (err) { LERR = "Couldn't update notifications. Try again."; }
+        finally { pushBtn.disabled = false; paint(); }
+        return;
+      }
       const one = e.target.closest("[data-al-del]"), all = e.target.closest("[data-al-delall]");
       if (!one && !all) return;
       if (all && !confirm("Delete all your line alerts?")) return;

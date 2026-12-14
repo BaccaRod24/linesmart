@@ -832,6 +832,16 @@ def leader_rows(detail):
     return out[:8]
 
 
+def _leader_name(name):
+    """A book tag used as a name (DK Metcalf) stays crawlable. Florida sees the dotted initials."""
+    raw = name or ""
+    if not re.search(r"\b(?:DK|FD)\b", raw):
+        return esc(raw)
+    fl = re.sub(r"\bDK\b", "D.K.", raw)
+    fl = re.sub(r"\bFD\b", "F.D.", fl)
+    return f'<span data-fl="national">{esc(raw)}</span><span data-fl="only">{esc(fl)}</span>'
+
+
 def leaders_card(detail):
     rows = leader_rows(detail)
     if not rows:
@@ -839,7 +849,7 @@ def leaders_card(detail):
     bits = []
     for x in rows:
         badge = f' <span class="badge q">{esc(x.get("badge"))}</span>' if x.get("badge") else ""
-        bits.append(f"<li><span class=\"na\">{esc(x.get('cat'))}</span> <b>{esc(x.get('player'))}</b> {esc(x.get('value'))}{badge}</li>")
+        bits.append(f"<li><span class=\"na\">{esc(x.get('cat'))}</span> <b>{_leader_name(x.get('player'))}</b> {esc(x.get('value'))}{badge}</li>")
     qb = "The quarterback line is the current starter. " if (detail or {}).get("startingQB") else ""
     note = f'<div class="note">{qb}Out, Doubtful and injured-reserve players are left off. Questionable and day-to-day players stay, marked with a badge.</div>'
     return f'<div class="card"><h3>Team leaders</h3><ul class="pv-list">{"".join(bits)}</ul>{note}</div>'

@@ -5071,15 +5071,37 @@ def _best_table(rows):
             h_abbr = (g.get("home") or {}).get("abbr") or "Home"
 
             def show(win, fn, prefix=""):
+                """(national, florida). Florida keeps a Hard Rock Bet tie and drops every other book's price."""
                 if not win:
-                    return "—"
-                tags = []
+                    return "—", "—"
+                nat_tags, hr_tags = [], []
                 for k, b in books.items():
                     got = fn(b)
-                    if got and got[1] == win[0]:
-                        tags.append(BOOK_TAG.get(k) or _book_name(k, g) or k)
-                text = f"{win[2]} {', '.join(tags)}".strip() if tags else win[2]
-                return f"{prefix} {text}" if prefix else text
+                    if not got or got[1] != win[0]:
+                        continue
+                    tag = BOOK_TAG.get(k) or _book_name(k, g) or k
+                    nat_tags.append(tag)
+                    if k == "hardrockbet":
+                        hr_tags.append(tag)
+                def join(tags):
+                    text = f"{win[2]} {', '.join(tags)}".strip() if tags else win[2]
+                    return f"{prefix} {text}" if prefix else text
+                national = join(nat_tags)
+                if hr_tags and len(hr_tags) == len(nat_tags):
+                    florida = national
+                elif hr_tags:
+                    florida = join(hr_tags)
+                elif nat_tags:
+                    florida = "—"
+                else:
+                    florida = national
+                return national, florida
+
+            def cell(pair):
+                national, florida = pair
+                if national == florida:
+                    return f"<td>{esc(national)}</td>"
+                return f'<td><span data-fl="national">{esc(national)}</span><span data-fl="only">{esc(florida)}</span></td>'
 
             cells = [
                 show(sides["spread"][0], fns["spread"][0], a_abbr), show(sides["spread"][1], fns["spread"][1], h_abbr),
@@ -5093,7 +5115,7 @@ def _best_table(rows):
                 "<tr>"
                 f'<td><a href="{esc(L.paths[gid])}">{esc(L.matchup(g))}</a></td>'
                 f"<td>{esc(when)}</td>"
-                + "".join(f"<td>{esc(c)}</td>" for c in cells)
+                + "".join(cell(c) for c in cells)
                 + "</tr>")
         blocks.append(
             f'<h2 class="sx-seg"><a href="{esc(L.hub)}">{esc(NAMES[lg])}</a></h2>'

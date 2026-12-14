@@ -28,6 +28,10 @@ os.environ.pop("ODDS_API_KEY", None)
 import previews as pv  # noqa: E402
 import seo_pages as SP  # noqa: E402
 
+# Short tags the odds tables emit (DK, FD). HR stays. Matched as whole tokens so a tag is not a substring.
+_FL_SHORT = "|".join(re.escape(tag) for key, tag in SP.BOOK_TAG.items() if key != "hardrockbet")
+FL_OTHER_BOOK = re.compile(rf"DraftKings|FanDuel|\b(?:{_FL_SHORT})\b")
+
 passed = failed = 0
 
 
@@ -2322,7 +2326,7 @@ def main():
                     plain = re.sub(r"<[^>]+>", " ", html.unescape(chunk))
                     check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", plain), f"{rel}: Florida game copy names no other book")
             seen = fl_visible_text(h)
-            hit = re.search(r"DraftKings|FanDuel", seen)
+            hit = FL_OTHER_BOOK.search(seen)
             check(not hit, f"{rel}: Florida-visible text names no other book ({hit and hit.group(0)})")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney

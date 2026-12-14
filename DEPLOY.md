@@ -69,10 +69,10 @@ Every keyed run first makes free calls:
 - `/events` finds which leagues have events in the next 7 days.
 
 After that, it pays only for what is **due**:
-- **Game lines:** a league whose last pull (`pulledAt` in `odds/hardrockbet.json`) is at least 30 min old, minus 2 min of slack. This costs 3 credits per league and covers Hard Rock and FanDuel in one request.
+- **Game lines:** at the normal 30 min cadence, a league whose last pull (`pulledAt` in `odds/hardrockbet.json`) is at least 25 min old, or whose next :15/:45 run would leave that pull more than 45 min old. A budget level that slows game lines (60 min and up) still waits until the interval minus 2 min. This costs 3 credits per league and covers Hard Rock and FanDuel in one request.
 - **Props:** an NFL/NBA event starting within 36 h whose last props pull is at least 2 h old. This costs at most 5 (NFL) or 4 (NBA) credits.
 
-Two runs close together therefore never pay twice.
+Two runs a few minutes apart therefore never pay twice. On-time runs about 30 min apart still pay once each.
 
 **Credit math** (details in `docs/odds_api_budget.md`): the worst case, with all leagues in season, is about 39.4K for game lines + 15.8K for NBA props + 6.3K for NFL props = **about 61.4K/month**. The budget is 80K, and the plan has 100K.
 

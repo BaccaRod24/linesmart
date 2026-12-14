@@ -47,8 +47,32 @@ p = OB.plan(50000, 50000, T(2026, 11, 25, 23, 30), games_per_run=27, props_per_r
 check(p["level"] == "full" and p["daysLeft"] == round(1 / 24, 2), "last hour of the cycle: days_left floored at 1h, plenty left -> full", "budget")
 check(OB.plan(100000, 0, now, games_per_run=0, props_per_run=0)["level"] == "full", "no events anywhere -> full (costs 0)", "budget")
 check(OB.due(None, 30, now) and OB.due("2026-10-26T15:30:00+00:00", 30, now) and not OB.due("2026-10-26T15:45:00Z", 30, now),
-      "interval gate: due after 30 min (2 min slack), not after 15", "budget")
-check(OB.due("2026-10-26T15:32:00Z", 30, now) and not OB.due("2026-10-26T15:33:00Z", 30, now), "gate slack is 2 minutes", "budget")
+      "30-min gate: missing stamp or 30 min is due; 15 min is not", "budget")
+check(OB.due("2026-10-26T15:35:00Z", 30, now) and not OB.due("2026-10-26T15:36:00Z", 30, now),
+      "30-min gate: due at 25 min, not at 24", "budget")
+check(OB.due("2026-10-26T15:02:00Z", 60, now) and not OB.due("2026-10-26T15:03:00Z", 60, now),
+      "60-min gate keeps 2 min slack (due at 58, not at 57)", "budget")
+check(OB.due("2026-10-26T14:02:00Z", 120, now) and not OB.due("2026-10-26T14:03:00Z", 120, now),
+      "120-min props cadence keeps 2 min slack", "budget")
+# Delayed refresh (2026-12-13): the :45 run pulled at 02:49:02Z, and the :15 run checked at 03:15:22Z.
+check(OB.due("2026-12-14T02:49:02Z", 30, T(2026, 12, 14, 3, 15, 22)),
+      "incident: last 02:49:02Z, now 03:15:22Z -> due", "gate")
+check(OB.due("2026-12-14T03:15:30Z", 30, T(2026, 12, 14, 3, 45, 20)),
+      "normal: last 03:15:30Z, now 03:45:20Z -> due", "gate")
+check(not OB.due("2026-12-14T03:15:30Z", 30, T(2026, 12, 14, 3, 20, 31)),
+      "quick follow-up: last 03:15:30Z, now 03:20:31Z -> not due", "gate")
+check(not OB.due("2026-12-14T03:15:30Z", 30, T(2026, 12, 14, 3, 40, 0))
+      and OB.due("2026-12-14T03:15:30Z", 30, T(2026, 12, 14, 3, 45, 20)),
+      "early run: last 03:15:30Z, now 03:40:00Z -> not due (the 03:45:20Z run is the one pull in that cycle)", "gate")
+check(OB.due("2026-12-14T02:55:00Z", 30, T(2026, 12, 14, 3, 16, 0))
+      and not OB.due("2026-12-14T03:00:00Z", 30, T(2026, 12, 14, 3, 16, 0)),
+      "next :45 would be 50 min stale -> due; exactly 45 min is not", "gate")
+# Same clocks as the normal due case, on a stretched step. Old rule: due at interval-2, not sooner.
+check(not OB.due("2026-12-14T03:15:30Z", 60, T(2026, 12, 14, 3, 45, 20))
+      and not OB.due("2026-12-14T02:49:02Z", 60, T(2026, 12, 14, 3, 15, 22))
+      and OB.due("2026-12-14T02:47:20Z", 60, T(2026, 12, 14, 3, 45, 20))
+      and not OB.due("2026-12-14T02:48:20Z", 60, T(2026, 12, 14, 3, 45, 20)),
+      "stretched 60 min cadence unchanged: 29m50s and the incident gap are not due; 58 min is, 57 min is not", "gate")
 check(OB.detect_reset(70000, 12) and not OB.detect_reset(10, 40) and not OB.detect_reset(None, 5), "reset = used counter went down", "budget")
 rows, tot = OB.monthly_estimate(props=[("NBA", 4, 7.2, 18), ("NFL", 5, 16 / 7, 18)])
 check(round(rows[0][1]) == 39398 and 55000 < tot < 80000, f"old 36h props math still sums under 80K ({tot:.0f})", "budget")

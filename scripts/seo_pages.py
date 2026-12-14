@@ -50,6 +50,7 @@ import line_moves as LM  # noqa: E402  (verified open-to-current moves for /line
 import book_names as BN  # noqa: E402  (Draft Kings -> DraftKings, Hard Rock -> Hard Rock Bet)
 import previews as pv  # noqa: E402  (formatting, odds tables, line movement, summaries, form/injury cards)
 import final_label as FL  # noqa: E402  ("Final/OT", "Final/12"... labels)
+import seo_content as SC  # noqa: E402  (trends, preview facts, recap, box, methodology, alerts)
 import standings as ST_STAND  # noqa: E402  (ESPN standings cache written by build_data.py)
 from previews import esc, isnum, parse_dt, et, fmt_et, num, line, am, slugify, plural, load_json  # noqa: E402
 
@@ -122,7 +123,7 @@ ASOF_MAX_DAYS = 30
 RESERVED_DIRS = set(LEAGUE_DIRS) | {
     "states", "assets", "data", "preview", "best-lines-today", "line-moves",
     "about", "responsible-gambling", "privacy", "terms", "affiliate-disclosure",
-    "subscribed", "unsubscribe", "index",
+    "subscribed", "unsubscribe", "index", "methodology", "alerts",
 }
 
 
@@ -313,7 +314,7 @@ _BOOKS_DOC = load_books()
 _SLUG_CLASH = slug_clashes(_BOOKS_DOC)
 if _SLUG_CLASH:
     raise SystemExit("seo_pages: state slug clashes with a league or tool folder: " + ", ".join(_SLUG_CLASH))
-GEN_DIRS = LEAGUE_DIRS + [s for _, _, s in legal_states(_BOOKS_DOC)] + ["states", "best-lines-today", "line-moves"]
+GEN_DIRS = LEAGUE_DIRS + [s for _, _, s in legal_states(_BOOKS_DOC)] + ["states", "best-lines-today", "line-moves", "methodology", "alerts"]
 
 
 def iso(dt):
@@ -387,6 +388,17 @@ def fit(*cands, limit=TITLE_MAX):
     for c in cands:
         if len(c) <= limit:
             return c
+    return clip_words(min(cands, key=len), limit)
+
+
+def plain_title(cands, limit=TITLE_MAX):
+    """First candidate that fits in `limit`, with no brand suffix. Game titles use this."""
+    cands = [" ".join(str(c).split()) for c in cands if c and str(c).strip()]
+    for c in cands:
+        if len(c) <= limit:
+            return c
+    if not cands:
+        return "LineSmart"
     return clip_words(min(cands, key=len), limit)
 
 
@@ -685,6 +697,11 @@ def load_fight_methods(data_dir):
             if isinstance(h, dict) and h.get("id"):
                 take(h["id"], h)
     return out
+
+
+def noline_prop_old(L, e):
+    """Shared with the sitemap: a no-line prop older than 21 days is noindex, and noindex means not listed."""
+    return SC.noline_prop_old(getattr(L, "now", None), (e or {}).get("seen"), prop_is_live(L, e))
 
 
 def prop_is_live(L, e):
@@ -1205,8 +1222,12 @@ def xlink(s):
 
 def content_hash(html):
     """Page content (main#app onward, minus build stamps and cross-link blocks) plus the <title> and meta description,
-    so a new search title / snippet moves lastmod, and a refreshed 'more games' list does not."""
-    core = re.sub(r"<!--v-->.*?<!--/v-->", "", html, flags=re.S)
+    so a new search title / snippet moves lastmod, and a refreshed 'more games' list does not.
+
+    dateModified is written from this hash's lastmod after the hash is computed, so it is not part of the hash.
+    """
+    core = re.sub(r'"dateModified":"[^"]*"', "", html)
+    core = re.sub(r"<!--v-->.*?<!--/v-->", "", core, flags=re.S)
     core = re.sub(r"<!--x-->.*?<!--/x-->", "", core, flags=re.S)
     m = re.search(r'<main class="wrap" id="app">.*', core, flags=re.S)
     head = "".join(re.findall(r"<title>.*?</title>|<meta name=\"description\" content=\"[^\"]*\">", core[:m.start()] if m else "", flags=re.S))
@@ -1627,21 +1648,43 @@ def game_props(L: League, gid):
         if pid not in best or nb > best[pid][0]:
             best[pid] = (nb, r)
     trs, links = [], []
-    for pid, (_, r) in sorted(best.items(), key=lambda kv: ((P.get(kv[0]) or {}).get("ta") or "", (P.get(kv[0]) or {}).get("n") or "")):
+    away_id = ""
+    # Group by the team on this game: away players, then home, most posted lines first. Cap 12 a side.
+    by_team = {}
+    for pid, (nb, r) in best.items():
+        pl = P.get(pid) or {}
+        by_team.setdefault(str(pl.get("t") or ""), []).append((nb, pid, r))
+    ordered = []
+    game = L.games.get(str(gid)) or {}
+    side_ids = [str((game.get(s) or {}).get("id") or "") for s in ("away", "home")]
+    seen_teams = set()
+    for tid in side_ids + sorted(by_team):
+        if not tid or tid in seen_teams or tid not in by_team:
+            continue
+        seen_teams.add(tid)
+        side = sorted(by_team[tid], key=lambda x: (-x[0], (P.get(x[1]) or {}).get("n") or ""))
+        ordered.extend(side[:12])
+    for nb, pid, r in ordered:
         pl = P.get(pid) or {}
         pe = L.players.get(pid) or {}
         path = pe.get("path")
-        name = f'<a href="{esc(path)}">{esc(pl.get("n") or pid)}</a>' if path else esc(pl.get("n") or pid)
+        if path and noline_prop_old(L, pe):
+            path = ""
+        label = f"{pl.get('n') or pid} props"
+        name = f'<a href="{esc(path)}">{esc(label)}</a>' if path else esc(label)
         mk = r[1]
         rt = rate(pl.get("log"), mk, r[2], 5)
         trs.append(f'<tr><td>{name} <span class="na">{esc(pl.get("ta") or "")} {esc(pl.get("pos") or "")}</span></td><td>{esc((L.markets.get(mk) or [mk])[0])}</td>'
                    f'<td class="num">{esc(line_text(mk, r[2]))}</td><td>{strip_html(pl.get("log"), mk, r[2])}</td><td class="num">{rt["o"]}/{rt["n"]}</td></tr>')
         if path:
             n_mk = sum(1 for x in rows if str(x[0]) == pid)
-            links.append((path, f"{pl.get('n')} props", f"{pl.get('ta') or ''} · {plural(n_mk, 'line')}"))
+            links.append((path, label, f"{pl.get('ta') or ''} · {plural(n_mk, 'line')}"))
+    more_props = ""
+    if L.lg in PROP_INDEX_LGS and any(len(v) > 12 for v in by_team.values()):
+        more_props = f'<p class="note"><a href="{L.lg}/props/">{esc(SHORT[L.lg])} player props</a></p>'
     tbl = (f'<div class="card"><div class="tbl-wrap pv-tbl"><table class="books sx-props"><thead><tr><th>Player</th><th>Market</th><th>Line</th><th>Last 5 vs line</th><th>Over</th></tr></thead>'
            f'<tbody>{"".join(trs)}</tbody></table></div>{PP_LEGEND}<p class="pp-note-l note">'
-           f'{len(rows)} prop lines across {plural(len(best), "player")}; each player page has every line. Past results only, not a prediction.</p></div>')
+           f'{len(rows)} prop lines across {plural(len(best), "player")}; each player page has every line. Past results, not predictions.</p>{more_props}</div>')
     return tbl, links
 
 
@@ -1928,7 +1971,7 @@ def wtw_html(notes):
     if not notes:
         return ""
     li = "".join(f'<li class="wtw-{k}"><span class="wtw-k">{esc(WTW_LABEL[k])}</span><span class="wtw-t">{esc(t)}</span></li>' for k, t in notes)
-    return f'<div class="card wtw-card"><ul class="wtw-list">{li}</ul><p class="note">{esc(WTW_NOTE)}</p></div>'
+    return f'<div class="card wtw-card"><ul class="wtw-list">{li}</ul></div>'
 
 
 def wtw_section(notes):
@@ -2202,14 +2245,24 @@ def _title_tails(live, has_props):
     return ["Odds & Line Movement", "Odds & Line Moves", "Odds"]
 
 
-def compare_title_cands(g, dt, has_props=False, live=False):
-    """Upcoming / live titles. Matchup and date first, then odds, line movement, and props when the page has them."""
+def compare_title_cands(g, dt, has_props=False, live=False, kind="football"):
+    """Upcoming titles. Matchup first, then spread / odds / over-under. No brand suffix.
+
+    `has_props` and `live` stay in the signature so older callers do not break. The date is at the end.
+    """
+    del has_props, live
     D = short_day(dt, False)
     v0, v1 = title_vs(g)
+    if kind == "hockey":
+        tails = ["Odds, Puck Line & Over/Under", "Puck Line & Over/Under Odds", "Odds"]
+    elif kind == "baseball":
+        tails = ["Odds, Run Line & Over/Under", "Run Line & Over/Under Odds", "Odds"]
+    else:
+        tails = ["Spread, Odds & Over/Under", "Spread & Over/Under Odds", "Odds & Over/Under", "Odds"]
     out = []
     for v in (v0, v1):
-        for tail in _title_tails(live, has_props):
-            out.append(f"{v} {D}: {tail}")
+        for tail in tails:
+            out.append(f"{v} {tail} – {D}")
     return out
 
 
@@ -2253,17 +2306,17 @@ def compare_game_desc(L, g, dt, mk, has_props):
 
 
 def upcoming_title_cands(L, g, vs, mk, dt):
-    """Title candidates for an upcoming or live UFC fight. Matchup and date, then odds. Team sports use compare_title_cands()."""
+    """Title candidates for an upcoming or live UFC fight. No brand suffix."""
     del L, g, mk
     D = short_day(dt, False)
     out = []
     for v in vs:
-        out += [f"{v} {D}: Odds & Records", f"{v} {D}: Odds", f"{v} Odds"]
+        out += [f"{v} Odds, Moneyline – {D}", f"{v} Odds – {D}", f"{v} Odds"]
     return out
 
 
 def game_h1(L, g):
-    """H1 for an upcoming or live game. Full names; 'vs' on a neutral site."""
+    """H1 for an upcoming or live game. Full names; 'vs' on a neutral site. 'Total' reads as Over/Under."""
     a, h = g["away"], g["home"]
     dt = parse_dt(g["date"])
     sep = "vs." if L.lg == "ufc" else "vs" if g.get("neutral") else "at"
@@ -2273,8 +2326,26 @@ def game_h1(L, g):
     wd, D = weekday_long(dt), short_day(dt, False)
     if not pv.has_line(g):
         return f"{pair} Odds & Preview – {wd}, {D}"
-    M = title_markets(market_words(g, L.kind))
-    return f"{pair} Odds, {M} – {wd}, {D}" if M else f"{pair} Odds – {wd}, {D}"
+    if L.lg == "ufc":
+        return f"{pair} Odds & Moneyline – {wd}, {D}"
+    if L.kind == "hockey":
+        tail = "Odds, Puck Line & Over/Under"
+    elif L.kind == "baseball":
+        tail = "Odds, Run Line & Over/Under"
+    else:
+        tail = "Odds, Spread & Over/Under"
+    return f"{pair} {tail} – {wd}, {D}"
+
+
+def finished_h1(L, g, mtch):
+    """Finished-game H1 only. The <title> stays the final-score title."""
+    if L.lg == "ufc" or not (g.get("_closing") and pv.has_line(g)):
+        return f"{mtch}: final score & closing odds"
+    if L.kind == "hockey":
+        return f"{mtch}: final score, closing puck line & over/under"
+    if L.kind == "baseball":
+        return f"{mtch}: final score, closing run line & over/under"
+    return f"{mtch}: final score, closing spread & over/under"
 
 
 def _ranked(t, name):
@@ -2550,15 +2621,16 @@ def game_meta(L: League, g, gid):
                 break
     else:
         if L.lg == "ufc":
-            title = prefer_title(upcoming_title_cands(L, g, vs, mk, dt)) or fit(*upcoming_title_cands(L, g, vs, mk, dt))
+            cands = upcoming_title_cands(L, g, vs, mk, dt)
+            title = plain_title(cands)
             v0 = vs[0]
             if pv.has_line(g):
                 desc = line_desc(L, g, v0, day, posted_books(g, L.lg), bnames, mk, has_props)
             else:
                 desc = f"{v0} on {day}: odds, fighter records and recent results. See current odds."
         else:
-            cands = compare_title_cands(g, dt, has_props=has_props, live=g.get("state") == "in")
-            title = prefer_title(cands) or fit(*cands)
+            cands = compare_title_cands(g, dt, has_props=has_props, live=g.get("state") == "in", kind=L.kind)
+            title = plain_title(cands)
             desc = compare_game_desc(L, g, dt, mk, has_props)
     return title, cut(desc)
 
@@ -2572,6 +2644,22 @@ def _league_search(L):
     L._search_loaded = True
     L._search_doc = doc if isinstance(doc, dict) else None
     return L._search_doc
+
+
+def _history_game(L, gid):
+    hist = getattr(L, "history", None) or {}
+    row = hist.get(str(gid)) if isinstance(hist, dict) else None
+    return row if isinstance(row, dict) else None
+
+
+def _game_box(L, gid, g, detail):
+    """Compact box for NFL, NBA, NHL and NCAAF. NCAAB keeps the app link."""
+    if L.lg not in SC.BOX_LEAGUES:
+        return None
+    box = (detail or {}).get("box")
+    if isinstance(box, dict):
+        return box
+    return SC.load_stored_box(getattr(L, "box_cache", None), L.lg, gid, g)
 
 
 def game_page(L: League, sh: Shell, gid):
@@ -2593,7 +2681,7 @@ def game_page(L: League, sh: Shell, gid):
     mshort = L.matchup(g, short=True)
     title, desc = game_meta(L, g, gid)
     props_html, props_links = game_props(L, gid) if not final and not ab else ("", [])
-    mv_html, mv_facts = pv.movement(g, L.kind)
+    mv_html, _mv_facts = pv.movement(g, L.kind)
     odds_title = "Closing lines" if final else "Status" if ab and ab != "postponed" else "Odds across books"
     if ab == "canceled":
         ot = '<div class="noline">Canceled. No score.</div>'
@@ -2615,7 +2703,7 @@ def game_page(L: League, sh: Shell, gid):
     elif ab:
         head = f"{esc(mtch)}: {esc(FL.held_status(g).lower())}"
     elif final:
-        head = f"{esc(mtch)}: final score &amp; closing odds"
+        head = esc(finished_h1(L, g, mtch))
     else:
         head = esc(game_h1(L, g))
     intro = game_intro(L, g, gid) if not final and not ab else ""
@@ -2629,23 +2717,51 @@ def game_page(L: League, sh: Shell, gid):
     st_t = parse_dt((g.get("stale") or {}).get("asOf")) if not final else None
     stale_html = (f'<div class="stale-note" role="status"><b>Delayed data.</b> The ESPN feed didn\'t load on the latest refresh, so this '
                   f'page uses the last good update ({esc(fmt_et(st_t))}). Times, records and lines may be out of date.</div>\n') if st_t else ""
+    box = _game_box(L, gid, g, detail) if final and L.lg != "ufc" else None
+    if box and cur:
+        SC.store_box(getattr(L, "box_cache", None), L.lg, gid, g, box)
+    box_inner = SC.box_html(box, a, h) if box else ""
+    if final and L.lg != "ufc":
+        if box_inner:
+            box_block = section("box", "Box score", box_inner + f'<p class="pv-cta"><a class="pv-live" href="#/g/{esc(L.lg)}/{esc(gid)}/box">Full box score in the app</a></p>')
+        else:
+            box_block = f'<p class="pv-cta"><a class="pv-live" href="#/g/{esc(L.lg)}/{esc(gid)}/box">Box score</a> <span class="na">Team stats and player lines.</span></p>'
+    else:
+        box_block = ""
+    recap = ""
+    if final and not ab and L.lg != "ufc":
+        recap_inner = SC.recap_html(L.lg, L.kind, g, getattr(L, "adv", None), _history_game(L, gid))
+        recap = section("recap", "How the line moved and how it finished", recap_inner)
+    note = SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))
     main = f"""<article class="pv sx-game">
 {crumbs((L.hub, hub_label), (None, mshort if L.lg != "ufc" else mtch))}
 {seo_head}
 {stale_html}{hero(L, g)}
 {lead_html}{wtw_section(what_to_watch(L, g, gid, detail))}
 {result_card(L, g) if final else ''}
-{f'<p class="pv-cta"><a class="pv-live" href="#/g/{esc(L.lg)}/{esc(gid)}/box">Box score</a> <span class="na">Team stats and player lines.</span></p>' if final and L.lg != "ufc" else ''}
+{recap}
+{box_block}
 {section("odds", odds_title, ot + ('' if ab and ab != "postponed" else alert_cta(L, g, gid)) + ('' if final or ab else '<div id="pvOffers" data-offers-slot="preview"></div>'))}
 {xlink(section("next", "Next games", nxt_html)) if nxt_html and not hydrates else ''}
 {section("line-movement", "Line movement", mv_html)}
 {section("weather", "Game-day weather", weather_card(g)) if not final else ''}
-{section("props", "Player props", props_html)}
+{section("props", "Player props in this game" if props_html else "", props_html)}
 {section("form", "Form &amp; injuries", pv.records_card(g, L.teams, detail) + '<div class="cols pv-cols">' + pv.last_five_card(g, detail) + pv.injuries_card(g, detail) + '</div>' + pv.leaders_card(detail)) if cur and not final and L.lg != "ufc" else ''}
-<p class="note pv-upd">{stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)))}. Odds are for reference and may change; confirm with the sportsbook. For adults 21+.</p>
+{note}
 </article>"""
     # links that stay visible after the app takes over #app
-    summ = pv.summary(L.lg, L.kind, g, detail, L.teams, len(((L.props.get("games") or {}).get(gid) or {}).get("props") or []), mv_facts) if not final and not ab else ""
+    preview = ""
+    if not final and not ab and L.lg != "ufc":
+        national, florida = SC.game_facts(
+            L.lg, L.kind, g, L.teams, detail, _history_game(L, gid),
+            getattr(L, "adv", None), getattr(L, "ats_store", None),
+        )
+        preview = SC.preview_html(national, florida)
+    trends = ""
+    eff = ""
+    if not final and not ab and L.lg != "ufc":
+        trends = SC.trends_html(g, getattr(L, "adv", None), getattr(L, "ats_store", None))
+        eff = SC.efficiency_html(L.lg, g, getattr(L, "adv", None))
     tm, sd = related_games(L, g)
     team_links = [(L.team_paths[str(t.get("id"))], f"{tname(t)} {'fighter page' if L.lg == 'ufc' else 'odds & schedule'}", t.get("record") or "") for t in (a, h) if str(t.get("id")) in L.team_paths]
     if L.lg == "ufc":
@@ -2656,12 +2772,13 @@ def game_page(L: League, sh: Shell, gid):
     jumps = [] if (cur and not final) else [(f"{path}#{x}-s", lab, "") for x, lab, ok in (("odds", odds_title, True), ("line-movement", "Line movement", bool(mv_html)), ("weather", "Weather", bool((g.get("weather") or {}).get("label")) and not final), ("props", "Player props", bool(props_html))) if ok]
     more = "\n".join(x for x in [
         section("next", "Next games", nxt_html) if nxt_html and hydrates else "",
-        section("preview", "Game preview", f'<div class="card pv-summary"><p>{esc(summ)}</p><p class="note">Written automatically from the numbers on this page: a description of the market, not a prediction or betting advice.</p></div>') if summ else "",
+        section("preview", "Game preview", preview),
+        section("trends", "Against the spread &amp; totals", trends),
+        section("eff", "Efficiency matchup" if L.lg == "nfl" else "Pace &amp; ratings", eff),
         section("onpage", "On this page", link_list(jumps, "sx-chips")) if jumps else "",
-        section("players", "Player prop pages", link_list(props_links)),
-        section("teams", "Fighters &amp; event" if L.lg == "ufc" else "Teams", link_list(team_links + [(L.hub, f"All {NAMES[L.lg]} odds", "")])),
-        section("recent", f"More {esc(mshort if L.lg != 'ufc' else 'from these fighters')}", link_list(tm)),
-        section("sameday", "Same card" if L.lg == "ufc" else f"Other {esc(SHORT[L.lg])} games on {esc(short_day(dt, False))}", link_list(sd)),
+        section("teams", "Fighters &amp; event" if L.lg == "ufc" else "Teams", link_list(team_links + [(L.hub, f"All {NAMES[L.lg]} odds", ""), (f"{L.lg}/standings/", f"{SHORT[L.lg]} standings", "")] if L.lg != "ufc" else team_links + [(L.hub, f"All {NAMES[L.lg]} odds", "")])),
+        section("recent", f"Recent {esc(mshort if L.lg != 'ufc' else 'fights from these fighters')}", link_list(tm)),
+        section("sameday", "Same card" if L.lg == "ufc" else f"More {esc(SHORT[L.lg])} games on {esc(short_day(dt, False))}", link_list(sd)),
     ] if x)
     ld = pv.jsonld(L.lg, L.name, L.kind, g, L.base_url + path, desc, L.base_url)
     ld[0] = game_event_ld(L, g, ld[0], path)
@@ -2699,6 +2816,23 @@ def _prop_bits(L, rows, n=3):
     return bits
 
 
+def _prop_title(name, last, D, tails):
+    """Full name and the date first. No book abbreviations. Suffix only if nothing else fits."""
+    cands = []
+    if D:
+        for tail in tails:
+            cands.append(f"{name} {tail} – {D}")
+    for tail in tails:
+        cands.append(f"{name} {tail}")
+    if last and last != name and D:
+        for tail in tails:
+            cands.append(f"{last} {tail} – {D}")
+    hit = plain_title(cands)
+    if hit and (name in hit or (last and last in hit)):
+        return hit
+    return prefer_title(cands) or fit(*cands)
+
+
 def player_meta(L: League, pid):
     """<title> and meta description for a player-prop page.
     'Josh Jacobs (GB) Props: DK, FD & HR (Oct 29) | LineSmart'. The description names the player, the date and
@@ -2714,15 +2848,7 @@ def player_meta(L: League, pid):
         seen = parse_dt(e.get("seen"))
         D = short_day(seen, False) if seen else ""
         day = title_day(seen) if seen else ""
-        cands = []
-        if D and ta:
-            cands.append(f"{name} ({ta}) Props: {TITLE_BOOKS} ({D})")
-        if D:
-            cands.append(f"{name} Props: {TITLE_BOOKS} ({D})")
-        if D and last and last != name:
-            cands += [f"{last} ({ta}) Props: {TITLE_BOOKS} ({D})" if ta else "", f"{last} Props: {TITLE_BOOKS} ({D})"]
-        cands += [f"{name} Props: {TITLE_BOOKS}", f"{last} Props: {TITLE_BOOKS}" if last and last != name else ""]
-        title = fit(*cands)
+        title = _prop_title(name, last, D, ["Props: Last Recorded Lines", "Props"])
         when = f" ({day})" if day else ""
         desc = cut(f"No current lines for {who}. Last recorded lines{when} were across {COMPARE_BOOKS}.")
         return title, desc
@@ -2731,22 +2857,7 @@ def player_meta(L: League, pid):
     D = short_day(dt, False) if dt else ""
     day = title_day(dt) if dt else ""
     lg = SHORT[L.lg]
-    cands = []
-    if D and ta:
-        cands.append(f"{name} ({ta}) Props: {TITLE_BOOKS} ({D})")
-    if D:
-        cands.append(f"{name} Props: {TITLE_BOOKS} ({D})")
-    if D and last and last != name:
-        if ta:
-            cands.append(f"{last} ({ta}) Props: {TITLE_BOOKS} ({D})")
-        cands.append(f"{last} Props: {TITLE_BOOKS} ({D})")
-    if ta:
-        cands.append(f"{name} ({ta}) Props: {TITLE_BOOKS}")
-    cands.append(f"{name} Props: {TITLE_BOOKS}")
-    if last and last != name:
-        cands.append(f"{last} {lg} Props")
-        cands.append(f"{last} Props")
-    title = prefer_title(cands) or fit(*cands)
+    title = _prop_title(name, last, D, ["Props: Lines & Last-5 Results", "Props: Last-5 Results", "Props"])
     who = f"{name} ({ta})" if ta else name
     heads = []
     if nxt and day:
@@ -2783,6 +2894,33 @@ def player_meta(L: League, pid):
     if not desc:
         desc = cut(heads[-1] if heads else f"Compare {name} {lg} props across {COMPARE_BOOKS}.")
     return title, desc
+
+
+def _prop_next_game(L, games, team, tid, live):
+    """('Next game' | 'Next game for the Team' | 'Last game', [(href, label, note)]). Never calls a finished game Next."""
+    def item(g):
+        sep = "vs" if g.get("neutral") else "at"
+        return (L.paths[str(g["id"])], SC.game_anchor(tname(g["away"]), tname(g["home"]), sep, g.get("date")), fmt_et(parse_dt(g["date"]), False))
+
+    if live:
+        upcoming = [g for g in games if str(g.get("id")) in L.paths and not L.is_final(g) and not abnormal(g)]
+        if upcoming:
+            return "Next game", [item(g) for g in upcoming[:1]]
+    best = None
+    for gid, g in L.games.items():
+        if gid not in L.paths or L.is_final(g) or abnormal(g):
+            continue
+        if str(tid) not in (str((g.get("home") or {}).get("id")), str((g.get("away") or {}).get("id"))):
+            continue
+        od = parse_dt(g.get("date"))
+        if od and (best is None or (od, gid) < best[0]):
+            best = ((od, gid), g)
+    if best:
+        return f"Next game for the {tname(team)}", [item(best[1])]
+    past = [g for g in games if str(g.get("id")) in L.paths]
+    if past:
+        return "Last game", [item(g) for g in past[:1]]
+    return "Next game", []
 
 
 def player_page(L: League, sh: Shell, pid):
@@ -2840,7 +2978,7 @@ def player_page(L: League, sh: Shell, pid):
     title, desc = player_meta(L, pid)
     seen_bit = f", graded against the last lines we saw ({esc(fmt_et(seen, False))})" if seen else ""
     note = (f'<p class="sx-stale">No current lines for {esc(name)}. Recent results are the last-5 boxes below{seen_bit}.</p>' if not live_lines else "")
-    h1 = f"{esc(name)} props: lines &amp; last-5 results" if live_lines else f"{esc(name)}: no current lines"
+    h1 = f"{esc(name)} player props: lines, odds and last-5 results" if live_lines else f"{esc(name)} props: last recorded lines and game log"
     grade_note = "Every past game is graded against the current line. Past results only, not a prediction." if live_lines else "Every past game is graded against the last line we saw. Past results only, not a prediction."
     main = f"""<article class="pv sx-player">
 {crumbs((L.hub, NAMES[L.lg]), (f"{L.hub}#players-s", "Player props"), (None, name))}
@@ -2850,24 +2988,27 @@ def player_page(L: League, sh: Shell, pid):
 {section("lines", "Prop lines" if live_lines else "Recent results", '<div class="card pp-card sx-pcard">' + "".join(cards) + PP_LEGEND + f'<p class="pp-note-l note">{grade_note}</p></div>')}
 {section("log", "Recent game log", log_tbl)}
 <p class="pv-cta"><a class="pv-live" href="#/p/{L.lg}/{esc(pid)}/log">Open {esc(name)} in the app →</a> <span class="na">Full game log, matchup and line alerts.</span></p>
-<p class="note pv-upd">{stamp("Lines from LineSmart data refreshed " + esc(fmt_et(L.generated)))}. Lines change; confirm with the sportsbook. For adults 21+.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     others = []
     for g in games[:1]:
         for oid, oe in L.players.items():
             if oid != pid and any(x[0] == str(g["id"]) for x in oe["rows"]):
+                if noline_prop_old(L, oe):
+                    continue
                 others.append((oe["path"], f"{oe['p'].get('n')} props", oe["p"].get("ta") or ""))
     others.sort(key=lambda x: (x[2] != ta, x[1]))
-    gl = [(L.paths[str(g["id"])], f"{L.matchup(g)} odds", fmt_et(parse_dt(g["date"]), False)) for g in games if str(g["id"]) in L.paths]
+    next_heading, gl = _prop_next_game(L, games, team, tid, live_lines)
     tl = [(L.team_paths[tid], f"{tname(team)} odds & schedule", "")] if tid in L.team_paths else []
     more = "\n".join(x for x in [
-        section("game", "Next game", link_list(gl + tl + [(L.hub, f"All {NAMES[L.lg]} odds", "")])),
+        section("game", next_heading, link_list(gl + tl + [(L.hub, f"All {NAMES[L.lg]} odds", "")])),
         section("others", "More props in this game", link_list(others[:24])),
     ] if x)
     ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "name": bare_title(title), "url": L.base_url + path, "description": desc,
            "mainEntity": {"@type": "Person", "name": name, **({"affiliation": {"@type": "SportsTeam", "name": tname(team)}} if team.get("name") else {})}},
           crumbs_ld(L.base_url, [(L.hub, NAMES[L.lg]), (path, name)])]
-    return sh.page(path, title, desc, main, more, kind="player", lg=L.lg, ld=ld, og_type="profile", pid=pid), title
+    robots = "noindex, follow" if noline_prop_old(L, e) else None
+    return sh.page(path, title, desc, main, more, kind="player", lg=L.lg, ld=ld, og_type="profile", pid=pid, robots=robots), title
 
 
 # ---------------------------------------------------------------- team / fighter pages
@@ -2890,9 +3031,22 @@ def team_page(L: League, sh: Shell, tid):
             return "W" if me.get("winner") else "L" if opp_of(g).get("winner") else "—"
         o = opp_of(g)
         return "W" if me.get("score", 0) > o.get("score", 0) else "L" if me.get("score", 0) < o.get("score", 0) else "T"
-    up_items = [(L.paths[gid], side_word(g) + tname(opp_of(g)), " · ".join(x for x in [fmt_et(parse_dt(g["date"]), False), L.lines_brief(g)] if x)) for gid, g in up]
+    def up_label(g):
+        opp = opp_of(g)
+        home = str(g["home"].get("id")) == tid
+        if L.lg == "ufc":
+            at = "vs."
+        elif home or g.get("neutral"):
+            at = "vs"
+        else:
+            at = "at"
+        return SC.game_anchor(name, tname(opp), at, g.get("date"))
+    up_items = [(L.paths[gid], up_label(g), " · ".join(x for x in [fmt_et(parse_dt(g["date"]), False), L.lines_brief(g)] if x)) for gid, g in up]
     held_items = [(L.paths[gid], f"{FL.held_status(g)} {side_word(g)}{tname(opp_of(g))}", short_day(parse_dt(g["date"]), False)) for gid, g in held]
-    past_items = [(L.paths[gid], f"{res_of(g)} {side_word(g)}{tname(opp_of(g))}", " · ".join(x for x in [short_day(parse_dt(g["date"]), False), L.score_line(g)] if x)) for gid, g in past]
+    def past_note(g):
+        bits = [short_day(parse_dt(g["date"]), False), L.score_line(g), SC.closing_phrase(g, tid)]
+        return " · ".join(x for x in bits if x)
+    past_items = [(L.paths[gid], f"{res_of(g)} {side_word(g)}{tname(opp_of(g))}", past_note(g)) for gid, g in past]
     # The visible result opens the box-score tab. JSON-LD below keeps the clean game URL.
     past_links = [(h if L.lg == "ufc" else f"{h}#/g/{L.lg}/{gid}/box", lab, note) for (h, lab, note), (gid, _g) in zip(past_items, past)]
     anchor = path.strip("/").rsplit("/", 1)[-1]
@@ -2933,12 +3087,13 @@ def team_page(L: League, sh: Shell, tid):
 {crumbs((L.hub, NAMES[L.lg]), (None, name))}
 <div class="sx-thead">{logo}<h1 class="pv-h1">{h1}</h1></div>
 {f'<div class="sx-facts">{chips}</div>' if chips else ''}
-{section("upcoming", "Upcoming", link_list(up_items) or '<div class="empty">No games scheduled in the next few days.</div>')}
+{section("upcoming", "Upcoming", link_list(up_items)) if up_items else ''}
 {section("held", "Postponed &amp; canceled", link_list(held_items))}
+{section("ats", "Against the spread", SC.team_ats_table(name, SC._ats_row(getattr(L, "adv", None), tid))) if L.lg != "ufc" else ''}
 {section("results", "Results &amp; closing lines" if past_items else "Recent results", link_list(past_links, "pv-list sx-results") + full_link)}
 {section("players", "Player props", link_list(players))}
 <p class="pv-cta"><a class="pv-live" href="{app_link}">Open {esc(name)} in the app →</a> <span class="na">{'Roster, full schedule and stats.' if L.lg != 'ufc' else 'Fight history and stats.'}</span></p>
-<p class="note pv-upd">{stamp("Updated " + esc(fmt_et(L.generated)))}. For adults 21+; odds are for reference only.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     more = section("league", f"More {NAMES[L.lg]}", link_list([(L.hub, f"All {NAMES[L.lg]} odds today", "")]))
     sport = {"football": "American football", "basketball": "Basketball", "hockey": "Ice hockey", "baseball": "Baseball"}.get(L.kind)
@@ -2960,11 +3115,15 @@ def team_page(L: League, sh: Shell, tid):
     # keeps the links on that page passing. A non-Division I college team page stays up
     # the same way. Division I team pages, and booked fighters, stay indexed.
     robots = None
-    if L.lg == "ufc" and not up:
+    if L.lg == "ufc":
         robots = "noindex, follow"
     elif L.lg == "ncaab":
         di = getattr(L, "division_i", None)
         if di is not None and str(tid) not in di:
+            robots = "noindex, follow"
+    elif L.lg == "ncaaf":
+        fbs = getattr(L, "fbs", None)
+        if fbs is not None and str(tid) not in fbs:
             robots = "noindex, follow"
     return sh.page(path, title, desc, main, more, kind="fighter" if L.lg == "ufc" else "team", lg=L.lg, ld=ld, og_type="profile", robots=robots), title
 
@@ -3003,7 +3162,7 @@ def event_page(L: League, sh: Shell, eid):
 <p class="pv-lead"><time datetime="{esc(et(dt).isoformat(timespec='minutes'))}">{esc(fmt_et(dt))}</time>{(' · ' + esc(where)) if where else ''}{(' · ' + esc(', '.join(e.get('broadcasts') or []))) if e.get('broadcasts') else ''}</p>
 {''.join(secs)}
 <div id="pvOffers" data-offers-slot="preview"></div>
-<p class="note pv-upd">{stamp("Updated " + esc(fmt_et(L.generated)))}. For adults 21+; odds are for reference only.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     others = sorted([(x["path"], x["name"], short_day(parse_dt(x["date"]), False)) for k, x in L.ev.items() if k != eid], key=lambda x: x[2])
     more = section("events", "More UFC events", link_list(others + [(L.hub, "All UFC odds", "")]))
@@ -3204,7 +3363,7 @@ def results_index_page(L, sh):
 {section("months", "Months", month_html or '<p class="note">Month pages show up here after a game goes final.</p>')}
 {section("recent", f"Last {RESULTS_DAYS} days", recent_html or empty)}
 {teams_html}
-<p class="note pv-upd">{stamp("Updated " + esc(fmt_et(L.generated)))}. For adults 21+. Closing lines are the last numbers recorded before the start.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     more = section("league", NAMES[L.lg], link_list([(L.hub, f"All {NAMES[L.lg]} odds", "")]))
     ld = _results_ld(L, path, title, desc, [(L.hub, NAMES[L.lg]), (path, "Results")], listed, f"{NAMES[L.lg]} results")
@@ -3229,7 +3388,7 @@ def results_month_page(L, sh, ym, months):
 <p class="pv-lead">{esc(desc)}</p>
 {body or '<div class="empty">No finals this month.</div>'}
 {_next_month(L, ym, months)}
-<p class="note pv-upd">{stamp("Updated " + esc(fmt_et(L.generated)))}. For adults 21+.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     more = section("archive", "Results archive", link_list([(f"{L.lg}/results/", f"All {NAMES[L.lg]} results", ""), (L.hub, f"All {NAMES[L.lg]} odds", "")]))
     ld = _results_ld(L, path, title, desc, [(L.hub, NAMES[L.lg]), (f"{L.lg}/results/", "Results"), (path, label)], listed, f"{NAMES[L.lg]} results {label}")
@@ -3775,7 +3934,7 @@ def hub_page(L: League, sh: Shell, Ls):
 {section("schedule", "Upcoming " + ("bouts" if L.lg == "ufc" else "games"), "".join(days) or '<div class="empty">No games in the next few days. Check back after the next data refresh.</div>')}
 {sched_more}
 <p class="note"><a href="{L.lg}/results/">Results archive</a>{f' · <a href="{L.lg}/standings/">Standings</a>' if L.lg in ST_STAND.LEAGUES else ""} · <a href="states/">Sports betting by state</a></p>
-<p class="note pv-upd">{stamp("Updated " + esc(fmt_et(L.generated)))}. For adults 21+; odds are for reference only.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     moves = big_moves(L, 8)
     hp = hot_props(L, 12)
@@ -3853,16 +4012,16 @@ def props_index_page(L: League, sh: Shell):
     blocks = []
     for ta in sorted(groups):
         blocks.append(f'<h2 class="sx-seg">{esc(ta)}</h2>{link_list(groups[ta])}')
-    title = fit(f"{SHORT[L.lg]} Player Props by Player", f"{SHORT[L.lg]} Player Props")
+    title = fit(f"{SHORT[L.lg]} Player Props: Lines & Odds by Player", f"{SHORT[L.lg]} Player Props")
     desc = cut(f"{NAMES[L.lg]} player props by player: lines from DraftKings, Hard Rock Bet and FanDuel, with last-5 hit rates on each player page.")
-    h1 = f"{esc(NAMES[L.lg])} player props"
+    h1 = f"{esc(NAMES[L.lg])} player props, lines and odds by player"
     main = f"""<article class="pv sx-hub">
 {crumbs((L.hub, NAMES[L.lg]), (None, "Player props"))}
 <h1 class="pv-h1">{h1}</h1>
 <p class="pv-lead">{esc(desc)} {plural(len(players), "player")} with a page. Odds are for reference, not a prediction.</p>
 {''.join(blocks) or '<p class="na">No player props are posted right now.</p>'}
 <p class="note"><a href="{L.hub}">Back to {esc(NAMES[L.lg])} odds</a></p>
-<p class="note pv-upd">For adults 21+; odds are for reference only.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": bare_title(title), "url": L.base_url + path, "description": desc},
           crumbs_ld(L.base_url, [(L.hub, NAMES[L.lg]), (path, "Player props")])]
@@ -3894,7 +4053,7 @@ def schedule_page(L: League, sh: Shell, chunk, index, pages):
 <p class="pv-lead">{esc(desc)} This page lists the games. The league page shows the full slate once it loads.</p>
 {link_list(chunk)}
 <p class="note">{' · '.join(nav)}</p>
-<p class="note pv-upd">For adults 21+; odds are for reference only.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     cp = {"@context": "https://schema.org", "@type": "CollectionPage", "name": bare_title(title), "url": L.base_url + path, "description": desc}
     ld = [cp, crumbs_ld(L.base_url, [(L.hub, NAMES[L.lg]), (path, label)])]
@@ -3965,7 +4124,7 @@ def teams_directory_page(L: League, sh: Shell, teams):
 <p class="pv-lead">{esc(desc)} {len(teams)} teams.</p>
 {link_list(teams, "pv-list sx-grid")}
 <p class="note"><a href="{L.hub}">Back to {esc(NAMES[L.lg])} odds</a></p>
-<p class="note pv-upd">For adults 21+; odds are for reference only.</p>
+{SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
 </article>"""
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": bare_title(title), "url": L.base_url + path, "description": desc},
           crumbs_ld(L.base_url, [(L.hub, NAMES[L.lg]), (path, "Teams")])]
@@ -4218,7 +4377,18 @@ def state_faqs(doc, code, st):
     ]
 
 
-def state_title(name, st):
+def _solo_hr_label(st, doc):
+    """Display name when the only book on the page is Hard Rock Bet. The words stay in the data file."""
+    books = (st or {}).get("books") or []
+    if (st or {}).get("uncertain") or books != ["hardrockbet"] or not isinstance(doc, dict):
+        return ""
+    return str(((doc.get("books") or {}).get("hardrockbet") or "")).strip()
+
+
+def state_title(name, st, doc=None):
+    label = _solo_hr_label(st, doc)
+    if label:
+        return fit(f"{name} Sports Betting Odds: {label}", f"{name} Sports Betting Odds", f"{name} Betting Odds")
     if st.get("uncertain"):
         return fit(f"{name} Sports Betting: Status Unconfirmed", f"{name} Betting: Unconfirmed", f"{name} Betting")
     if not (st.get("books") or []):
@@ -4479,14 +4649,16 @@ def faq_html(faqs):
 def state_page(doc, code, st, slug, sh: Shell, Ls, now):
     path = f"{slug}/"
     name = st.get("name") or code
-    title = state_title(name, st)
+    title = state_title(name, st, doc)
     desc = state_desc(doc, st)
+    solo = _solo_hr_label(st, doc)
+    h1 = f"{name} sports betting odds from {solo}" if solo else bare_title(title)
     faqs = state_faqs(doc, code, st)
     src = status_source(doc)
     link = f' <a href="{esc(src)}" target="_blank" rel="noopener">Source</a>.' if src else ""
     main = f"""<article class="pv sx-state">
 {crumbs(("states/", "States"), (None, name))}
-<h1 class="pv-h1">{esc(bare_title(title))}</h1>
+<h1 class="pv-h1">{esc(h1)}</h1>
 {section("status", "Legal status", f"<p>{esc(legal_copy(doc, code, st))}{link}</p>")}
 {section("books", "Books we compare", books_block(doc, st))}
 {section("rg", "Responsible gambling", rg_block(doc, code, name))}
@@ -4952,6 +5124,8 @@ def sitemap_bucket(path, index):
     kind, lg, g = hit
     if kind == "core":
         return "sitemap-core"
+    if kind == "soon":
+        return "sitemap-upcoming"
     if kind == "live":
         return "sitemap-live"
     if kind == "archive":
@@ -4975,7 +5149,10 @@ def sitemap_index_of(Ls):
             out[p] = ("core", lg, None)
         for gid, p in L.paths.items():
             g = L.games[gid]
-            out[p] = ("final" if L.is_final(g) else "live", lg, g)
+            if SC.upcoming_soon(L.now, g.get("date"), L.is_final(g), abnormal(g)):
+                out[p] = ("soon", lg, g)
+            else:
+                out[p] = ("final" if L.is_final(g) else "live", lg, g)
         for e in L.players.values():
             # A line on a game that has not finished is live. NFL and NBA pages
             # that only have history stay published in the props sitemap.
@@ -5089,9 +5266,9 @@ def sitemap_content_reason(rel, Ls):
     """Thin-page category to leave out of the sitemap. None keeps the URL.
 
     Hubs, results, standings, team pages, upcoming and live games, and finished games that
-    have odds and a score stay. A finished game with a score and closing odds is its own page
-    (final score, box score, closing line), so it stays. That is the MLB World Series pages
-    still in the sitemap. A finished game with no odds stays on the site for people who have
+    have odds and a score stay.     A finished game with a score and closing odds is its own page
+    (final score, box score, closing line). It stays in the sitemap for 14 days after
+    kickoff, then leaves the sitemap and stays indexable. A finished game with no odds stays on the site for people who have
     the URL, and stays out of the sitemap. Past games with no odds, empty props, and empty
     cards do not get listed.
     """
@@ -5102,13 +5279,17 @@ def sitemap_content_reason(rel, Ls):
         if rel in (L.hub, f"{lg}/results/", f"{lg}/standings/", f"{lg}/props/", f"{lg}/teams/", f"{lg}/schedule/") or rel.startswith(f"{lg}/results/") or rel.startswith(f"{lg}/schedule/"):
             return None
         if rel in L.team_paths.values():
-            if lg == "ufc" and not fighter_booked(L, rel):
-                return "fighter with no upcoming bout"
+            tid = next((t for t, p in L.team_paths.items() if p == rel), None)
+            if lg == "ufc":
+                return "ufc fighter page"
             if lg == "ncaab":
                 di = getattr(L, "division_i", None)
-                tid = next((t for t, p in L.team_paths.items() if p == rel), None)
                 if di is not None and tid is not None and str(tid) not in di:
                     return "non-Division I team"
+            if lg == "ncaaf":
+                fbs = getattr(L, "fbs", None)
+                if fbs is not None and tid is not None and str(tid) not in fbs:
+                    return "non-FBS team"
             return None
         for ev in getattr(L, "ev", {}).values():
             if ev.get("path") != rel:
@@ -5133,6 +5314,8 @@ def sitemap_content_reason(rel, Ls):
                 return "past game with no odds"
             if not L.score_known(g):
                 return "past game with little content"
+            if SC.finished_sitemap_old(L.now, g.get("date"), True):
+                return "finished game older than 14 days"
             return None
         for e in L.players.values():
             if e.get("path") != rel:
@@ -5141,6 +5324,8 @@ def sitemap_content_reason(rel, Ls):
                 return "empty prop page"
             if prop_is_live(L, e):
                 return None
+            if noline_prop_old(L, e):
+                return "no-line prop older than 21 days"
             if lg in PROP_KEEP_LGS:
                 return None
             return "stale prop page"
@@ -5200,7 +5385,7 @@ def update_sitemap(site: Path, entries, Ls, generated, base_url=BASE_URL):
         print(f"seo sitemap: {before} URLs before trim, {after} after; dropped {detail}")
     else:
         print(f"seo sitemap: {before} URLs before trim, {after} after; nothing thin dropped")
-    stems = ["sitemap-core", "sitemap-live", "sitemap-props", "sitemap-results"]
+    stems = ["sitemap-upcoming", "sitemap-core", "sitemap-live", "sitemap-props", "sitemap-results"]
     game_stems = sorted((s for s in groups if s.startswith("sitemap-games-")), key=lambda s: (ORDER.index(s.split("-")[2]) if len(s.split("-")) > 2 and s.split("-")[2] in ORDER else 99, s))
     written = []
     for stem in stems + game_stems:
@@ -5418,7 +5603,54 @@ def line_move_pages(Ls, sh, arch, now, base_url):
 
 
 # ---------------------------------------------------------------- build
-def build(site: Path, data_dir: Path, now: datetime, base_url=BASE_URL, archive_dir=None, write_site_files=True):
+def _stamp_modified(html, lm):
+    """Add dateModified from the content-hash lastmod. State pages already carry their own date."""
+    page_types = {"ItemPage", "CollectionPage", "ProfilePage", "WebPage"}
+
+    def stamp_obj(obj):
+        if not isinstance(obj, dict):
+            return False
+        types = obj.get("@type")
+        got = types in page_types or (isinstance(types, list) and any(t in page_types for t in types))
+        if got and not obj.get("dateModified"):
+            obj["dateModified"] = lm
+        if isinstance(obj.get("@graph"), list):
+            for node in obj["@graph"]:
+                got = stamp_obj(node) or got
+        return got
+
+    def repl(m):
+        raw = m.group(1).replace("<\\/", "</")
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            return m.group(0)
+        if not stamp_obj(obj):
+            return m.group(0)
+        return '<script type="application/ld+json">' + json.dumps(obj, separators=(",", ":")).replace("</", "<\\/") + "</script>"
+
+    return re.sub(r'<script type="application/ld\+json">(.*?)</script>', repl, html, count=1, flags=re.S)
+
+
+def _load_fbs(data_dir):
+    return SC.fbs_ids(load_json(Path(data_dir) / "ncaaf" / "standings.json") or {})
+
+
+def _static_info_page(sh, path, title, desc, article, crumb):
+    other = ("alerts/", "Line alerts") if path == "methodology/" else ("methodology/", "How LineSmart gets its data")
+    more = section("more", "LineSmart", link_list([
+        ("nfl/", "NFL odds", ""),
+        (other[0], other[1], ""),
+        ("contact.html", "Contact", ""),
+    ]))
+    ld = [
+        {"@context": "https://schema.org", "@type": "WebPage", "name": bare_title(title), "url": sh.base_url + path, "description": desc},
+        crumbs_ld(sh.base_url, [(path, crumb)]),
+    ]
+    return sh.page(path, title, desc, article, more, kind="page", ld=ld, og_type="website"), title
+
+
+def build(site: Path, data_dir: Path, now: datetime, base_url=BASE_URL, archive_dir=None, write_site_files=True, adv_cache=None, box_cache=None, history_dir=None):
     t0 = time.time()
     books_doc = load_books()
     books_note = warn_stale_books(books_doc, now, books_health_paths(data_dir))
@@ -5440,6 +5672,14 @@ def build(site: Path, data_dir: Path, now: datetime, base_url=BASE_URL, archive_
         L = League(lg, ix, props, arch, now, base_url)
         L.data_dir = data_dir
         L.division_i = load_division_i(data_dir) if lg == "ncaab" else None
+        L.fbs = _load_fbs(data_dir) if lg == "ncaaf" else None
+        L.adv = load_json(data_dir / "adv" / f"{lg}.json") or {}
+        L.ats_store = load_json(Path(adv_cache) / f"ats_{lg}.json") if adv_cache else {}
+        if not isinstance(L.ats_store, dict):
+            L.ats_store = {}
+        hist_doc = load_json(Path(history_dir) / f"{lg}.json") if history_dir else {}
+        L.history = hist_doc.get("games") if isinstance(hist_doc, dict) and isinstance(hist_doc.get("games"), dict) else {}
+        L.box_cache = box_cache
         if lg == "ufc":
             L.fight_methods = load_fight_methods(data_dir)
         L.has_data = bool(raw)
@@ -5510,6 +5750,10 @@ def build(site: Path, data_dir: Path, now: datetime, base_url=BASE_URL, archive_
     put("states/", html, t, "states", "states")
     html, t = best_lines_page(Ls, sh, now, base_url)
     put(BEST_LINES, html, t, "core", None)
+    html, t = _static_info_page(sh, "methodology/", SC.METHODOLOGY_TITLE, SC.METHODOLOGY_DESC, SC.methodology_article(), "How LineSmart gets its data")
+    put("methodology/", html, t, "page", None)
+    html, t = _static_info_page(sh, "alerts/", SC.ALERTS_TITLE, SC.ALERTS_DESC, SC.alerts_article(), "Line alerts")
+    put("alerts/", html, t, "page", None)
     for mv_path, mv_html, mv_title in line_move_pages(Ls, sh, arch, now, base_url):
         put(mv_path, mv_html, mv_title, "moves", mv_path.split("/", 1)[0] if mv_path != "line-moves/" else None)
     # titles must be unique. Same matchup on several dates (series, rematches): every one of those game pages gets its
@@ -5600,6 +5844,7 @@ def build(site: Path, data_dir: Path, now: datetime, base_url=BASE_URL, archive_
             lm = old[1] if old and old[0] == h else stamp_now
         if arch.dir:
             lm_state[path] = [h, lm]
+        pages[path] = _stamp_modified(pages[path], lm)
         entries.append((path, lm))
     if arch.dir:
         for p in [p for p in lm_state if p not in pages]:
@@ -5660,6 +5905,9 @@ def main(argv=None):
     ap.add_argument("--site", default=str(ROOT / "site"))
     ap.add_argument("--data", default=None, help="data directory (default: <site>/data)")
     ap.add_argument("--archive", default=os.environ.get("ARCHIVE_DIR") or None, help="finished-games archive dir (env ARCHIVE_DIR)")
+    ap.add_argument("--adv-cache", default=os.environ.get("ADV_CACHE_DIR") or None, help="ATS store dir (env ADV_CACHE_DIR, data-history advstats)")
+    ap.add_argument("--box-cache", default=os.environ.get("BOX_CACHE_DIR") or None, help="box score store (env BOX_CACHE_DIR, data-history box)")
+    ap.add_argument("--history-dir", default=os.environ.get("LINE_HISTORY_DIR") or None, help="per-book line history (env LINE_HISTORY_DIR)")
     ap.add_argument("--now", default=None, help="ISO time to treat as now (tests)")
     ap.add_argument("--base-url", default=BASE_URL)
     ap.add_argument("--no-site-files", action="store_true", help="don't touch site/index.html and site/sitemap.xml")
@@ -5667,7 +5915,7 @@ def main(argv=None):
     site = Path(a.site)
     data_dir = Path(a.data) if a.data else site / "data"
     now = parse_dt(a.now) if a.now else datetime.now(timezone.utc)
-    s = build(site, data_dir, now, a.base_url, a.archive, write_site_files=not a.no_site_files)
+    s = build(site, data_dir, now, a.base_url, a.archive, write_site_files=not a.no_site_files, adv_cache=a.adv_cache, box_cache=a.box_cache, history_dir=a.history_dir)
     lg = "; ".join(f"{k or 'site'} " + ", ".join(f"{n} {t}" for t, n in v.items()) for k, v in s["leagues"].items())
     print(f"seo pages: {s['pages']} pages + {s['redirects']} redirects, {s['bytes'] / 1e6:.1f} MB, {s['seconds']}s ({lg})")
     if s["archive"] is not None:

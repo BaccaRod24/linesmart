@@ -8,6 +8,19 @@
   const G = () => window.LSGeo;
   function apply() {
     const geo = G(); if (!geo) return;
+    if (document.body.dataset.page === "game" && document.body.dataset.lg !== "ufc") {
+      document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
+        if (!root.dataset.lsOrig) root.dataset.lsOrig = root.innerHTML;
+      });
+    }
+    if (document.body.dataset.page === "game" && document.body.dataset.lg !== "ufc" && geo.current().state !== "FL") {
+      document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
+        if (root.dataset.lsFl === "1" && root.dataset.lsOrig) {
+          root.innerHTML = root.dataset.lsOrig;
+          root.dataset.lsFl = "0";
+        }
+      });
+    }
     const ok = k => !k || k === "espn" || geo.isAvailable(k);
     document.querySelectorAll(".pv [data-book]").forEach(el => {
       const k = el.dataset.book, na = !ok(k);
@@ -34,9 +47,89 @@
       slot.innerHTML = html;
       slot.hidden = !html;
     }
+    flGameStatic();
     ufcStatic();
   }
-  window.LSPreview = { ufcStatic };
+  // Florida game pages keep Hard Rock Bet only. The crawlable HTML names every book; after the
+  // visitor's state is known, DraftKings and FanDuel names and prices come out. A page with no
+  // Hard Rock Bet number says so, and does not name the other books.
+  const FL_BOOK = /DraftKings|FanDuel|\bDK\b|\bFD\b/;
+  function stashRoot(el) {
+    if (el && !el.dataset.lsOrig) el.dataset.lsOrig = el.innerHTML;
+  }
+  function dropBookColumns(table) {
+    const heads = [...table.querySelectorAll(":scope > thead > tr > th, :scope > thead th")];
+    const drop = [];
+    heads.forEach((th, i) => { if (FL_BOOK.test(th.textContent || "")) drop.push(i); });
+    if (!drop.length) return false;
+    const keep = heads.some(th => /Hard Rock/i.test(th.textContent || ""));
+    if (!keep) {
+      const wrap = table.closest(".tbl-wrap") || table;
+      wrap.replaceWith(Object.assign(document.createElement("div"), { className: "noline", textContent: "No Hard Rock Bet line" }));
+      return true;
+    }
+    drop.sort((a, b) => b - a).forEach(i => {
+      table.querySelectorAll("tr").forEach(tr => { const cell = tr.children[i]; if (cell) cell.remove(); });
+    });
+    return true;
+  }
+  function stripBookText(root) {
+    root.querySelectorAll('[data-fl="national"]').forEach(el => { el.hidden = true; });
+    root.querySelectorAll('[data-fl="only"]').forEach(el => { el.hidden = false; });
+    root.querySelectorAll('[data-book="draftkings"], [data-book="fanduel"], [data-book="espn"]').forEach(el => el.remove());
+    root.querySelectorAll(".cmp-out, .cmp-out-kicker").forEach(el => el.remove());
+    root.querySelectorAll("table").forEach(dropBookColumns);
+    root.querySelectorAll("[data-move-book]").forEach(card => {
+      const book = (card.dataset.moveBook || "").toLowerCase();
+      if (book && book !== "hardrockbet" && book !== "hard rock bet" && book !== "hard rock") card.remove();
+    });
+    root.querySelectorAll("p, h3, li, figcaption, div.note, span, th, td").forEach(el => {
+      if (el.closest("[data-fl='only']") || el.dataset.fl === "only") return;
+      if (el.querySelector("table, p, ul, ol")) return;
+      const t = el.textContent || "";
+      if (!FL_BOOK.test(t)) return;
+      const next = t.split(/(?<=\.)\s+/).filter(s => s && !FL_BOOK.test(s)).join(" ").trim();
+      if (next) el.textContent = next;
+      else if (el.classList.contains("pv-na")) { el.textContent = ""; el.hidden = true; }
+      else el.remove();
+    });
+  }
+  let flBusy = false;
+  function flGameStatic() {
+    const geo = G();
+    if (!geo || document.body.dataset.page !== "game" || document.body.dataset.lg === "ufc") return;
+    const fl = geo.current().state === "FL";
+    document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
+      stashRoot(root);
+      if (!fl) return;
+      if (root.dataset.lsOrig && !root.dataset.lsApp) root.innerHTML = root.dataset.lsOrig;
+      root.dataset.lsFl = "1";
+      stripBookText(root);
+    });
+    if (fl) {
+      document.querySelectorAll("#app, .seo-more").forEach(stripBookText);
+      document.querySelectorAll(".pv-na").forEach(note => { note.hidden = true; note.textContent = ""; });
+    }
+  }
+  function watchFloridaGame() {
+    if (document.body.dataset.page !== "game" || document.body.dataset.lg === "ufc") return;
+    const app = document.getElementById("app");
+    if (!app) return;
+    let timer = 0;
+    const run = () => {
+      const geo = G();
+      if (!geo || geo.current().state !== "FL" || flBusy) return;
+      if (!FL_BOOK.test(app.innerText || "") && !document.querySelector(".seo-more")?.innerText.match(FL_BOOK)) return;
+      flBusy = true;
+      app.dataset.lsApp = "1";
+      try { stripBookText(app); document.querySelectorAll(".seo-more").forEach(stripBookText); }
+      finally { flBusy = false; }
+    };
+    const obs = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(run, 60); });
+    obs.observe(app, { childList: true, subtree: true });
+    run();
+  }
+  window.LSPreview = { ufcStatic, flGameStatic };
   // Final, canceled, and postponed pages already say so. Their kickoff is in the past, and a final's
   // box-score link uses .pv-live, so the "this game has started" banner would be wrong on a recap.
   // Kept local to this file (a shared canceled/postponed helper lives on another branch).
@@ -153,4 +246,5 @@
     window.addEventListener("ls-state-change", apply);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchFloridaGame); else watchFloridaGame();
 })();

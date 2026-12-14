@@ -1199,6 +1199,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .home-head{margin-top:26px}
 
 /* ---------- mobile bottom nav */
+/* Reserved height: the alerts bar is in the first paint, so later route changes do not shift the page. */
+.ls-alert-banner{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:44px;min-height:44px;max-height:44px;margin:0;padding:0 12px;overflow:hidden;background:var(--card, #0d1730);border-bottom:1px solid var(--line, rgba(255,255,255,.08))}
+.ls-alert-banner a{color:var(--accent, #3d9bff);font:600 14px/1 var(--font, system-ui, sans-serif);text-decoration:none;white-space:nowrap}
 .bnav{display:none}
 @media (max-width:760px){
   :root{--bnav-h:54px}

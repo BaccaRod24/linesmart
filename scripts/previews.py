@@ -316,7 +316,7 @@ def movement(g, kind):
         pts = " ".join(f"{i * 200 / (len(vals) - 1):.1f},{36 - (v - lo) / rng * 32 - 2:.1f}" for i, v in enumerate(vals))
         spark = f'<figure class="pv-spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none" role="img" aria-label="{esc(spl)} history ({esc(h)}): {esc(line(vals[0]))} to {esc(line(vals[-1]))}"><polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><figcaption>{esc(spl)} ({esc(h)}) since tracking began</figcaption></figure>'
     notable = "".join(f"<li>{esc(n if isinstance(n, str) else (n.get('text') or n.get('label') or ''))}</li>" for n in (m.get("notable") or [])[:4] if n)
-    html_ = (f'<div class="card"><h3>Line movement{(" · " + esc(src)) if src else ""}</h3>'
+    html_ = (f'<div class="card" data-move-book="{esc(m.get("book") or "")}"><h3>Line movement{(" · " + esc(src)) if src else ""}</h3>'
              f'<table class="books pv-move"><thead><tr><th>Market</th><th>Open</th><th>Now</th><th>Move</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{spark}'
              f'{"<ul class=pv-notes>" + notable + "</ul>" if notable else ""}'
              f'<div class="note">Open = first line we recorded{(" (" + fmt_et(since, False) + ")") if since else ""}. Spread shown from the {esc(h)} side.</div></div>')

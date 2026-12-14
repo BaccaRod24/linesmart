@@ -44,6 +44,13 @@
   const PAGE_WTW = (document.querySelector("#app #wtw-s") || {}).outerHTML || "";
   // H1 + data-driven intro. The game view replaces #app, so keep both on the matching pre-game / live route:
   // the headline goes under the back link, and the paragraph goes under the matchup.
+  // Banner hook: the static bar is in the shell (fixed height). Keep it visible after route changes.
+  function keepAlertBanner() {
+    const b = document.getElementById("lsAlertBanner");
+    if (!b) return;
+    b.hidden = false;
+  }
+  keepAlertBanner();
   const seoHeadEl = document.querySelector("#app .seo-head");
   const PAGE_SEO = seoHeadEl ? seoHeadEl.outerHTML : "";
   const pageH1El = (seoHeadEl && seoHeadEl.querySelector("h1.pv-h1")) || document.querySelector("#app h1.pv-h1");

@@ -2292,10 +2292,9 @@ def main():
                 for chunk in re.findall(r'data-fl="only">(.*?)</span>', h):
                     plain = re.sub(r"<[^>]+>", " ", html.unescape(chunk))
                     check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", plain), f"{rel}: Florida game copy names no other book")
-            if d.body.get("data-page") in ("game", "player"):
-                seen = fl_visible_text(h)
-                hit = re.search(r"DraftKings|FanDuel", seen)
-                check(not hit, f"{rel}: Florida-visible text names no other book ({hit and hit.group(0)})")
+            seen = fl_visible_text(h)
+            hit = re.search(r"DraftKings|FanDuel", seen)
+            check(not hit, f"{rel}: Florida-visible text names no other book ({hit and hit.group(0)})")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)

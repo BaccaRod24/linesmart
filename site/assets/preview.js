@@ -9,7 +9,7 @@
   function flTracked() {
     const page = document.body.dataset.page;
     if (page === "game" && document.body.dataset.lg === "ufc") return false;
-    return page === "game" || page === "team";
+    return page === "game" || page === "team" || page === "teams";
   }
   function apply() {
     const geo = G(); if (!geo) return;

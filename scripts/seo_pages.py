@@ -4216,7 +4216,7 @@ def schedule_page(L: League, sh: Shell, chunk, index, pages):
     main = f"""<article class="pv sx-hub">
 {crumbs((L.hub, NAMES[L.lg]), (None, label))}
 <h1 class="pv-h1">{esc(SHORT[L.lg])} schedule</h1>
-<p class="pv-lead">{esc(desc)} This page lists the games. The league page shows the full slate once it loads.</p>
+<p class="pv-lead">{fl_visible(desc)} This page lists the games. The league page shows the full slate once it loads.</p>
 {link_list(chunk)}
 <p class="note">{' · '.join(nav)}</p>
 {SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
@@ -4287,7 +4287,7 @@ def teams_directory_page(L: League, sh: Shell, teams):
     main = f"""<article class="pv sx-hub">
 {crumbs((L.hub, NAMES[L.lg]), (None, "Teams"))}
 <h1 class="pv-h1">{esc(NAMES[L.lg])} teams</h1>
-<p class="pv-lead">{esc(desc)} {len(teams)} teams.</p>
+<p class="pv-lead">Every {esc(NAMES[L.lg])} team on LineSmart: odds, schedule and recent results.<span data-fl="national"> Compare DraftKings, Hard Rock Bet and FanDuel.</span><span data-fl="only"> Compare Hard Rock Bet.</span> {len(teams)} teams.</p>
 {link_list(teams, "pv-list sx-grid")}
 <p class="note"><a href="{L.hub}">Back to {esc(NAMES[L.lg])} odds</a></p>
 {SC.page_note(stamp("Built from LineSmart data refreshed " + esc(fmt_et(L.generated)) + "."))}
@@ -4472,6 +4472,72 @@ def book_names(doc, keys):
     return [names.get(k) or k for k in (keys or [])]
 
 
+_OTHER_BOOK_KEYS = ("draftkings", "fanduel")
+
+
+def kept_names(doc, keys):
+    """Display names that stay on screen for a Florida visitor. Other books stay in the crawlable copy."""
+    names = (doc or {}).get("books") or {}
+    return [names.get(k) or k for k in (keys or []) if k not in _OTHER_BOOK_KEYS]
+
+
+def fl_swap(national, florida):
+    """Crawlable sentence, plus the Florida sentence when the national one names another book."""
+    raw = national or ""
+    if not re.search(r"DraftKings|FanDuel", raw):
+        return esc(raw)
+    fl = florida or ""
+    if not fl or re.search(r"DraftKings|FanDuel", fl) or fl == raw:
+        fl = "Odds are posted. Confirm the line with the sportsbook."
+    return f'<span data-fl="national">{esc(raw)}</span><span data-fl="only">{esc(fl)}</span>'
+
+
+def _tidy_fl(text):
+    fl = re.sub(r"\(\s*\)", "", text or "")
+    fl = re.sub(r":\s*,", ",", fl)
+    fl = re.sub(r":\s*\.", ".", fl)
+    fl = re.sub(r"\bamong\s*\.", ".", fl)
+    fl = re.sub(r"\s{2,}", " ", fl)
+    fl = re.sub(r"\bthe\s+price\b", "the posted price", fl)
+    fl = re.sub(r"\s+([.,])", r"\1", fl)
+    return fl.strip()
+
+
+def fl_answer(text, doc, st):
+    """Visible answer. Florida keeps Hard Rock Bet when that book is in the list, and drops the other names."""
+    raw = text or ""
+    if not re.search(r"DraftKings|FanDuel", raw):
+        return esc(raw)
+    keys = (st or {}).get("books") or []
+    books = book_names(doc or {}, keys)
+    kept = kept_names(doc or {}, keys)
+    listed = and_list(books) if books else ""
+    fl = raw
+    if listed and listed in fl:
+        fl = fl.replace(listed, and_list(kept) if kept else "", 1)
+    sents = re.split(r"(?<=\.)\s+", fl.strip())
+    fl = _tidy_fl(" ".join(s for s in sents if s and not re.search(r"DraftKings|FanDuel", s)))
+    return fl_swap(raw, fl)
+
+
+def line_cell_html(text):
+    """A state-page price. Another book's number stays in the crawlable cell and is blank for Florida."""
+    raw = text or ""
+    if re.search(r"DraftKings|FanDuel", raw):
+        return f'<span data-fl="national">{esc(raw)}</span><span data-fl="only">—</span>'
+    return esc(raw)
+
+
+def _state_row_note(doc, st):
+    books = book_names(doc, st.get("books") or [])
+    if st.get("uncertain"):
+        return esc("status unconfirmed")
+    if not books:
+        return esc("none of the books we compare")
+    kept = kept_names(doc, st.get("books") or [])
+    return fl_swap(and_list(books), and_list(kept) if kept else "—")
+
+
 def helpline_for(doc, code):
     """Same rule as GeoCore.helpline: a listed state line, otherwise the national line."""
     found = (doc.get("helplines") or {}).get(code or "")
@@ -4585,10 +4651,13 @@ def books_block(doc, st):
     for k in keys:
         label = names.get(k) or k
         url = urls.get(k) or ""
+        attr = ' data-fl="national"' if k in _OTHER_BOOK_KEYS else ""
         if str(url).startswith("https://"):
-            items.append(f'<li><a href="{esc(url)}" target="_blank" rel="nofollow noopener">{esc(label)}</a> <span class="na">Official site</span></li>')
+            items.append(f'<li{attr}><a href="{esc(url)}" target="_blank" rel="nofollow noopener">{esc(label)}</a> <span class="na">Official site</span></li>')
         else:
-            items.append(f"<li>{esc(label)}</li>")
+            items.append(f"<li{attr}>{esc(label)}</li>")
+    if keys and not any(k not in _OTHER_BOOK_KEYS for k in keys):
+        items.append('<li data-fl="only">Odds are posted. Confirm the line with the sportsbook.</li>')
     return f'<ul class="pv-list">{"".join(items)}</ul><p class="note">Books we compare. Not every operator in the state is listed.</p>'
 
 
@@ -4756,13 +4825,17 @@ def lines_block(doc, st, Ls, now):
     if not keys:
         return f"<p>LineSmart lists none of the books we compare in {esc(name)}, so this page does not show odds.</p>{best_link}{hub_p}"
     label = and_list(book_names(doc, keys))
+    kept = and_list(kept_names(doc, keys))
+    neutral = "Odds are posted. Confirm the line with the sportsbook."
     if len(keys) == 1:
         lead = f"Lines are from {label}, the book we compare in {name}."
+        fl_lead = f"Lines are from {kept}, the book we compare in {name}." if kept else neutral
     else:
         lead = f"Best price among the books we compare in {name}: {label}."
+        fl_lead = f"Best price among the books we compare in {name}: {kept}." if kept else neutral
     rows = state_slate(Ls, now, priced_keys, 12) if priced_keys else []
     today = day_et(now)
-    bits = [f"<p>{esc(lead)}</p>", best_link]
+    bits = [f"<p>{fl_swap(lead, fl_lead)}</p>", best_link]
     if not any(day_et(r[0]) == today for r in rows):
         bits.append('<p class="na">No games today.</p>')
     if not rows:
@@ -4789,9 +4862,9 @@ def lines_block(doc, st, Ls, now):
                 f'<td><a href="{esc(L.paths[gid])}">{esc(L.matchup(g))}</a></td>'
                 f'<td><a href="{esc(L.hub)}">{esc(SHORT[lg])}</a></td>'
                 f"<td>{esc(when)}</td>"
-                f"<td>{esc(line_cell(g, lines, names, 'spread'))}</td>"
-                f"<td>{esc(line_cell(g, lines, names, 'total'))}</td>"
-                f"<td>{esc(line_cell(g, lines, names, 'ml'))}</td>"
+                f"<td>{line_cell_html(line_cell(g, lines, names, 'spread'))}</td>"
+                f"<td>{line_cell_html(line_cell(g, lines, names, 'total'))}</td>"
+                f"<td>{line_cell_html(line_cell(g, lines, names, 'ml'))}</td>"
                 "</tr>")
         bits.append(
             '<div class="tbl-wrap pv-tbl"><table class="books pv-books"><thead><tr>'
@@ -4808,8 +4881,10 @@ def source_line(doc):
     return f'<p class="note">Last verified {esc(asof_long(doc))}.{link} Not legal advice.</p>'
 
 
-def faq_html(faqs):
-    return '<dl class="st-faq">' + "".join(f"<dt>{esc(q)}</dt><dd>{esc(a)}</dd>" for q, a in faqs) + "</dl>"
+def faq_html(faqs, doc=None, st=None):
+    def dd(a):
+        return fl_answer(a, doc, st) if doc is not None else esc(a)
+    return '<dl class="st-faq">' + "".join(f"<dt>{esc(q)}</dt><dd>{dd(a)}</dd>" for q, a in faqs) + "</dl>"
 
 
 def state_page(doc, code, st, slug, sh: Shell, Ls, now):
@@ -4825,11 +4900,11 @@ def state_page(doc, code, st, slug, sh: Shell, Ls, now):
     main = f"""<article class="pv sx-state">
 {crumbs(("states/", "States"), (None, name))}
 <h1 class="pv-h1">{esc(h1)}</h1>
-{section("status", "Legal status", f"<p>{esc(legal_copy(doc, code, st))}{link}</p>")}
+{section("status", "Legal status", f"<p>{fl_answer(legal_copy(doc, code, st), doc, st)}{link}</p>")}
 {section("books", "Books we compare", books_block(doc, st))}
 {section("rg", "Responsible gambling", rg_block(doc, code, name))}
 {section("lines", "Today's best lines", lines_block(doc, st, Ls, now))}
-{section("faq", "Questions", faq_html(faqs))}
+{section("faq", "Questions", faq_html(faqs, doc, st))}
 {source_line(doc)}
 </article>"""
     others = [(f"{s}/", o.get("name") or c, "") for c, o, s in legal_states(doc) if s != slug]
@@ -4871,14 +4946,14 @@ def states_index(doc, sh: Shell, Ls, now=None):
             note = "none of the books we compare"
         else:
             note = and_list(books)
-        rows.append((f"{slug}/", st.get("name") or code, note))
+        rows.append((f"{slug}/", st.get("name") or code, _state_row_note(doc, st) if not st.get("uncertain") and books else esc(note)))
     src = status_source(doc)
     link = f' <a href="{esc(src)}" target="_blank" rel="noopener">Source</a>.' if src else ""
     main = f"""<article class="pv sx-state">
 {crumbs((None, "States"))}
 <h1 class="pv-h1">{esc(bare_title(title))}</h1>
 <p class="pv-lead">LineSmart compares legal online sportsbooks in these states, as of {stamp(esc(built))}. The book list was last verified {esc(verified)}.{link}</p>
-{section("list", "States", link_list(rows, "pv-list"))}
+{section("list", "States", link_list(rows, "pv-list", raw_note=True))}
 {source_line(doc)}
 </article>"""
     more = section("leagues", "Odds by sport", link_list([(f"{lg}/", f"{NAMES[lg]} odds", "") for lg in ORDER if lg in Ls]))
@@ -5019,7 +5094,8 @@ def best_lines_page(Ls, sh: Shell, now, base_url):
         meta = f"Best spread, total and moneyline for {plural(n, 'game')} today across {book_s}: {league_s}. Odds for reference; 21+."
     desc = cut(meta)
     intro = (
-        f"{plural(n, 'game')} on {day_label} have lines posted at Hard Rock Bet, DraftKings or FanDuel. "
+        f"{plural(n, 'game')} on {day_label} have lines posted at "
+        '<span data-fl="national">Hard Rock Bet, DraftKings or FanDuel</span><span data-fl="only">Hard Rock Bet</span>. '
         "For each game, the table shows the best available number and price for each side and which book has it. "
         "Odds change quickly and are for reference only; confirm in the sportsbook app. "
         'Book availability depends on your state (<a href="states/">see states</a>). 21+.'
@@ -5643,6 +5719,8 @@ def _move_table(rows):
         market = "Spread" if r["market"] == "spread" else "Total"
         when = fmt_et(parse_dt(r.get("date")), False) if r.get("date") else ""
         matchup = f'{r.get("awayName") or r.get("away")} at {r.get("homeName") or r.get("home")}'
+        book_html = fl_swap(book, "—") if book in ("DraftKings", "FanDuel") else esc(book)
+        src_html = fl_swap(src, "ESPN") if re.search(r"DraftKings|FanDuel", src) else esc(src)
         body.append(
             "<tr>"
             f'<td><a href="{esc(r["path"])}">{esc(matchup)}</a>'
@@ -5651,7 +5729,7 @@ def _move_table(rows):
             f'<td class="num">{esc(_move_num(r["market"], r["open"]))}</td>'
             f'<td class="num">{esc(_move_num(r["market"], r["cur"]))}</td>'
             f'<td class="num">{esc(delta)}</td>'
-            f"<td>{esc(book)}<div class=\"na\">{esc(src)}</div></td>"
+            f"<td>{book_html}<div class=\"na\">{src_html}</div></td>"
             "</tr>"
         )
     return ('<div class="tbl-wrap"><table class="books pv-move"><thead><tr>'
@@ -5673,7 +5751,8 @@ def _move_ld(base_url, path, title, desc, rows, modified):
 def _move_compliance():
     return ('<p class="note">Odds as of the snapshot time above, from LineSmart\'s published data. '
             'Only games whose open passed the data check are listed. Lines move; confirm at a legal book before you bet. '
-            'Florida: Hard Rock Bet is the only legal online sportsbook in Florida. DraftKings and FanDuel prices are shown for comparison where they are legal. '
+            'Florida: Hard Rock Bet is the only legal online sportsbook in Florida. '
+            '<span data-fl="national">DraftKings and FanDuel prices are shown for comparison where they are legal.</span> '
             'LineSmart does not take bets. For adults 21+.</p>')
 
 

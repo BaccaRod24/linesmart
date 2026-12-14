@@ -2007,6 +2007,32 @@ def seo_batch_tests():
     check("Eagles 2-0 ATS" in recap and "Cowboys 0-2 ATS" in recap and "3-0" not in recap, f"ATS is through this game, not later results ({recap})")
     same = SP.SC.closing_phrase_html({"home": {"id": "21"}, "books": {"draftkings": {"homeSpread": -3}, "hardrockbet": {"homeSpread": -3}}}, "21")
     check('data-book="draftkings"' in same and 'data-fl="only"' in same and "Hard Rock Bet" in same, "a matching Hard Rock close hides DraftKings before the lookup")
+    class _IntroL:
+        lg, kind = "nfl", "football"
+        def is_final(self, game):
+            return game.get("state") == "post"
+    intro_g = {
+        "id": "1", "state": "pre", "date": "2026-12-13T18:00:00Z",
+        "away": {"id": "2", "name": "Buffalo Bills", "short": "Bills", "abbr": "BUF"},
+        "home": {"id": "9", "name": "Green Bay Packers", "short": "Packers", "abbr": "GB"},
+        "books": {
+            "draftkings": {"homeSpread": -2.5, "awaySpread": 2.5, "total": 51.5, "homeML": -140, "awayML": 120},
+            "hardrockbet": {"homeSpread": -3, "awaySpread": 3, "total": 50.5, "homeML": -145, "awayML": 125},
+        },
+        "odds": {"provider": "DraftKings", "homeSpread": -2.5, "total": 51.5, "homeML": -140, "awayML": 120},
+        "move": {"book": "draftkings", "spread": {"open": -3, "cur": -2.5}, "total": {"open": 52, "cur": 51.5}},
+    }
+    intro_html = SP.game_intro_html(_IntroL(), intro_g, "1")
+    intro_only = re.search(r'data-fl="only">(.*?)</span>', intro_html)
+    check(intro_only and "DraftKings" in intro_html and "Hard Rock Bet" in intro_only.group(1), "game lead keeps DraftKings for crawlers and Hard Rock Bet for Florida")
+    check(intro_only and "DraftKings" not in intro_only.group(1) and "FanDuel" not in intro_only.group(1) and "2.5" not in intro_only.group(1) and "51.5" not in intro_only.group(1), f"Florida game lead has no DraftKings name or price ({intro_only.group(1) if intro_only else intro_html})")
+    dk_only = dict(intro_g, books={"draftkings": intro_g["books"]["draftkings"]})
+    dk_html = SP.game_intro_html(_IntroL(), dk_only, "1")
+    dk_only_span = re.search(r'data-fl="only">(.*?)</span>', dk_html)
+    check(dk_only_span and "DraftKings" not in dk_only_span.group(1) and "2.5" not in dk_only_span.group(1) and "51.5" not in dk_only_span.group(1) and "Confirm the line" in dk_only_span.group(1), "a DraftKings-only lead uses neutral Florida wording")
+    prev = SP.SC.preview_html("DraftKings has the Bills as a 2.5-point favorite. The Bills and the Packers meet Sunday.", "")
+    shown_prev = re.sub(r'<span data-fl="national">.*?</span>', "", prev)
+    check("DraftKings" in prev and "DraftKings" not in shown_prev and "2.5" not in shown_prev, "game preview hides the DraftKings sentence in Florida")
     tmp = Path(tempfile.mkdtemp(prefix="seobox-"))
     try:
         box = {"away": {"abbr": "BUF", "stats": [{"label": "Total yards", "value": "300"}]}, "home": {"abbr": "GB", "stats": [{"label": "Total yards", "value": "280"}]}}
@@ -2216,6 +2242,10 @@ def main():
             check("21+" in h and "1-800-GAMBLER" in h, f"{rel}: 21+ and 1-800-GAMBLER")
             if 'class="note pv-upd"' in h:
                 check("For adults 21+." in h, f"{rel}: in-content 21+ line")
+            if d.body.get("data-page") == "game":
+                for chunk in re.findall(r'data-fl="only">(.*?)</span>', h):
+                    plain = re.sub(r"<[^>]+>", " ", html.unescape(chunk))
+                    check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", plain), f"{rel}: Florida game copy names no other book")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)

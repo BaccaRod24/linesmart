@@ -678,23 +678,32 @@ def _sentences(text):
 
 
 def preview_html(national, florida):
-    """One preview paragraph. DraftKings and FanDuel sentences can hide in Florida. Hard Rock Bet is not repeated."""
+    """Game preview. Sentences that name DraftKings or FanDuel hide in Florida.
+
+    Hard Rock Bet sentences stay. With no Hard Rock line, Florida gets the sentences that name no book.
+    """
     if not national:
         return ""
-    fl_sents = _sentences(florida)
-    if not fl_sents or florida == national:
+    nat = _sentences(national)
+    if not any(BOOK_WORD.search(s) for s in nat):
         return f'<div class="card pv-summary"><p>{esc(national)}</p></div>'
-    fl_set = set(fl_sents)
-    parts, seen = [], set()
-    for s in _sentences(national):
+    fls = [s for s in _sentences(florida) if s and not BOOK_WORD.search(s)]
+    seen = set()
+    parts = []
+    visible = []
+    for s in nat:
         seen.add(s)
-        if s in fl_set or not BOOK_WORD.search(s):
-            parts.append(esc(s))
-        else:
+        if BOOK_WORD.search(s):
             parts.append(f'<span data-fl="national">{esc(s)}</span>')
-    for s in fl_sents:
-        if s not in seen:
+        else:
             parts.append(esc(s))
+            visible.append(s)
+    for s in fls:
+        if s not in seen:
+            parts.append(f'<span data-fl="only">{esc(s)}</span>')
+            visible.append(s)
+    if not visible:
+        parts.append('<span data-fl="only">Odds are posted. Confirm the line with the sportsbook.</span>')
     return f'<div class="card pv-summary"><p>{" ".join(parts)}</p></div>'
 
 
@@ -808,7 +817,8 @@ def recap_html(lg, kind, g, adv=None, history_game=None, ats_store=None):
         tot = totals[0][1]
         pts = float(home["score"]) + float(away["score"])
         word = "over" if pts > tot else "under" if pts < tot else "a push against"
-        parts.append(esc(f"The {num(pts)} points went {word} the {num(tot)} closing total."))
+        parts.append(f'<span data-fl="national">{esc(f"The {num(pts)} points went {word} the {num(tot)} closing total.")}</span>')
+        parts.append('<span data-fl="only">Confirm the closing total with the sportsbook.</span>')
     if hr_total is not None:
         pts = float(home["score"]) + float(away["score"])
         word = "over" if pts > hr_total else "under" if pts < hr_total else "a push against"

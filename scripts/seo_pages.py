@@ -1631,8 +1631,9 @@ def result_card(L: League, g):
     sa, sh = a.get("score"), h.get("score")
     if not (isnum(sa) and isnum(sh)):
         return ""
-    bits = [f"{L.final_label(g)}: {tname(a)} {num(sa)}, {tname(h)} {num(sh)}."]
-    _, b = pv.ref_book(g)
+    score = f"{L.final_label(g)}: {tname(a)} {num(sa)}, {tname(h)} {num(sh)}."
+    bits = [score]
+    bk, b = pv.ref_book(g)
     if b and g.get("_closing"):
         hs = b.get("homeSpread")
         if isnum(hs) and L.kind in ("football", "basketball"):
@@ -1644,7 +1645,12 @@ def result_card(L: League, g):
             bits.append(f"{num(tot)} total {UNIT.get(L.kind, 'point')}s vs a closing total of {num(t)}: " + ("push." if tot == t else "over." if tot > t else "under."))
     elif not g.get("_closing"):
         bits.append("Closing lines not recorded.")
-    return f'<div class="card sx-result"><h3>Final score</h3><p>{esc(" ".join(bits))}</p></div>'
+    text = " ".join(bits)
+    if bk in ("draftkings", "fanduel", "odds") and len(bits) > 1:
+        inner = fl_html(text, score + " Confirm the closing line with the sportsbook.", force=True)
+    else:
+        inner = esc(text)
+    return f'<div class="card sx-result"><h3>Final score</h3><p>{inner}</p></div>'
 
 
 def closed_note(g):
@@ -2573,6 +2579,54 @@ def game_intro(L, g, gid):
     return " ".join(parts)
 
 
+def fl_html(national, florida, force=False):
+    """Crawlable national copy, and the Florida sentence in the other span.
+
+    Florida gets Hard Rock Bet wording when the caller has it, otherwise a sentence with no book and no price.
+    """
+    if not national:
+        return ""
+    named = bool(SC.BOOK_WORD.search(national))
+    if not force and not named:
+        return esc(national)
+    if not florida or florida == national or SC.BOOK_WORD.search(florida or ""):
+        florida = "Odds are posted. Confirm the line with the sportsbook."
+    return f'<span data-fl="national">{esc(national)}</span><span data-fl="only">{esc(florida)}</span>'
+
+
+def _fl_intro(L, g):
+    """Lead for Florida: Hard Rock Bet numbers only. No Hard Rock line means no price and no other book."""
+    parts = []
+    when = _intro_when(g)
+    if when:
+        parts.append(when)
+    books = posted_books(g, L.lg) or {}
+    hr = books.get("hardrockbet") if isinstance(books.get("hardrockbet"), dict) else None
+    if hr and not hr.get("stale"):
+        line_s = _intro_line(g, {"hardrockbet": hr}, L.lg)
+        if line_s and not SC.BOOK_WORD.search(line_s):
+            parts.append(line_s)
+        if (g.get("move") or {}).get("book") == "hardrockbet":
+            move = _intro_move(L, g)
+            if move and not SC.BOOK_WORD.search(move):
+                parts.append(move)
+    elif pv.has_line(g) or books:
+        parts.append("Odds are posted. Confirm the line with the sportsbook.")
+    elif L.lg == "ufc":
+        parts.append("No Hard Rock Bet line for this fight.")
+    else:
+        parts.append("No lines are posted yet.")
+    return " ".join(p for p in parts if p)
+
+
+def game_intro_html(L, g, gid):
+    """The matchup lead. Crawlers keep every book. Florida sees Hard Rock Bet, or no book and no price."""
+    national = game_intro(L, g, gid)
+    if not national or L.lg == "ufc":
+        return esc(national) if national else ""
+    return fl_html(national, _fl_intro(L, g))
+
+
 def game_meta(L: League, g, gid):
     """Search-style <title> and meta description for a game / fight page.
 
@@ -2734,7 +2788,7 @@ def game_page(L: League, sh: Shell, gid):
     intro = game_intro(L, g, gid) if not final and not ab else ""
     # The headline stays in .seo-head (the app keeps it under the back link). The paragraph sits under the matchup.
     seo_head = f'<div class="seo-head"><h1 class="pv-h1">{head}</h1></div>'
-    lead_html = f'<p class="pv-lead">{esc(intro)}</p>\n' if intro else ""
+    lead_html = f'<p class="pv-lead">{game_intro_html(L, g, gid)}</p>\n' if intro else ""
     hub_label = NAMES[L.lg]
     hydrates = cur and not final        # same rule as `route` below: the app view replaces #app
     nxt_html = next_links(L, g)         # each side's next matchup (static pages: under the odds; hydrated: first under "More")
@@ -3066,7 +3120,21 @@ def team_page(L: League, sh: Shell, tid):
         else:
             at = "at"
         return SC.game_anchor(name, tname(opp), at, g.get("date"))
-    up_items = [(L.paths[gid], up_label(g), " · ".join(x for x in [fmt_et(parse_dt(g["date"]), False), L.lines_brief(g)] if x)) for gid, g in up]
+    def up_note(g):
+        when = fmt_et(parse_dt(g["date"]), False)
+        brief = L.lines_brief(g)
+        plain = " · ".join(x for x in [when, brief] if x)
+        bk, _b = pv.ref_book(g)
+        if L.lg == "ufc" or bk not in ("draftkings", "fanduel", "odds") or not brief:
+            return esc(plain)
+        hr = (pv.live_books(g) or {}).get("hardrockbet")
+        if isinstance(hr, dict) and not hr.get("stale"):
+            fl_brief = " · ".join(L.lines_bits(dict(g, books={"hardrockbet": hr}, odds=hr)))
+            florida = " · ".join(x for x in [when, fl_brief] if x)
+        else:
+            florida = " · ".join(x for x in [when, "Odds posted"] if x)
+        return fl_html(plain, florida, force=True)
+    up_items = [(L.paths[gid], up_label(g), up_note(g)) for gid, g in up]
     held_items = [(L.paths[gid], f"{FL.held_status(g)} {side_word(g)}{tname(opp_of(g))}", short_day(parse_dt(g["date"]), False)) for gid, g in held]
     def past_note(g):
         bits = []
@@ -3121,7 +3189,7 @@ def team_page(L: League, sh: Shell, tid):
 {crumbs((L.hub, NAMES[L.lg]), (None, name))}
 <div class="sx-thead">{logo}<h1 class="pv-h1">{h1}</h1></div>
 {f'<div class="sx-facts">{chips}</div>' if chips else ''}
-{section("upcoming", "Upcoming", link_list(up_items)) if up_items else ''}
+{section("upcoming", "Upcoming", link_list(up_items, raw_note=True)) if up_items else ''}
 {section("held", "Postponed &amp; canceled", link_list(held_items))}
 {section("ats", "Against the spread", SC.team_ats_table(name, SC._ats_row(getattr(L, "adv", None), tid))) if L.lg != "ufc" else ''}
 {section("results", "Results &amp; closing lines" if past_items else "Recent results", link_list(past_links, "pv-list sx-results", raw_note=True) + full_link)}

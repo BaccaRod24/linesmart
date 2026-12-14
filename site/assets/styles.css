@@ -1207,7 +1207,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .ls-banner-x{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--mute, #9aa4b2);font:700 20px/1 var(--font, system-ui, sans-serif);cursor:pointer}
 html.ls-banner-off #lsAlertBanner,body.seo-page:not([data-page="game"]) #lsAlertBanner{display:none}
 [data-fl="only"]{display:none}
-html.ls-fl [data-fl="national"],html.ls-fl span[data-book="draftkings"],html.ls-fl span[data-book="fanduel"],html.ls-fl th[data-book="draftkings"],html.ls-fl td[data-book="draftkings"],html.ls-fl th[data-book="fanduel"],html.ls-fl td[data-book="fanduel"]{display:none!important}
+html.ls-fl [data-fl="national"],html.ls-fl span[data-book="draftkings"],html.ls-fl span[data-book="fanduel"],html.ls-fl th[data-book="draftkings"],html.ls-fl td[data-book="draftkings"],html.ls-fl th[data-book="fanduel"],html.ls-fl td[data-book="fanduel"],html.ls-fl [data-move-book="draftkings"],html.ls-fl [data-move-book="fanduel"],html.ls-fl [data-move-book="espn"]{display:none!important}
 html.ls-fl [data-fl="only"]{display:inline!important}
 .al-steps{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
 .al-steps li{display:flex;align-items:center;gap:12px;min-height:44px}

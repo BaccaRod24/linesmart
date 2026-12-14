@@ -21,6 +21,7 @@ export const DEFAULTS = {
   maxMetaAgeMin: 90,        // refuse to check against a site build older than this (deploy broken)
   maxOddsAgeH: 6,           // skip a league whose last odds pull is older than this
   maxHits: 40,
+  vapidPublic: "BD6M8jy5a4UYu59J2WpT1HYBYMp9RyNMEnx50HoovjWRAvw2A4Vs3m7dwd7Zp4U_Py1ATPbsjwc4iz8GAopkFe4",
 };
 
 function args(argv) {
@@ -96,7 +97,73 @@ export async function run(o, env = process.env, out = console.log) {
   const res = await rpc("line_alerts_fire", { p_key: db.key, p_hits: hits }, db);
   out(`database: ${JSON.stringify(res)}`);
   if (res.status === "disabled") out("line_alert_settings.enabled is false in the database: nothing sent");
-  return { mode, hits, skipped, res };
+  let push = null;
+  if (res && res.status === "ok") {
+    push = await pushAfterFire(res, {
+      url: db.url, pub: db.pub, key: db.key,
+      VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY || "",
+      VAPID_PUBLIC_KEY: env.VAPID_PUBLIC_KEY || DEFAULTS.vapidPublic,
+    }, out, o.webpush);
+  }
+  return { mode, hits, skipped, res, push };
+}
+
+/** Extra channel after a successful email send. Never throws: a missing table or a bad endpoint must not fail the job. */
+export async function pushAfterFire(res, env, log = () => {}, sender) {
+  const fired = res && res.status === "ok" && Array.isArray(res.fired) ? res.fired.filter(f => f && f.id) : [];
+  if (!fired.length) return { sent: 0, pruned: 0, skipped: "none" };
+  if (!env.VAPID_PRIVATE_KEY) { log("push: private key is not set; email already sent"); return { sent: 0, pruned: 0, skipped: "no-vapid" }; }
+  const db = { url: env.url, pub: env.pub, key: env.key };
+  let targets;
+  try {
+    targets = await rpc("line_alerts_push_targets", { p_key: env.key, p_alert_ids: fired.map(f => f.id) }, db);
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    if (/does not exist|schema cache|PGRST202|42P01|push_subscriptions/i.test(msg)) {
+      log("push: subscriptions table is not ready; email already sent");
+      return { sent: 0, pruned: 0, skipped: "no-table" };
+    }
+    log("push: could not read targets; email already sent");
+    return { sent: 0, pruned: 0, skipped: "targets" };
+  }
+  if (!Array.isArray(targets) || !targets.length) return { sent: 0, pruned: 0, skipped: "no-subs" };
+  let webpush = sender;
+  if (!webpush) {
+    try { webpush = require("web-push"); }
+    catch (e) {
+      try { webpush = require("./node_modules/web-push"); }
+      catch (e2) { log("push: sender is not installed; email already sent"); return { sent: 0, pruned: 0, skipped: "no-lib" }; }
+    }
+  }
+  try { webpush.setVapidDetails("mailto:contact@linesmart.app", env.VAPID_PUBLIC_KEY || DEFAULTS.vapidPublic, env.VAPID_PRIVATE_KEY); }
+  catch (e) { log("push: could not configure the sender; email already sent"); return { sent: 0, pruned: 0, skipped: "vapid" }; }
+  const byId = new Map(fired.map(f => [String(f.id), f]));
+  let sent = 0;
+  const dead = [];
+  for (const t of targets) {
+    const note = byId.get(String(t.alert_id)) || {};
+    const payload = JSON.stringify({
+      id: note.id || t.alert_id,
+      title: note.title || "Line alert",
+      body: note.body || "A line you watch has moved.",
+      url: note.url || "./",
+    });
+    try {
+      await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, { TTL: 3600 });
+      sent += 1;
+    } catch (e) {
+      const code = e && (e.statusCode || e.status);
+      if (code === 404 || code === 410) dead.push(t.endpoint);
+      else log(`push: one send failed (${code || "error"})`);
+    }
+  }
+  let pruned = 0;
+  if (dead.length) {
+    try { pruned = Number(await rpc("line_alerts_push_prune", { p_key: env.key, p_endpoints: dead }, db)) || 0; }
+    catch (e) { log("push: prune failed"); }
+  }
+  log(`push: sent ${sent}, pruned ${pruned}`);
+  return { sent, pruned };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

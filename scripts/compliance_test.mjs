@@ -131,7 +131,7 @@ try {
   check(quiet(fl), `FL: no promo section, heading, card, or Ad label (${fl.books} ${fl.heading})`);
   check(/21\+/.test(fl.intro) && /1-833-PLAYWISE/.test(fl.intro) && /1-800-GAMBLER/.test(fl.intro), `FL intro keeps 21+ and both helplines`);
   check(fl.foot && !fl.foot.hidden && /PLAYWISE/.test(fl.foot.t), "FL footer: Florida helpline");
-  check(/Hard Rock Bet/.test(fl.app) && /not in FL/.test(fl.app) && !/Bet \$5/.test(fl.app), "FL home still names Hard Rock Bet and marks DK and FD not in FL");
+  check(/Hard Rock Bet/.test(fl.app) && !/DraftKings|FanDuel|not in FL/.test(fl.app) && !/Bet \$5/.test(fl.app), "FL home names Hard Rock Bet and does not name DraftKings or FanDuel");
   check(fl.footPx >= 14, `footer helpline at body-text size (${fl.footPx}px)`);
   const nj = await visit("NJ");
   check(quiet(nj), `NJ: no promo cards (${nj.books})`);

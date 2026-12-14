@@ -209,5 +209,62 @@ fs.rmSync(dir, { recursive: true, force: true });
   eq(LS.groupsFor("#/p/ufc/1", "fighter", ""), ["ufc"], "ufc fighter route unchanged");
 }
 
+// ---------- browser push (web-push mocked; no network, no private key in the log)
+{
+  const { pushAfterFire } = await import("./line_alerts.mjs");
+  const PRIV = "test-private-key-not-a-real-vapid-secret";
+  const fired = [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", title: "Line alert", body: "PHI spread is -2.5 at Hard Rock Bet", url: "https://linesmart.app/#/g/nfl/401" }];
+  const env = { url: DEFAULTS.supabaseUrl, pub: DEFAULTS.publishable, key: "k".repeat(64), VAPID_PRIVATE_KEY: PRIV, VAPID_PUBLIC_KEY: DEFAULTS.vapidPublic };
+  const none = await pushAfterFire({ status: "disabled" }, env, () => {}, { setVapidDetails() { throw new Error("should not run"); }, sendNotification() {} });
+  ok(none.skipped === "none" && none.sent === 0, "push: nothing on a non-ok send");
+  const dry = await pushAfterFire({ status: "ok", fired }, { ...env, VAPID_PRIVATE_KEY: "" }, () => {}, null);
+  ok(dry.skipped === "no-vapid", "push: dry of the key sends nothing");
+  const savedFetch = globalThis.fetch;
+  const logs = [];
+  globalThis.fetch = async (url) => {
+    const fn = String(url).split("/rpc/")[1];
+    if (fn === "line_alerts_push_targets") {
+      return { ok: false, status: 404, text: async () => JSON.stringify({ message: "Could not find the function public.line_alerts_push_targets in the schema cache" }) };
+    }
+    throw new Error("unexpected " + url);
+  };
+  const missing = await pushAfterFire({ status: "ok", fired }, env, s => logs.push(s), null);
+  ok(missing.skipped === "no-table" && missing.sent === 0 && !logs.join(" ").includes(PRIV), "push: missing table fails soft and does not print the key");
+  const sentPayloads = [];
+  const sender = {
+    setVapidDetails(subject, pub, priv) { if (priv !== PRIV || !pub) throw new Error("bad vapid"); if (subject !== "mailto:contact@linesmart.app") throw new Error("subject"); },
+    async sendNotification(sub, payload) {
+      sentPayloads.push({ sub, payload: JSON.parse(payload) });
+      if (String(sub.endpoint).includes("gone")) { const err = new Error("gone"); err.statusCode = 410; throw err; }
+    },
+  };
+  globalThis.fetch = async (url, init) => {
+    const fn = String(url).split("/rpc/")[1];
+    const body = JSON.parse(init.body);
+    if (fn === "line_alerts_push_targets") {
+      ok(body.p_key === env.key && body.p_alert_ids.length === 1, "push: targets called with the fired id");
+      return { ok: true, text: async () => JSON.stringify([
+        { alert_id: fired[0].id, endpoint: "https://push.example/ok", p256dh: "p", auth: "a" },
+        { alert_id: fired[0].id, endpoint: "https://push.example/gone", p256dh: "p", auth: "a" },
+      ]) };
+    }
+    if (fn === "line_alerts_push_prune") {
+      ok(body.p_endpoints.length === 1 && body.p_endpoints[0].includes("gone"), "push: 410 prunes that endpoint");
+      return { ok: true, text: async () => "1" };
+    }
+    return { ok: false, status: 500, text: async () => "no" };
+  };
+  const logs2 = [];
+  const done = await pushAfterFire({ status: "ok", fired }, env, s => logs2.push(s), sender);
+  ok(done.sent === 1 && done.pruned === 1, "push: one send, one prune (" + JSON.stringify(done) + ")");
+  ok(sentPayloads.length === 2 && sentPayloads.every(p => !JSON.stringify(p.payload).includes("@") && p.payload.url.includes("#/g/nfl/401")), "push payload has the game link and no email");
+  ok(!logs2.join("\n").includes(PRIV), "push log does not contain the private key");
+  globalThis.fetch = savedFetch;
+  const src = fs.readFileSync("scripts/line_alerts.mjs", "utf8") + fs.readFileSync(".github/workflows/line-alerts.yml", "utf8");
+  ok(/secrets\.VAPID_PRIVATE_KEY/.test(src) && !/BEGIN [A-Z ]*PRIVATE KEY/.test(src), "workflow references the secret and does not embed a private key");
+  ok(fs.readFileSync("site/sw.js", "utf8").includes("showNotification") && fs.readFileSync("site/assets/alerts.js", "utf8").includes("requestPermission"), "service worker shows a notification; the page asks only from the button");
+  ok(!/Notification\.requestPermission\(\)/.test(fs.readFileSync("site/assets/site.js", "utf8") + fs.readFileSync("site/assets/app.js", "utf8")), "page load does not ask for notification permission");
+}
+
 console.log(fails.length ? `\n${fails.length}/${n} FAILED` : `line alerts: ${n}/${n} passed`);
 process.exit(fails.length ? 1 : 0);

@@ -33,6 +33,22 @@ await ctx.route(/ipdata\.info|the-odds-api|api\.odds|espn|googleapis|cloudflarei
 const page = await ctx.newPage();
 await page.goto(base, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.LSApp && window.LSApp.linesCard && window.LSApp.booksCard && window.LSApp.meta && window.LSApp.meta() && window.LSGeo && window.LSGeo.current && window.LSGeo.current().state === "FL", { timeout: 20000 });
+const intros = await page.evaluate(() => {
+  const shown = sel => {
+    const el = document.querySelector(sel);
+    if (!el || el.hidden || getComputedStyle(el).display === "none") return "";
+    return el.textContent.replace(/\s+/g, " ");
+  };
+  const fl = shown("[data-books-fl]");
+  const flDefaultHidden = !!(document.querySelector("[data-books-default]") || {}).hidden;
+  window.LSGeo.setState("PA");
+  const pa = shown("[data-books-default]");
+  const paFlHidden = !!(document.querySelector("[data-books-fl]") || {}).hidden;
+  window.LSGeo.setState("FL");
+  return { fl, pa, flDefaultHidden, paFlHidden };
+});
+check(intros.flDefaultHidden && !/DraftKings|FanDuel/.test(intros.fl) && /Hard Rock Bet/.test(intros.fl), "FL homepage intro does not name other books (" + intros.fl.slice(0, 180) + ")");
+check(intros.paFlHidden && /DraftKings/.test(intros.pa) && /FanDuel/.test(intros.pa), "other states still see DraftKings and FanDuel in the intro");
 
 const fd = { provider: "FanDuel", source: "The Odds API", stale: false, homeSpread: -3, awaySpread: 3, homeSpreadOdds: -108, awaySpreadOdds: -112, homeML: -155, awayML: 135, total: 44, overOdds: -110, underOdds: -110 };
 const html = await page.evaluate(({ dk, hr, fd, sides }) => {
@@ -56,13 +72,10 @@ check(html.withHr.includes("Current line · Hard Rock Bet") && !html.withHr.incl
 check(html.noHr.includes("No Hard Rock Bet line for this game.") && html.noHr.includes("Current line · Hard Rock Bet") && !html.noHr.includes("DraftKings") && !html.noHr.includes("FanDuel") && !html.noHr.includes("9.5"), "FL with no Hard Rock line is the empty state and does not fall back (" + text(html.noHr) + ")");
 check(html.stale.includes("No Hard Rock Bet line for this game.") && !html.stale.includes("9.5") && !html.stale.includes("DraftKings"), "FL ignores a stale Hard Rock line and a DraftKings fallback (" + text(html.stale) + ")");
 check(html.pa.includes("Current line · DraftKings") && html.pa.includes("9.5") && !html.pa.includes("No Hard Rock Bet line"), "PA still leads with the ESPN/DraftKings line (" + text(html.pa).slice(0, 120) + ")");
-const kicker = "Out-of-state prices below are for comparison only. Not available in Florida.";
-const dkNote = "DraftKings is not a legal online sportsbook in Florida. These prices are a market reference only.";
-const fdNote = "FanDuel is not a legal online sportsbook in Florida. These prices are a market reference only.";
-check(html.noHrBooks.includes(kicker) && html.noHrBooks.includes("DraftKings · ESPN copy") && html.noHrBooks.includes(dkNote) && html.noHrBooks.includes("No Hard Rock Bet line for this game.") && html.noHrBooks.includes("\u22129.5") && html.noHrBooks.includes("\u2212110") && !html.noHrBooks.includes("<table") && !/-9\.5|-110/.test(html.noHrBooks), "FL with no Hard Rock line drops the book table for a DraftKings comparison block (" + text(html.noHrBooks).slice(0, 180) + ")");
-check((html.bothBooks.match(/class="cmp-out"/g) || []).length === 2 && html.bothBooks.includes("FanDuel · The Odds API") && html.bothBooks.includes(dkNote) && html.bothBooks.includes(fdNote) && !html.bothBooks.includes("<table"), "FL with DraftKings and FanDuel and no Hard Rock line uses two blocks (" + text(html.bothBooks).slice(0, 160) + ")");
-check(html.withHrBooks.includes("<table") && html.withHrBooks.includes("books") && !html.withHrBooks.includes(kicker), "FL with a Hard Rock line keeps the comparison table");
-check(html.paBooks.includes("<table") && !html.paBooks.includes(kicker) && !html.paBooks.includes("not a legal online sportsbook"), "PA with only DraftKings keeps the book table (" + text(html.paBooks).slice(0, 120) + ")");
+check(html.noHrBooks.includes("No Hard Rock Bet line for this game.") && !/DraftKings|FanDuel/.test(html.noHrBooks) && !html.noHrBooks.includes("9.5") && !html.noHrBooks.includes("\u22129.5") && !html.noHrBooks.includes("<table"), "FL with no Hard Rock line names no other book and shows no prices (" + text(html.noHrBooks).slice(0, 180) + ")");
+check(!/DraftKings|FanDuel/.test(html.bothBooks) && html.bothBooks.includes("No Hard Rock Bet line for this game.") && !html.bothBooks.includes("<table") && !html.bothBooks.includes("44"), "FL with only DraftKings and FanDuel is the empty state (" + text(html.bothBooks).slice(0, 160) + ")");
+check(html.withHrBooks.includes("<table") && /Hard Rock Bet/.test(html.withHrBooks) && !/DraftKings|FanDuel/.test(html.withHrBooks) && !html.withHrBooks.includes("Not available"), "FL with a Hard Rock line keeps only that book (" + text(html.withHrBooks).slice(0, 160) + ")");
+check(html.paBooks.includes("<table") && /DraftKings/.test(html.paBooks) && !html.paBooks.includes("not a legal online sportsbook"), "PA with only DraftKings keeps the book table (" + text(html.paBooks).slice(0, 120) + ")");
 
 const rows = await page.evaluate(hr => {
   window.LSGeo.setState("FL");
@@ -236,6 +249,22 @@ const clocks = await page.evaluate(() => {
 for (const row of clocks) {
   check(row.above && row.oneLine && !row.overflow, `live clock stays on one line above the teams at 390px (${row.label}, above=${row.above}, oneLine=${row.oneLine}, overflow=${row.overflow})`);
 }
+
+const odds = await page.evaluate(() => {
+  const A = window.LSApp;
+  const meta = { freshness: { gameInterval: 30, leagues: {
+    nfl: { pulledAt: "2026-12-14T01:00:00Z", inWindow: true, upcoming: 3 },
+    mlb: { pulledAt: "2026-10-01T00:00:00Z", inWindow: false, upcoming: 0 },
+  } }, hardrock: { asOf: "2026-12-14T00:00:00Z" } };
+  return {
+    at: A.oddsPullAt(meta),
+    fresh: A.oddsIsStale(meta, Date.parse("2026-12-14T01:30:00Z")) === false,
+    stale: A.oddsIsStale(meta, Date.parse("2026-12-14T01:46:00Z")) === true,
+    limit: A.oddsStaleAfterMin(meta),
+    slow: A.oddsStaleAfterMin({ freshness: { gameInterval: 60, leagues: {} }, hardrock: {} }),
+  };
+});
+check(odds.at === "2026-12-14T01:00:00Z" && odds.fresh && odds.stale && odds.limit === 45 && odds.slow === 90, "odds clock uses the newest in-window pull and goes stale at 45 minutes (" + JSON.stringify(odds) + ")");
 
 await browser.close();
 srv.close();

@@ -109,3 +109,41 @@ self.addEventListener("fetch", e => {
   if (FRESH.has(p)) return e.respondWith(networkFirstAsset(req));
   e.respondWith(cacheFirst(req));
 });
+
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  const title = data.title || "Line alert";
+  const id = data.id || data.tag || "";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "A line you watch has moved.",
+    icon: "assets/brand/icon-192.png",
+    badge: "assets/brand/icon-192.png",
+    tag: id ? "ls-alert-" + String(id).replace(/^ls-alert-/, "") : "ls-alert",
+    data: { url: data.url || "./" },
+  }));
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const raw = (event.notification.data && event.notification.data.url) || "./";
+  const url = new URL(raw, self.registration.scope).href;
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) {
+      if ("focus" in c) {
+        await c.focus();
+        if (c.navigate) { try { await c.navigate(url); } catch (e) {} }
+        return;
+      }
+    }
+    await self.clients.openWindow(url);
+  })());
+});
+self.addEventListener("pushsubscriptionchange", event => {
+  event.waitUntil((async () => {
+    const opts = (event.oldSubscription && event.oldSubscription.options) || { userVisibleOnly: true };
+    const sub = await self.registration.pushManager.subscribe(opts);
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) c.postMessage({ type: "push-resubscribe", sub: sub.toJSON() });
+  })());
+});

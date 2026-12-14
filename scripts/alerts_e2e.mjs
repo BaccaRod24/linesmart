@@ -111,12 +111,17 @@ const BANNED = /\block\b|guarantee|can't lose|can.t lose|free money|promo code/i
   seed();
   const p = await page({ signedIn: false });
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" }); await p.waitForSelector(`#app .al-cta button[data-al="nfl/${GID}"]`);
+  await p.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" }); await p.waitForSelector(`#app .sl-s0[data-al="nfl/${GID}"]`);
   const t = await text(p, "#app .al-cta");
-  check(/Get a line alert/.test(t) && /up to 5 alerts a day/.test(t) && !BANNED.test(t), `game page: alert entry under the odds (${t.replace(/\s+/g, " ")})`, "cta");
-  const w = await p.$eval("#app .al-cta-btn", e => e.getBoundingClientRect().right <= window.innerWidth);
+  const label = await text(p, "#app .sl-s0");
+  check(/Line alert/.test(label) && /up to 5 alerts a day/.test(t) && !BANNED.test(t), `game page: line alert button and the daily-limit note (${(label + " " + t).replace(/\s+/g, " ")})`, "cta");
+  const w = await p.$eval("#app .sl-s0", e => {
+    const r = e.getBoundingClientRect();
+    const hit = parseFloat(getComputedStyle(e, "::after").height) || r.height;
+    return r.right <= window.innerWidth + 1 && hit >= 44;
+  });
   check(w, "game page: alert entry fits a 390px screen", "cta");
-  await p.click(`#app .al-cta button[data-al="nfl/${GID}"]`);
+  await p.click(`#app .sl-s0[data-al="nfl/${GID}"]`);
   await p.waitForSelector("#alDlg[open]");
   check(/Sign in to get an email/.test(await text(p, "#alDlg")) && !calls.some(c => c.path.startsWith("/rest/")), "game page entry: signed out -> sign-in prompt, no database requests", "cta");
   await p.context().close();

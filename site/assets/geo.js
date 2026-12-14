@@ -179,6 +179,13 @@
     document.querySelectorAll("[data-rg-call]").forEach(el => { if (el.innerHTML !== html) el.innerHTML = html; });
   }
   window.addEventListener("ls-state-change", updateRGCalls);
+  // Homepage intro names every book. Florida visitors only see the Hard Rock sentence.
+  function booksIntro() {
+    const fl = current().state === "FL";
+    document.querySelectorAll("[data-books-default]").forEach(el => { el.hidden = fl; });
+    document.querySelectorAll("[data-books-fl]").forEach(el => { el.hidden = !fl; });
+  }
+  window.addEventListener("ls-state-change", booksIntro);
   // short affiliate disclosure, always shown with sportsbook offers (the full "Ad" line replaces it once affiliate links are on)
   const DISC = `<p class="of-disc" role="note">LineSmart may earn a commission from sportsbook links. It never changes the odds we show. Offers are state-specific. <a href="affiliate-disclosure.html">Affiliate disclosure</a></p>`;
   // compact ad label on every outbound sportsbook link (odds cells never link out, so they don't carry it).
@@ -220,7 +227,7 @@
 
   window.LSGeo = { ready, current, setState, openPicker, offersHTML, rgCall, rgSpan, naLabel, naTag, providerKey, displayBook, defaultBetBook,
     isAvailable: key => G.isAvailable(current(), key), sortBooks: keys => G.sortBooks(current(), keys), lookupAllowed };
-  const onDom = () => { updateButton(); updateFooterRG(); updateRGCalls(); };
+  const onDom = () => { updateButton(); updateFooterRG(); updateRGCalls(); booksIntro(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onDom); else onDom();
   ready.then(() => { updateFooterRG(); updateRGCalls(); });
 })();

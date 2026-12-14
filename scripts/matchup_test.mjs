@@ -252,6 +252,27 @@ check(pitPick.map(p => p.name).join("|") === "Mason Rudolph|Jaylen Warren|DK Met
 const noStarter = M.pickKeyPlayers("nfl", minLeaders, {}, "16", { startingQB: { "17": { id: "4240391", player: "Tommy DeVito", pos: "QB", cat: "Passing Yards", value: "585" } } });
 check(noStarter[0].name === "Kyler Murray", "a starter stored for the other team does not replace this side", "qb");
 
+const qbs = {
+  "3917315": { n: "Kyler Murray", epa: 0.02, cpoe: -1.1 },
+  "14880": { n: "Kirk Cousins", epa: 0.11, cpoe: 2.4 },
+};
+const cousins = M.qbForMatchup("3917315", { id: "14880", player: "Kirk Cousins" }, qbs);
+check(cousins.id === "14880" && cousins.q && cousins.q.epa === 0.11 && cousins.name === "Kirk Cousins", "QB EPA follows detail.startingQB, not the passing leader", "qb");
+const missing = M.qbForMatchup("3917315", { id: "999", player: "New Starter" }, qbs);
+check(missing.id === "999" && missing.q === null && missing.name === "New Starter", "a starter with no nflverse row is not replaced by the old leader", "qb");
+const fallback = M.qbForMatchup("3917315", null, qbs);
+check(fallback.id === "3917315" && fallback.q.epa === 0.02, "with no starter, EPA stays on the file quarterback", "qb");
+const stats = M.applyStartingQB(
+  [{ teamId: "16", cat: "Passing Yards", player: "Kyler Murray", value: "2000", pos: "QB" }, { teamId: "16", cat: "Rushing Yards", player: "A Back", value: "800", pos: "RB" }],
+  { "16": { id: "14880", player: "Kirk Cousins", pos: "QB", cat: "Passing Yards", value: "1010 YDS" } },
+);
+check(stats[0].player === "Kirk Cousins" && stats[0].value === "1010 YDS" && stats[1].player === "A Back", "Player stats swaps the passing leader for the starter", "qb");
+const bare = M.applyStartingQB(
+  [{ teamId: "16", cat: "Passing Yards", player: "Kyler Murray", value: "2000", pos: "QB" }],
+  { "16": { id: "1", player: "New QB", pos: "QB", cat: "Passing Yards" } },
+);
+check(bare[0].player === "New QB" && bare[0].value === "", "a starter with no passing yards does not leave a dash", "qb");
+
 // ---------- no betting-encouragement language in the shipped UI copy
 const fs = await import("fs");
 const ui = fs.readFileSync(new URL("../site/assets/matchup.js", import.meta.url), "utf8") + fs.readFileSync(new URL("../site/assets/matchup-core.js", import.meta.url), "utf8");

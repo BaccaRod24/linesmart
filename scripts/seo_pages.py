@@ -4492,40 +4492,52 @@ def fl_swap(national, florida):
     return f'<span data-fl="national">{esc(raw)}</span><span data-fl="only">{esc(fl)}</span>'
 
 
-def _tidy_fl(text):
-    fl = re.sub(r"\(\s*\)", "", text or "")
-    fl = re.sub(r":\s*,", ",", fl)
-    fl = re.sub(r":\s*\.", ".", fl)
-    fl = re.sub(r"\bamong\s*\.", ".", fl)
-    fl = re.sub(r"\s{2,}", " ", fl)
-    fl = re.sub(r"\bthe\s+price\b", "the posted price", fl)
-    fl = re.sub(r"\s+([.,])", r"\1", fl)
-    return fl.strip()
+def _fl_state_copy(raw, doc, st):
+    """A complete Florida sentence. DraftKings and FanDuel stay in the national span only."""
+    name = (st or {}).get("name") or ""
+    keys = (st or {}).get("books") or []
+    kept = kept_names(doc or {}, keys)
+    kept_s = and_list(kept)
+    asof = asof_long(doc) if isinstance(doc, dict) and doc.get("asOf") else ""
+    verified = ""
+    m = re.search(r"((?:Last verified|Checked) [^.]+\.)", raw or "")
+    if m:
+        verified = " " + m.group(1)
+    note = ((st or {}).get("note") or "").strip()
+    note_bit = f" {note}" if note and not re.search(r"DraftKings|FanDuel", note) else ""
+    if raw.startswith("Status unconfirmed"):
+        base = f"Status unconfirmed for {name}."
+        books = f" Books we compare: {kept_s}." if kept_s else ""
+        return f"{base}{books}{note_bit}{verified}".strip()
+    if raw.startswith("Online sports betting is legal in "):
+        if "lists none of the books" in raw:
+            return f"Online sports betting is legal in {name}, and LineSmart lists none of the books we compare there.{note_bit}{verified}".strip()
+        books = f" Books we compare: {kept_s}." if kept_s else ""
+        return f"Online sports betting is legal in {name}.{books}{note_bit}{verified}".strip()
+    if raw.startswith(f"Books we compare in {name}:"):
+        if kept_s:
+            return f"Books we compare in {name}: {kept_s}, as of {asof}."
+        return f"No compared book is listed for {name} on this page, as of {asof}."
+    if raw.startswith("No. This page lists the books we compare"):
+        if kept_s:
+            return f"No. This page lists the books we compare ({kept_s}). The list comes from the data file as of {asof}."
+        return f"No. This page does not list a compared book for {name}. The list comes from the data file as of {asof}."
+    if "best price among" in raw or (raw.startswith("The lines are the ") and " price." in raw):
+        rest = " Each game links to its page." if "Each game links to its page." in raw else ""
+        if len(kept) == 1:
+            return f"The lines are the {kept_s} price.{rest}"
+        if len(kept) > 1:
+            return f"The lines are the best price among {kept_s}.{rest}"
+        return f"Odds are posted. Confirm the line with the sportsbook.{rest}"
+    return ""
 
 
 def fl_answer(text, doc, st):
-    """Visible answer. Florida keeps Hard Rock Bet when that book is in the list, and drops the other names."""
+    """Visible answer. Florida gets a full sentence that does not name DraftKings or FanDuel."""
     raw = text or ""
     if not re.search(r"DraftKings|FanDuel", raw):
         return esc(raw)
-    keys = (st or {}).get("books") or []
-    books = book_names(doc or {}, keys)
-    kept = kept_names(doc or {}, keys)
-    listed = and_list(books) if books else ""
-    fl = raw
-    if listed and listed in fl:
-        fl = fl.replace(listed, and_list(kept) if kept else "", 1)
-    sents = re.split(r"(?<=\.)\s+", fl.strip())
-    fl = _tidy_fl(" ".join(s for s in sents if s and not re.search(r"DraftKings|FanDuel", s)))
-    return fl_swap(raw, fl)
-
-
-def line_cell_html(text):
-    """A state-page price. Another book's number stays in the crawlable cell and is blank for Florida."""
-    raw = text or ""
-    if re.search(r"DraftKings|FanDuel", raw):
-        return f'<span data-fl="national">{esc(raw)}</span><span data-fl="only">—</span>'
-    return esc(raw)
+    return fl_swap(raw, _fl_state_copy(raw, doc, st))
 
 
 def _state_row_note(doc, st):
@@ -4748,8 +4760,8 @@ def best_label(books, fn, g=None):
     return f"{body} {', '.join(tags)}".strip() if tags else body
 
 
-def line_cell(g, books, names, kind):
-    """Plain text for one market: the best price among this state's books, or an em dash."""
+def _line_cell_win(g, books, kind):
+    """(display, book key). The key is empty when no book has this market."""
     def spread(b):
         sp = b.get("homeSpread")
         if not isnum(sp):
@@ -4782,11 +4794,28 @@ def line_cell(g, books, names, kind):
     fn = {"spread": spread, "total": total, "ml": ml}[kind]
     win = _best_line(books, fn)
     if not win:
-        return "—"
+        return "—", ""
     _, k, disp = win
+    return disp, k
+
+
+def line_cell(g, books, names, kind):
+    """Plain text for one market: the best price among this state's books, or an em dash."""
+    disp, k = _line_cell_win(g, books, kind)
+    if disp == "—":
+        return "—"
     if len(books) > 1 and names.get(k):
         return f"{disp} {names[k]}"
     return disp
+
+
+def line_cell_html(g, books, names, kind):
+    """State-page price. A DraftKings or FanDuel number stays crawlable and is blank in Florida, even with one book."""
+    text = line_cell(g, books, names, kind)
+    _, k = _line_cell_win(g, books, kind)
+    if k in _OTHER_BOOK_KEYS:
+        return f'<span data-fl="national">{esc(text)}</span><span data-fl="only">—</span>'
+    return esc(text)
 
 
 def state_slate(Ls, now, keys, limit=12):
@@ -4825,14 +4854,19 @@ def lines_block(doc, st, Ls, now):
     if not keys:
         return f"<p>LineSmart lists none of the books we compare in {esc(name)}, so this page does not show odds.</p>{best_link}{hub_p}"
     label = and_list(book_names(doc, keys))
-    kept = and_list(kept_names(doc, keys))
+    kept_list = kept_names(doc, keys)
+    kept = and_list(kept_list)
     neutral = "Odds are posted. Confirm the line with the sportsbook."
     if len(keys) == 1:
         lead = f"Lines are from {label}, the book we compare in {name}."
-        fl_lead = f"Lines are from {kept}, the book we compare in {name}." if kept else neutral
     else:
         lead = f"Best price among the books we compare in {name}: {label}."
-        fl_lead = f"Best price among the books we compare in {name}: {kept}." if kept else neutral
+    if len(kept_list) == 1:
+        fl_lead = f"Lines are from {kept}, the book we compare in {name}."
+    elif kept_list:
+        fl_lead = f"Best price among the books we compare in {name}: {kept}."
+    else:
+        fl_lead = neutral
     rows = state_slate(Ls, now, priced_keys, 12) if priced_keys else []
     today = day_et(now)
     bits = [f"<p>{fl_swap(lead, fl_lead)}</p>", best_link]
@@ -4862,9 +4896,9 @@ def lines_block(doc, st, Ls, now):
                 f'<td><a href="{esc(L.paths[gid])}">{esc(L.matchup(g))}</a></td>'
                 f'<td><a href="{esc(L.hub)}">{esc(SHORT[lg])}</a></td>'
                 f"<td>{esc(when)}</td>"
-                f"<td>{line_cell_html(line_cell(g, lines, names, 'spread'))}</td>"
-                f"<td>{line_cell_html(line_cell(g, lines, names, 'total'))}</td>"
-                f"<td>{line_cell_html(line_cell(g, lines, names, 'ml'))}</td>"
+                f"<td>{line_cell_html(g, lines, names, 'spread')}</td>"
+                f"<td>{line_cell_html(g, lines, names, 'total')}</td>"
+                f"<td>{line_cell_html(g, lines, names, 'ml')}</td>"
                 "</tr>")
         bits.append(
             '<div class="tbl-wrap pv-tbl"><table class="books pv-books"><thead><tr>'

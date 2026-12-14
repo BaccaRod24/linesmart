@@ -465,6 +465,21 @@ def game_title_tests():
     # line_cell still scores the home spread only
     cell = SP.line_cell(g, books, {"fanduel": "FanDuel", "draftkings": "DraftKings", "hardrockbet": "Hard Rock"}, "spread")
     check(cell.startswith("BUF -3 ("), f"line_cell unchanged ({cell})")
+    # One book on the row: the cell text has the number and no book name. Florida still blanks it.
+    def one_book(key, name, spread, odds):
+        row = {"homeSpread": spread, "homeSpreadOdds": odds, "awaySpread": -spread, "awaySpreadOdds": odds,
+               "total": 41, "overOdds": odds, "underOdds": odds, "homeML": odds, "awayML": 100}
+        html = SP.line_cell_html(g, {key: row}, {key: name}, "spread")
+        seen = fl_visible_text(f"<td>{html}</td>")
+        return html, seen
+    dk_html, dk_seen = one_book("draftkings", "DraftKings", -3.5, -137)
+    check("-137" not in dk_seen and "-3.5" not in dk_seen and "DraftKings" not in dk_seen, f"single-book DK line is blank in Florida ({dk_seen!r})")
+    check('data-fl="national"' in dk_html and "-137" in dk_html and 'data-fl="only">—</span>' in dk_html, "the DK number stays in the crawlable cell")
+    fd_html, fd_seen = one_book("fanduel", "FanDuel", -2.5, -141)
+    check("-141" not in fd_seen and "-2.5" not in fd_seen and "FanDuel" not in fd_seen, f"single-book FD line is blank in Florida ({fd_seen!r})")
+    check('data-fl="national"' in fd_html and "-141" in fd_html, "the FD number stays in the crawlable cell")
+    hr_html, hr_seen = one_book("hardrockbet", "Hard Rock Bet", -1.5, -118)
+    check("-1.5" in hr_seen and "-118" in hr_seen and "data-fl" not in hr_html, f"a single-book Hard Rock line stays ({hr_seen!r})")
     disagree = {
         "draftkings": {"homeSpread": -4.5, "awaySpread": 4.5, "total": 161.5, "homeML": -180, "awayML": 150},
         "hardrockbet": {"homeSpread": -5.5, "awaySpread": 5.5, "total": 159.5, "homeML": -200, "awayML": 170},
@@ -1197,6 +1212,20 @@ def state_unit_tests():
     check(re.search(re.escape(SP.HOME_START) + re.escape(SP.HOME_END), home), "homepage markers stay empty in the committed file")
     for slug in ("florida", "new-york", "new-jersey", "pennsylvania", "illinois", "ohio", "michigan", "arizona", "colorado", "north-carolina", "virginia", "massachusetts", "states"):
         check(f'href="{slug}/"' in home, f"homepage links {slug}/")
+    me, pa = doc["states"]["ME"], doc["states"]["PA"]
+    me_legal = fl_visible_text(f'<p>{SP.fl_answer(SP.legal_copy(doc, "ME", me), doc, me)}</p>')
+    check("Books we compare." not in me_legal and "DraftKings" not in me_legal and "FanDuel" not in me_legal, f"Maine status is a full sentence ({me_legal})")
+    check(me_legal.startswith("Online sports betting is legal in Maine.") and "Last verified" in me_legal, f"Maine keeps the legal status ({me_legal})")
+    pa_legal = fl_visible_text(f'<p>{SP.fl_answer(SP.legal_copy(doc, "PA", pa), doc, pa)}</p>')
+    check("Books we compare: BetMGM." in pa_legal and "DraftKings" not in pa_legal and "FanDuel" not in pa_legal, f"Pennsylvania keeps BetMGM only ({pa_legal})")
+    for code, st in (("ME", me), ("PA", pa)):
+        for q, a in SP.state_faqs(doc, code, st):
+            seen = fl_visible_text(f"<dd>{SP.fl_answer(a, doc, st)}</dd>")
+            check("DraftKings" not in seen and "FanDuel" not in seen, f"{code} FAQ names no other book ({q}: {seen})")
+            check("lists the books we compare." not in seen and "among BetMGM" not in seen, f"{code} FAQ sentence is complete ({q}: {seen})")
+    css = (ROOT / "site" / "assets" / "styles.css").read_text()
+    check('html.ls-fl li[data-fl="only"]{display:list-item!important}' in css and 'html.ls-fl li[data-fl="only"]{display:list-item!important}' in home, "Florida fallback list item stays a list item")
+    check("html.ls-fl .sx-game>.pv-lead" in css and "html.ls-fl #app>.pv-lead" in css, "Florida game lead is not clamped to two lines")
 
 
 def _prop_league(players, games, props_by_game, now):

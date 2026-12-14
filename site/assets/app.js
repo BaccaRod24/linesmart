@@ -1116,7 +1116,7 @@
   // Phone game intro: two lines, with a 44px More control when the rest is clipped.
   function clampGameLead() {
     const p = app && app.querySelector(":scope > .pv-lead");
-    if (!p || (p.nextElementSibling && p.nextElementSibling.classList.contains("pv-lead-more"))) return;
+    if (!p || document.documentElement.classList.contains("ls-fl") || (p.nextElementSibling && p.nextElementSibling.classList.contains("pv-lead-more"))) return;
     p.dataset.leadReady = "1";
     if (!window.matchMedia("(max-width:760px)").matches) return;
     const clone = p.cloneNode(true);

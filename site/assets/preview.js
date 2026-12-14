@@ -172,7 +172,7 @@
   }
   function clampLead() {
     const p = document.querySelector("article.sx-game > .pv-lead");
-    if (!p || p.dataset.leadReady || !window.matchMedia("(max-width:760px)").matches) return;
+    if (!p || p.dataset.leadReady || document.documentElement.classList.contains("ls-fl") || !window.matchMedia("(max-width:760px)").matches) return;
     p.dataset.leadReady = "1";
     const clone = p.cloneNode(true);
     clone.className = "";

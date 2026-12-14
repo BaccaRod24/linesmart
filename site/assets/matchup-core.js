@@ -434,7 +434,7 @@
         teamId: String(tid),
         cat: st.cat || "Passing Yards",
         player: st.player || st.name,
-        value: st.value != null && String(st.value) !== "" ? String(st.value) : "—",
+        value: st.value != null && String(st.value).trim() !== "" && !/^[—–-]$/.test(String(st.value).trim()) ? String(st.value).trim() : "",
         pos: st.pos || "QB",
         id: st.id != null ? String(st.id) : "",
       };

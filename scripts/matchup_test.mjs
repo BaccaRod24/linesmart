@@ -267,6 +267,11 @@ const stats = M.applyStartingQB(
   { "16": { id: "14880", player: "Kirk Cousins", pos: "QB", cat: "Passing Yards", value: "1010 YDS" } },
 );
 check(stats[0].player === "Kirk Cousins" && stats[0].value === "1010 YDS" && stats[1].player === "A Back", "Player stats swaps the passing leader for the starter", "qb");
+const bare = M.applyStartingQB(
+  [{ teamId: "16", cat: "Passing Yards", player: "Kyler Murray", value: "2000", pos: "QB" }],
+  { "16": { id: "1", player: "New QB", pos: "QB", cat: "Passing Yards" } },
+);
+check(bare[0].player === "New QB" && bare[0].value === "", "a starter with no passing yards does not leave a dash", "qb");
 
 // ---------- no betting-encouragement language in the shipped UI copy
 const fs = await import("fs");

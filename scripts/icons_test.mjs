@@ -26,10 +26,10 @@ const GL2 = {
   "site/assets/brand/apple-touch-icon.png": { w: 180, h: 180, sha: "c9862225efc990e6dc582ffd14a04a9309f74a1b1082b3e20b448bbd426e0378" },
   "site/assets/brand/icon-192.png": { w: 192, h: 192, sha: "18c48eb6791835bdc28bacb357d1ce42ac36d7c005ccf66e18924ada5bf97ed0" },
   "site/assets/brand/icon-512.png": { w: 512, h: 512, sha: "24ae445ac592b6db094d3bb50926d971dcee83e40c0f75f63d347c522a2633b5" },
-  "site/assets/brand/icon-maskable-512.png": { w: 512, h: 512, sha: "3a54150aa483c572e0a7805549b39bd69fd982eb9e40151d561f50396d0c34a2" },
-  "site/assets/brand/favicon-16.png": { w: 16, h: 16, sha: "2b1f0d6567c9e82a053480808b713f39fd80159a40759c4d7505931ef44a0231" },
+  "site/assets/brand/icon-maskable-512.png": { w: 512, h: 512, sha: "d1359df186e1d590327ad8c11549b4cbe68840daf39fefaa3d2fe57c0da258c6" },
+  "site/assets/brand/favicon-16.png": { w: 16, h: 16, sha: "0638f6511c8b4f57de41608f1791fa052d45f614d654a53d6b12bfa49d4df195" },
   "site/assets/brand/favicon-32.png": { w: 32, h: 32, sha: "33503e227502e9e92a7fc403af5d2d8e6f5cc43558725bfcf40a53b0d39e2284" },
-  "site/favicon.ico": { sha: "3bbb9d0b39f5acd32670f79db5d50ae2a8e8f9b6edf2b3b4e17c9912c431cb0d" },
+  "site/favicon.ico": { sha: "46ea8b0ec1648878857d0d1974abf9bd3821a52f35e659452b8f8dbf52a0e6e5" },
   "branding/icon-gl2-1024.png": { w: 1024, h: 1024, sha: "4bcf6e87a074da2dc5a4f1b94d5730875a8eb68a3b6030aaaecde165161be753" },
 };
 for (const [file, want] of Object.entries(GL2)) {

@@ -166,15 +166,20 @@
     const now = nowMs || Date.now();
     const stale = at ? oddsIsStale(META, now) : false;
     const clock = fmt(iso, { hour: "numeric", minute: "2-digit" });
-    const full = "Odds as of " + fullET(iso);
+    // A real pull is "Odds as of". The build-time fallback is not a pull, so it says "Updated".
+    const lead = at ? "Odds as of " : "Updated ";
+    const short = at ? "As of " : "Updated ";
+    const full = lead + fullET(iso);
     const limit = oddsStaleAfterMin(META);
     u.title = full;
     u.setAttribute("aria-label", stale ? full + ". These lines are more than " + limit + " minutes old." : full);
     u.classList.toggle("is-stale", stale);
-    u.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="u-txt"><span class="u-long">Odds as of </span><span class="u-short">As of </span><span class="u-time">${esc(clock)}</span><span class="u-tz"> ET</span></span>`;
+    u.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="u-txt"><span class="u-long">${esc(lead)}</span><span class="u-short">${esc(short)}</span><span class="u-time">${esc(clock)}</span><span class="u-tz"> ET</span></span>`;
     if (!note) return;
     note.classList.toggle("is-stale", stale);
-    note.hidden = !stale;
+    note.classList.toggle("is-home", homeRoute());
+    note.hidden = false;
+    if (stale) note.removeAttribute("aria-hidden"); else note.setAttribute("aria-hidden", "true");
     note.textContent = stale ? `Odds as of ${fullET(iso)}. These lines are more than ${limit} minutes old. This is a snapshot, not a live board.` : "";
   }
   let oddsTimer = 0;
@@ -1198,7 +1203,9 @@
     html += matchupJump(key, id);
     if (!held && LV() && window.LiveCore && window.LiveCore.supported(key) && (g.state === "in" || window.LiveCore.needsLive({ lg: key, id: g.id, state: g.state, date: g.date })))
       html += `<div id="liveBox" class="lbx-wrap">${liveBoxHtml(LV().box(key, g.id), A, H, kind, g, key)}</div>`;
-    html += `<div class="section-title">Betting lines${window.LSAlerts && g.state === "pre" ? `<span class="st-act">${window.LSAlerts.pageBell(key, g)}</span>` : ""}</div><div class="cols">${linesCard(g, kind)}${booksCard(g, kind, key)}</div>${window.LSAlerts && window.LSAlerts.pageCta ? window.LSAlerts.pageCta(key, g) : ""}${offersSlot("game")}`;
+    const lineBell = window.LSAlerts && g.state === "pre" ? window.LSAlerts.pageBell(key, g) : "";
+    const lineNote = window.LSAlerts && window.LSAlerts.pageCta ? window.LSAlerts.pageCta(key, g) : "";
+    html += `<div class="section-title">Betting lines${lineBell ? `<span class="st-act">${lineBell}</span>` : ""}${lineNote}</div><div class="cols">${linesCard(g, kind)}${booksCard(g, kind, key)}</div>${offersSlot("game")}`;
     if (window.LSBets) html += window.LSBets.trackCard(key, g, kind);
     const lm = lineMoveSection(d, g, kind);
     html += lm.html;
@@ -2237,7 +2244,11 @@
     const rows = t => {
       const xs = leaders.filter(x => String(x.teamId) === String(t.id));
       if (!xs.length) return `<tr><td colspan="3">${NA}</td></tr>`;
-      return xs.map(x => `<tr><td>${esc(x.cat || "")}</td><td><span data-leader="${esc(x.player)}">${esc(x.player)}</span>${x.badge ? ` <span class="badge q">${esc(x.badge)}</span>` : ""}</td><td class="num">${esc(x.value || "")}</td></tr>`).join("");
+      return xs.map(x => {
+        const raw = x.value == null ? "" : String(x.value).trim();
+        const has = raw && raw !== "—" && raw !== "–" && raw !== "-";
+        return `<tr><td>${esc(x.cat || "")}</td><td><span data-leader="${esc(x.player)}">${esc(x.player)}</span>${x.badge ? ` <span class="badge q">${esc(x.badge)}</span>` : ""}</td>${has ? `<td class="num">${esc(raw)}</td>` : ""}</tr>`;
+      }).join("");
     };
     const card = t => `<div class="card g-leaders"><h3>${logo(t)}${esc(t.name)}</h3><table><tbody>${rows(t)}</tbody></table></div>`;
     const body = leaders.length ? `<div class="cols">${card(A)}${card(H)}</div>` : notAvail("Season leaders", "Not available");
@@ -2553,11 +2564,16 @@
     if (sj) appEl.insertBefore(more, sj);
     else appEl.appendChild(more);
   }
+  function homeRoute() {
+    return (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0] === "";
+  }
   async function route() {
     parkHomeSeo();
     const introEl = document.getElementById("intro");
     const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
     if (introEl) introEl.hidden = h0 !== "";
+    const oddsNote = document.getElementById("oddsAsof");
+    if (oddsNote) oddsNote.classList.toggle("is-home", h0 === "");
     syncMoreOdds();
     syncSubRoute();
     if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }

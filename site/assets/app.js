@@ -44,6 +44,24 @@
   const PAGE_WTW = (document.querySelector("#app #wtw-s") || {}).outerHTML || "";
   // H1 + data-driven intro. The game view replaces #app, so keep both on the matching pre-game / live route:
   // the headline goes under the back link, and the paragraph goes under the matchup.
+  // Banner hook: home and game pages only. Dismissal is remembered; the bar keeps its height until then.
+  function keepAlertBanner() {
+    const b = document.getElementById("lsAlertBanner");
+    if (!b) return;
+    const off = document.documentElement.classList.contains("ls-banner-off");
+    b.hidden = off;
+    const x = b.querySelector(".ls-banner-x");
+    if (x && !x.dataset.wired) {
+      x.dataset.wired = "1";
+      x.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        try { localStorage.setItem("ls-banner-off", "1"); } catch (e) {}
+        document.documentElement.classList.add("ls-banner-off");
+        b.hidden = true;
+      });
+    }
+  }
+  keepAlertBanner();
   const seoHeadEl = document.querySelector("#app .seo-head");
   const PAGE_SEO = seoHeadEl ? seoHeadEl.outerHTML : "";
   const pageH1El = (seoHeadEl && seoHeadEl.querySelector("h1.pv-h1")) || document.querySelector("#app h1.pv-h1");
@@ -1098,7 +1116,7 @@
   // Phone game intro: two lines, with a 44px More control when the rest is clipped.
   function clampGameLead() {
     const p = app && app.querySelector(":scope > .pv-lead");
-    if (!p || (p.nextElementSibling && p.nextElementSibling.classList.contains("pv-lead-more"))) return;
+    if (!p || document.documentElement.classList.contains("ls-fl") || (p.nextElementSibling && p.nextElementSibling.classList.contains("pv-lead-more"))) return;
     p.dataset.leadReady = "1";
     if (!window.matchMedia("(max-width:760px)").matches) return;
     const clone = p.cloneNode(true);
@@ -1299,10 +1317,9 @@
     const order = ["draftkings", "hardrockbet", "fanduel"];
     books.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     books = sortByState(books);   // books legal in the visitor's state first (Hard Rock Bet in FL)
-    // Florida UFC: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings
-    // moneyline, so a bout with no Hard Rock history shows no movement chart at all.
+    // Florida: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings
+    // line, so a game with no Hard Rock history shows no movement chart at all.
     const flAny = visitorFlorida();
-    // Florida: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings line.
     if (flAny) {
       books = books.filter(b => b === "hardrockbet");
       if (!books.length) return none;

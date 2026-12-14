@@ -268,8 +268,13 @@ def odds_table(g, kind):
     missing = [n for k, n in BOOKS if k not in books and "espn" not in books]
     # UFC pages never name DraftKings or FanDuel. A missing column is omitted, not labeled.
     note = "" if kind == "mma" else (f" No {' or '.join(missing)} line for this game at the last pull." if missing and cols != ["espn"] else "")
+    if note and re.search(r"DraftKings|FanDuel", note):
+        fl_note = " No Hard Rock Bet line for this game at the last pull." if "hardrockbet" not in books else ""
+        note_html = f'<span data-fl="national">{esc(note)}</span>' + (f'<span data-fl="only">{esc(fl_note)}</span>' if fl_note else "")
+    else:
+        note_html = esc(note)
     return (f'<div class="tbl-wrap pv-tbl"><table class="books pv-books"><thead><tr><th>Market</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-            f'<div class="note">Highlighted = best price among books legal in your state (with your state set). Odds change; confirm with the sportsbook.{esc(note)}</div><p class="note pv-na" hidden></p>')
+            f'<div class="note">Highlighted = best price among books legal in your state (with your state set). Odds change; confirm with the sportsbook.{note_html}</div><p class="note pv-na" hidden></p>')
 
 
 def ref_book(g):
@@ -316,7 +321,7 @@ def movement(g, kind):
         pts = " ".join(f"{i * 200 / (len(vals) - 1):.1f},{36 - (v - lo) / rng * 32 - 2:.1f}" for i, v in enumerate(vals))
         spark = f'<figure class="pv-spark"><svg viewBox="0 0 200 36" preserveAspectRatio="none" role="img" aria-label="{esc(spl)} history ({esc(h)}): {esc(line(vals[0]))} to {esc(line(vals[-1]))}"><polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><figcaption>{esc(spl)} ({esc(h)}) since tracking began</figcaption></figure>'
     notable = "".join(f"<li>{esc(n if isinstance(n, str) else (n.get('text') or n.get('label') or ''))}</li>" for n in (m.get("notable") or [])[:4] if n)
-    html_ = (f'<div class="card"><h3>Line movement{(" · " + esc(src)) if src else ""}</h3>'
+    html_ = (f'<div class="card" data-move-book="{esc(m.get("book") or "")}"><h3>Line movement{(" · " + esc(src)) if src else ""}</h3>'
              f'<table class="books pv-move"><thead><tr><th>Market</th><th>Open</th><th>Now</th><th>Move</th></tr></thead><tbody>{"".join(rows)}</tbody></table>{spark}'
              f'{"<ul class=pv-notes>" + notable + "</ul>" if notable else ""}'
              f'<div class="note">Open = first line we recorded{(" (" + fmt_et(since, False) + ")") if since else ""}. Spread shown from the {esc(h)} side.</div></div>')
@@ -827,6 +832,16 @@ def leader_rows(detail):
     return out[:8]
 
 
+def _leader_name(name):
+    """A book tag used as a name (DK Metcalf) stays crawlable. Florida sees the dotted initials."""
+    raw = name or ""
+    if not re.search(r"\b(?:DK|FD)\b", raw):
+        return esc(raw)
+    fl = re.sub(r"\bDK\b", "D.K.", raw)
+    fl = re.sub(r"\bFD\b", "F.D.", fl)
+    return f'<span data-fl="national">{esc(raw)}</span><span data-fl="only">{esc(fl)}</span>'
+
+
 def leaders_card(detail):
     rows = leader_rows(detail)
     if not rows:
@@ -834,7 +849,7 @@ def leaders_card(detail):
     bits = []
     for x in rows:
         badge = f' <span class="badge q">{esc(x.get("badge"))}</span>' if x.get("badge") else ""
-        bits.append(f"<li><span class=\"na\">{esc(x.get('cat'))}</span> <b>{esc(x.get('player'))}</b> {esc(x.get('value'))}{badge}</li>")
+        bits.append(f"<li><span class=\"na\">{esc(x.get('cat'))}</span> <b>{_leader_name(x.get('player'))}</b> {esc(x.get('value'))}{badge}</li>")
     qb = "The quarterback line is the current starter. " if (detail or {}).get("startingQB") else ""
     note = f'<div class="note">{qb}Out, Doubtful and injured-reserve players are left off. Questionable and day-to-day players stay, marked with a badge.</div>'
     return f'<div class="card"><h3>Team leaders</h3><ul class="pv-list">{"".join(bits)}</ul>{note}</div>'

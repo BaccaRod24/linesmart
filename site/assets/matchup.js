@@ -101,7 +101,7 @@
       <div class="mu-ctl"><label><span class="sr-only">Stat</span><select class="mu-sel" aria-label="Stat">${defs.map(d => `<option value="${esc(d[0])}">${esc(d[1])}</option>`).join("")}</select></label>
       <label class="mu-in"><span>Over</span><input class="mu-x" type="number" inputmode="decimal" step="0.5" min="0" value="${l}" aria-label="Threshold"></label></div>
       <div class="mu-hit-out">${hitHtml(defs, rows, k, l)}</div>
-      <div class="note">How often past games cleared the number you set. Past results only, not a prediction.</div></div>`;
+      <div class="note">How often past games cleared the number you set. Past results, not predictions.</div></div>`;
   }
   function wireHit(root, defs, rows, base) {
     const sel = root.querySelector(".mu-sel"), inp = root.querySelector(".mu-x"), out = root.querySelector(".mu-hit-out");

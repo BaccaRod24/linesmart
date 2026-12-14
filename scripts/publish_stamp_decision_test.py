@@ -553,9 +553,9 @@ def test_workflow():
     check(set(jobs) >= {"build", "deploy", "publish-request", "publish", "indexnow"},
           "build, deploy, publish-request, publish, and indexnow are intact")
     check(jobs["build"]["timeout-minutes"] == 20, "the build timeout stays 20 minutes")
-    check(jobs["deploy"]["timeout-minutes"] == 25, "the deploy timeout stays 25 minutes")
+    check(jobs["deploy"]["timeout-minutes"] == 35, "the deploy timeout fits two 10-minute Pages attempts")
     check(jobs["publish-request"]["timeout-minutes"] == 25, "the publish-request timeout stays 25 minutes")
-    check(jobs["publish"]["timeout-minutes"] == 25, "the publish timeout stays 25 minutes")
+    check(jobs["publish"]["timeout-minutes"] == 35, "the publish timeout fits two 10-minute Pages attempts")
     check(jobs["indexnow"]["timeout-minutes"] == 5, "the indexnow timeout stays 5 minutes")
     check(data["concurrency"]["group"].startswith("${{") and "pages-live" in data["concurrency"]["group"]
           and "'pages'" in data["concurrency"]["group"] and data["concurrency"]["cancel-in-progress"] is False,

@@ -10,6 +10,7 @@ Usage: python3 scripts/seo_pages_test.py        (DATA_DIR=/path/to/data to test 
 """
 import hashlib
 import html
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -26,6 +27,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 os.environ.pop("ODDS_API_KEY", None)
 import previews as pv  # noqa: E402
 import seo_pages as SP  # noqa: E402
+
+# Short tags the odds tables emit (DK, FD). HR stays. Matched as whole tokens so a tag is not a substring.
+_FL_SHORT = "|".join(re.escape(tag) for key, tag in SP.BOOK_TAG.items() if key != "hardrockbet")
+FL_OTHER_BOOK = re.compile(rf"DraftKings|FanDuel|\b(?:{_FL_SHORT})\b")
 
 passed = failed = 0
 
@@ -243,7 +248,7 @@ def check_page_ld(rel, h, hrefs, kind):
         check(len(lists) == 1, f"{rel}: one ItemList ({len(lists)})")
         if lists:
             paths = check_item_list(rel, lists[0])
-            want = [p for p in _listed_paths(hrefs, re.compile(r"^[a-z0-9-]+/$")) if p.split("/")[0] not in SP.LEAGUE_DIRS and p not in ("states/", "best-lines-today/", "line-moves/")]
+            want = [p for p in _listed_paths(hrefs, re.compile(r"^[a-z0-9-]+/$")) if p.split("/")[0] not in SP.LEAGUE_DIRS and p not in ("states/", "best-lines-today/", "line-moves/", "methodology/", "alerts/")]
             check(paths == want, f"{rel}: ItemList matches state links ({len(paths)} vs {len(want)})")
     elif kind == "moves":
         check("BreadcrumbList" in types and any(n.get("@type") == "CollectionPage" for n in tops), f"{rel}: line-moves CollectionPage")
@@ -370,17 +375,17 @@ def _fixture_league(lg):
 
 
 def game_title_tests():
-    """Upcoming titles lead with the matchup and the date, then odds and line movement. Finished titles lead with the score."""
+    """Upcoming titles lead with the matchup, then spread, odds and over/under. Finished titles stay on the score."""
     cases = [
-        ("ncaaf", "401856734", "Florida vs Georgia Oct 31: Odds & Line Movement | LineSmart"),
-        ("nfl", "401873026", "Ravens vs Bills Nov 1: Odds & Line Movement | LineSmart"),
-        ("nfl", "401873024", "Cardinals vs Cowboys Nov 1: Odds & Line Movement | LineSmart"),
-        ("ncaab", "401906769", "Miami vs Florida Nov 2: Odds & Line Movement | LineSmart"),
-        ("ncaaf", "401866454", "Buffalo vs Miami OH Nov 3: Odds & Line Movement | LineSmart"),
-        ("ncaaf", "401858509", "Ohio State vs USC Oct 31: Odds & Line Movement | LineSmart"),
-        ("nba", "401909903", "Celtics vs Magic Nov 1: Odds & Line Movement | LineSmart"),
-        ("nba", "401909895", "Grizzlies vs Blazers Oct 29: Odds & Line Movement"),
-        ("nba", "401909893", "Cavaliers vs Hawks Oct 29: Odds & Line Movement | LineSmart"),
+        ("ncaaf", "401856734", "Florida vs Georgia Spread, Odds & Over/Under – Oct 31"),
+        ("nfl", "401873026", "Ravens vs Bills Spread, Odds & Over/Under – Nov 1"),
+        ("nfl", "401873024", "Cardinals vs Cowboys Spread, Odds & Over/Under – Nov 1"),
+        ("ncaab", "401906769", "Miami vs Florida Spread, Odds & Over/Under – Nov 2"),
+        ("ncaaf", "401866454", "Buffalo vs Miami OH Spread, Odds & Over/Under – Nov 3"),
+        ("ncaaf", "401858509", "Ohio State vs USC Spread, Odds & Over/Under – Oct 31"),
+        ("nba", "401909903", "Celtics vs Magic Spread, Odds & Over/Under – Nov 1"),
+        ("nba", "401909895", "Grizzlies vs Blazers Spread, Odds & Over/Under – Oct 29"),
+        ("nba", "401909893", "Cavaliers vs Hawks Spread, Odds & Over/Under – Oct 29"),
     ]
     leagues = {}
     seen_desc = {}
@@ -390,7 +395,7 @@ def game_title_tests():
         title, desc = SP.game_meta(L, g, gid)
         check(title == want, f"{lg} {gid} title ({title})")
         snippet_ok(title, desc, f"{lg} {gid}", title_books=False)
-        check(title.startswith(f"{SP.title_side(g['away'])} vs ") and "Line" in title, f"{lg} {gid} title leads with the matchup and the page ({title})")
+        check(title.startswith(f"{SP.title_side(g['away'])} vs ") and ("Over/Under" in title or "Spread" in title), f"{lg} {gid} title leads with the matchup and the page ({title})")
         check(SP.title_side(g["away"]) in title and SP.title_side(g["home"]) in title, f"{lg} {gid} title names both teams ({title})")
         if lg in ("ncaaf", "ncaab"):
             check(has_query_words(desc), f"{lg} {gid} description says lines, spreads and odds ({desc})")
@@ -412,7 +417,7 @@ def game_title_tests():
     buffalo["books"] = {"draftkings": {"homeSpread": -3.5, "awaySpread": 3.5, "homeSpreadOdds": -110, "awaySpreadOdds": -110,
                                        "total": 48.5, "overOdds": -110, "underOdds": -110, "homeML": -160, "awayML": 140}}
     lined, lined_desc = SP.game_meta(L, buffalo, "401866454")
-    check(lined == bare_t and "Odds" in lined and "Line" in lined, f"Buffalo title is stable once a line posts ({lined})")
+    check(lined == bare_t and "Odds" in lined and "Over/Under" in lined, f"Buffalo title is stable once a line posts ({lined})")
     check("total 48.5" in lined_desc and all(b in lined_desc for b in BOOKS3), f"Buffalo lined description names the number and the books ({lined_desc})")
     snippet_ok(lined, lined_desc, "Buffalo lined", title_books=False)
     check("Miami OH" in bare_d and "total 48.5" not in bare_d, "Buffalo without a line does not invent a number")
@@ -464,6 +469,21 @@ def game_title_tests():
     # line_cell still scores the home spread only
     cell = SP.line_cell(g, books, {"fanduel": "FanDuel", "draftkings": "DraftKings", "hardrockbet": "Hard Rock"}, "spread")
     check(cell.startswith("BUF -3 ("), f"line_cell unchanged ({cell})")
+    # One book on the row: the cell text has the number and no book name. Florida still blanks it.
+    def one_book(key, name, spread, odds):
+        row = {"homeSpread": spread, "homeSpreadOdds": odds, "awaySpread": -spread, "awaySpreadOdds": odds,
+               "total": 41, "overOdds": odds, "underOdds": odds, "homeML": odds, "awayML": 100}
+        html = SP.line_cell_html(g, {key: row}, {key: name}, "spread")
+        seen = fl_visible_text(f"<td>{html}</td>")
+        return html, seen
+    dk_html, dk_seen = one_book("draftkings", "DraftKings", -3.5, -137)
+    check("-137" not in dk_seen and "-3.5" not in dk_seen and "DraftKings" not in dk_seen, f"single-book DK line is blank in Florida ({dk_seen!r})")
+    check('data-fl="national"' in dk_html and "-137" in dk_html and 'data-fl="only">—</span>' in dk_html, "the DK number stays in the crawlable cell")
+    fd_html, fd_seen = one_book("fanduel", "FanDuel", -2.5, -141)
+    check("-141" not in fd_seen and "-2.5" not in fd_seen and "FanDuel" not in fd_seen, f"single-book FD line is blank in Florida ({fd_seen!r})")
+    check('data-fl="national"' in fd_html and "-141" in fd_html, "the FD number stays in the crawlable cell")
+    hr_html, hr_seen = one_book("hardrockbet", "Hard Rock Bet", -1.5, -118)
+    check("-1.5" in hr_seen and "-118" in hr_seen and "data-fl" not in hr_html, f"a single-book Hard Rock line stays ({hr_seen!r})")
     disagree = {
         "draftkings": {"homeSpread": -4.5, "awaySpread": 4.5, "total": 161.5, "homeML": -180, "awayML": 150},
         "hardrockbet": {"homeSpread": -5.5, "awaySpread": 5.5, "total": 159.5, "homeML": -200, "awayML": 170},
@@ -804,6 +824,50 @@ def wtw_game(**kw):
     return g
 
 
+class _FlVisible(HTMLParser):
+    """Body text a Florida visitor sees once the ls-fl rules hide national copy and DK/FD rows."""
+
+    _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.stack = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self._VOID:
+            return
+        d = {k: (v or "") for k, v in attrs}
+        parent = self.stack[-1] if self.stack else False
+        book = d.get("data-book", "").lower()
+        move = d.get("data-move-book", "").lower()
+        fl = d.get("data-fl", "")
+        hidden = any(k == "hidden" for k, _ in attrs) and fl != "only"
+        hide = parent or hidden or tag in ("script", "style", "head", "noscript") or fl == "national"
+        hide = hide or book in ("draftkings", "fanduel", "espn") or move in ("draftkings", "fanduel", "espn")
+        self.stack.append(hide)
+
+    def handle_endtag(self, tag):
+        if tag in self._VOID:
+            return
+        if self.stack:
+            self.stack.pop()
+
+    def handle_data(self, data):
+        if not self.stack or not self.stack[-1]:
+            self.parts.append(data)
+
+    def handle_startendtag(self, tag, attrs):
+        return
+
+
+def fl_visible_text(page_html):
+    parser = _FlVisible()
+    parser.feed(page_html)
+    parser.close()
+    return " ".join("".join(parser.parts).split())
+
+
 def wtw_clean(notes, what):
     for k, t in notes:
         bad = pv.FORBIDDEN.search(t) or PROMO_RE.search(t) or WTW_ADVICE.search(t)
@@ -840,7 +904,8 @@ def wtw_tests():
     check(SP.wtw_prop(L, "9001") == "CeeDee Lamb went over 65.5 receiving yards in 4 of the last 5 games.", f"wtw hot prop with last-5 rate ({SP.wtw_prop(L, '9001')})")
     wtw_clean(notes + [("prop", SP.wtw_prop(L, "9001"))], "full")
     sec = SP.wtw_section(notes)
-    check(sec.count("<li ") == 4 and 'id="wtw-s"' in sec and ">What to watch</h2>" in sec and "not a prediction" in sec and "ld+json" not in sec, "wtw section: visible list + disclaimer, no JSON-LD")
+    check(sec.count("<li ") == 4 and 'id="wtw-s"' in sec and ">What to watch</h2>" in sec and "not a prediction" not in sec and "ld+json" not in sec, "wtw section: visible list, disclaimer lives in the page note, no JSON-LD")
+    check('class="wtw-gap" data-fl="national"' in sec and 'class="wtw-move" data-fl="national"' in sec and 'class="wtw-inj"' in sec and 'wtw-inj" data-fl' not in sec, "wtw book notes are hidden for Florida; injuries stay")
     # underdog prices: what a $100 bet wins
     g2 = wtw_game(books={"draftkings": {"awayML": 170}, "fanduel": {"awayML": 185}})
     check(SP.wtw_gap(wtw_league("nfl", "football", [g2]), g2) == "Cowboys moneyline: a $100 bet wins $185 at FanDuel vs $170 at DraftKings.", "wtw gap: underdog wording")
@@ -1151,6 +1216,20 @@ def state_unit_tests():
     check(re.search(re.escape(SP.HOME_START) + re.escape(SP.HOME_END), home), "homepage markers stay empty in the committed file")
     for slug in ("florida", "new-york", "new-jersey", "pennsylvania", "illinois", "ohio", "michigan", "arizona", "colorado", "north-carolina", "virginia", "massachusetts", "states"):
         check(f'href="{slug}/"' in home, f"homepage links {slug}/")
+    me, pa = doc["states"]["ME"], doc["states"]["PA"]
+    me_legal = fl_visible_text(f'<p>{SP.fl_answer(SP.legal_copy(doc, "ME", me), doc, me)}</p>')
+    check("Books we compare." not in me_legal and "DraftKings" not in me_legal and "FanDuel" not in me_legal, f"Maine status is a full sentence ({me_legal})")
+    check(me_legal.startswith("Online sports betting is legal in Maine.") and "Last verified" in me_legal, f"Maine keeps the legal status ({me_legal})")
+    pa_legal = fl_visible_text(f'<p>{SP.fl_answer(SP.legal_copy(doc, "PA", pa), doc, pa)}</p>')
+    check("Books we compare: BetMGM." in pa_legal and "DraftKings" not in pa_legal and "FanDuel" not in pa_legal, f"Pennsylvania keeps BetMGM only ({pa_legal})")
+    for code, st in (("ME", me), ("PA", pa)):
+        for q, a in SP.state_faqs(doc, code, st):
+            seen = fl_visible_text(f"<dd>{SP.fl_answer(a, doc, st)}</dd>")
+            check("DraftKings" not in seen and "FanDuel" not in seen, f"{code} FAQ names no other book ({q}: {seen})")
+            check("lists the books we compare." not in seen and "among BetMGM" not in seen, f"{code} FAQ sentence is complete ({q}: {seen})")
+    css = (ROOT / "site" / "assets" / "styles.css").read_text()
+    check('html.ls-fl li[data-fl="only"]{display:list-item!important}' in css and 'html.ls-fl li[data-fl="only"]{display:list-item!important}' in home, "Florida fallback list item stays a list item")
+    check("html.ls-fl .sx-game>.pv-lead" in css and "html.ls-fl #app>.pv-lead" in css, "Florida game lead is not clamped to two lines")
 
 
 def _prop_league(players, games, props_by_game, now):
@@ -1195,7 +1274,7 @@ def snippet_copy_tests():
     titles, descs = {}, {}
     for pid in players:
         title, desc = SP.player_meta(L, pid)
-        snippet_ok(title, desc, f"player {players[pid]['n']} {players[pid]['ta']}")
+        snippet_ok(title, desc, f"player {players[pid]['n']} {players[pid]['ta']}", title_books=False)
         check(players[pid]["n"] in title or SP.short_person(players[pid]["n"]) in title, f"{pid} title names the player ({title})")
         check(players[pid]["ta"] in title or players[pid]["ta"] in desc, f"{pid} names the team ({title} / {desc})")
         titles.setdefault(title, []).append(pid)
@@ -1203,7 +1282,7 @@ def snippet_copy_tests():
     check(all(len(v) == 1 for v in titles.values()), f"prop titles unique ({[v for v in titles.values() if len(v) > 1]})")
     check(all(len(v) == 1 for v in descs.values()), f"prop descriptions unique ({[v for v in descs.values() if len(v) > 1]})")
     jt, jd = SP.player_meta(L, "1")
-    check(jt == "Josh Jacobs (GB) Props: DK, FD & HR (Oct 29) | LineSmart", f"Josh Jacobs title ({jt})")
+    check(jt == "Josh Jacobs Props: Lines & Last-5 Results – Oct 29", f"Josh Jacobs title ({jt})")
     check(jd.startswith("Compare Josh Jacobs (GB) NFL props for Panthers at Packers on Thu, Oct 29 across DraftKings, FanDuel and Hard Rock Bet."), f"Josh Jacobs description ({jd})")
     check("Rushing yards 68.5" in jd and "best bet" not in jd.lower(), "Josh Jacobs description states the posted line")
     long_t, long_d = SP.player_meta(L, "3")
@@ -1340,7 +1419,7 @@ def sitemap_game_guard_tests():
         urls = check_sitemap_files(site, "with a line")
         fin_ym = SP.day_et(pv.parse_dt(past["date"]))[:7]
         check(SP.BASE_URL + ore_path in urls and SP.BASE_URL + fin_path in urls, "lined game and final are in the sitemap")
-        check(SP.BASE_URL + ore_path in (site / "sitemap-live.xml").read_text(), "upcoming game is in sitemap-live, not invented early")
+        check(SP.BASE_URL + ore_path in (site / "sitemap-upcoming.xml").read_text(), "a game inside 72 hours is in sitemap-upcoming, not invented early")
         check(SP.BASE_URL + fin_path in (site / f"sitemap-games-ncaaf-{fin_ym}.xml").read_text(), f"final is in sitemap-games-{fin_ym}")
         check("ucla-bruins" not in SP.read_sitemaps(site) and "ucla-bruins" not in (site / "ncaaf" / "index.html").read_text(),
               "no-line game is absent from the sitemap and the hub")
@@ -1487,6 +1566,7 @@ def sitemap_trim_tests():
 def logo_and_cap_tests():
     class _L:
         lg, hub, base_url = "nfl", "nfl/", SP.BASE_URL
+        generated = pv.parse_dt("2026-10-26T00:00:00Z")
         players = {
             "1": {"path": "nfl/props/josh-allen/", "p": {"n": "Josh Allen", "ta": "BUF"}},
             "2": {"path": "nfl/props/patrick-mahomes/", "p": {"n": "Patrick Mahomes", "ta": "KC"}},
@@ -1771,7 +1851,7 @@ def schedule_retirement_tests():
         dodgers = {"id": "19", "name": "Los Angeles Dodgers", "abbr": "LAD", "short": "Dodgers", "score": 4, "winner": True}
         _write_index(site, "nfl", nfl_games(45), "football")
         _write_index(site, "mlb", [
-            mlb_final("ws", brewers, rays, books, now - timedelta(days=20)),
+            mlb_final("ws", brewers, rays, books, now - timedelta(days=10)),
             mlb_final("thin", yankees, dodgers, None, now - timedelta(days=19)),
         ], "baseball")
         SP.build(site, site / "data", now, archive_dir=arch)
@@ -1950,7 +2030,104 @@ def ufc_public_html_tests():
     check("DraftKings" not in SP.hub_lead(L, 2) and "FanDuel" not in SP.hub_lead(L, 2), "UFC hub lead names no out-of-state book")
 
 
+def seo_batch_tests():
+    """Titles stay, sitemap predicates, Florida preview scope, box store, methodology text."""
+    now = pv.parse_dt("2026-12-14T18:00:00Z")
+    g = {"id": "g1", "date": "2026-12-01T18:00:00Z", "state": "pre",
+         "away": {"id": "a", "name": "Buffalo Bills", "short": "Bills", "abbr": "BUF"},
+         "home": {"id": "h", "name": "Green Bay Packers", "short": "Packers", "abbr": "GB"}}
+    store = {"games": {
+        "g1": {"d": "2026-12-20T18:00:00Z", "h": "h", "a": "a", "sp": -3},
+        "old": {"d": "2026-10-04T17:00:00Z", "h": "h", "a": "a", "hs": 27, "as": 24, "sp": -3, "tot": 47.5},
+        "later": {"d": "2026-12-20T18:00:00Z", "h": "h", "a": "a", "hs": 10, "as": 7, "sp": -3},
+        "blank": {"d": "2026-11-01T17:00:00Z", "h": "h", "a": "a", "sp": -7},
+    }}
+    rows = SP.SC.meetings(store, g)
+    check(len(rows) == 1 and rows[0].get("d", "").startswith("2026-10-04"), f"earlier meeting skips this game, a later date, and a row with no score ({rows})")
+    check(not SP.SC.noline_prop_old(now, "2026-12-01T00:00:00Z", False), "a no-line prop inside 21 days stays indexable")
+    check(SP.SC.noline_prop_old(now, "2026-11-01T00:00:00Z", False), "a no-line prop older than 21 days is the shared noindex predicate")
+    check(not SP.SC.noline_prop_old(now, None, False), "a no-line prop with no date is not guessed into noindex")
+    check(SP.SC.finished_sitemap_old(now, "2026-11-01T18:00:00Z", True), "a final older than 14 days leaves the sitemap")
+    check(not SP.SC.finished_sitemap_old(now, "2026-12-10T18:00:00Z", True), "a final inside 14 days stays in the sitemap")
+    check(SP.SC.upcoming_soon(now, "2026-12-16T18:00:00Z", False, False), "a game inside 72 hours is upcoming-sitemap")
+    check(not SP.SC.upcoming_soon(now, "2026-12-20T18:00:00Z", False, False), "a game past 72 hours stays in the live sitemap")
+    books = {
+        "draftkings": {"homeSpread": -3.5, "awaySpread": 3.5, "homeML": -150, "awayML": 130, "total": 47.5, "homeSpreadOpen": -2.5},
+        "fanduel": {"homeSpread": -3, "awaySpread": 3, "homeML": -140, "awayML": 120, "total": 47},
+        "hardrockbet": {"homeSpread": -3, "awaySpread": 3, "homeML": -145, "awayML": 125, "total": 47},
+    }
+    game = dict(g, books=books, state="pre")
+    national, florida = SP.SC.game_facts("nfl", "football", game, {}, {}, None, {}, {})
+    check("DraftKings" in national and "FanDuel" in national, f"national preview can name the books ({national[:120]})")
+    fl_only, _same = SP.SC.game_facts("nfl", "football", game, {}, {}, None, {}, {}, books=("hardrockbet",))
+    check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", fl_only), f"Florida-scoped preview names no other book ({fl_only})")
+    check("Hard Rock Bet" in fl_only or fl_only == "", f"Florida-scoped preview uses Hard Rock Bet or says nothing ({fl_only[:80]})")
+    page = SP.SC.methodology_article()
+    check("(NFL: consensus closing line from nflverse)" in page, "methodology names the nflverse closing line")
+    check("contact.html" in page and "DraftKings" not in page and "FanDuel" not in page and "free bet" not in page.lower() and "Florida-based" not in page, "methodology is the Florida text with a contact link")
+    check("Past results, not predictions." in page, "methodology keeps the past-results line")
+    alerts = SP.SC.alerts_article()
+    check("Get line alerts on your phone" in alerts and "Add to Home Screen" in alerts and "On Android" in alerts and "On a computer" in alerts and "Turn notifications off" in alerts and "Today's games" in alerts and "this line" not in alerts and "DraftKings" not in alerts and "FanDuel" not in alerts and "free bet" not in alerts.lower() and "For adults 21+." in alerts, "alerts page is the phone how-to and does not name a book")
+    check("For adults 21+." in SP.SC.PAGE_NOTE, "the in-content note still says For adults 21+.")
+    shown = SP.fl_visible("NFL lines from DraftKings, Hard Rock Bet and FanDuel tonight.")
+    check('data-fl="national"' in shown and 'data-fl="only">Hard Rock Bet' in shown and shown.count("tonight") == 1 and "DraftKings" in shown, "hub intros keep every book once and swap the list for Florida")
+    check(SP.market_label(type("L", (), {"markets": {}})(), "rush_yds") == "Rushing yards" and SP.market_label(type("L", (), {"markets": {}})(), "anytime_td") == "Anytime touchdown", "prop keys get human labels")
+    check(SP.SC._clean("All listed books have the spread as a pick'em.") == "All listed books have the spread as a pick'em.", "pick'em is not treated as a free bet")
+    check(SP.SC._clean("Take the free bet.") == "", "free bet is still dropped")
+    store = {"games": {
+        "a": {"d": "2026-09-01T17:00:00Z", "h": "21", "a": "6", "hs": 24, "as": 17, "sp": -3.0, "tot": 40},
+        "b": {"d": "2026-10-01T17:00:00Z", "h": "6", "a": "21", "hs": 10, "as": 27, "sp": 3.0, "tot": 44},
+        "later": {"d": "2026-11-01T17:00:00Z", "h": "21", "a": "6", "hs": 30, "as": 0, "sp": -7.0, "tot": 41},
+    }}
+    recap_game = {"state": "post", "date": "2026-10-20T17:00:00Z", "home": {"id": "21", "short": "Eagles", "score": 20, "name": "Philadelphia Eagles"}, "away": {"id": "6", "short": "Cowboys", "score": 17, "name": "Dallas Cowboys"},
+                  "books": {"draftkings": {"homeSpread": -3.5, "homeSpreadOpen": -2.5, "total": 44}, "hardrockbet": {"homeSpread": -3, "total": 44.5}}}
+    recap = SP.SC.recap_html("nfl", "football", recap_game, None, None, store)
+    check("opened -2.5 and closed -3.5 at DraftKings" in recap and "closed -3 at Hard Rock Bet" in recap, "recap says opened and closed, and keeps a Hard Rock Bet sentence")
+    check("Eagles 2-0 ATS" in recap and "Cowboys 0-2 ATS" in recap and "3-0" not in recap, f"ATS is through this game, not later results ({recap})")
+    same = SP.SC.closing_phrase_html({"home": {"id": "21"}, "books": {"draftkings": {"homeSpread": -3}, "hardrockbet": {"homeSpread": -3}}}, "21")
+    check('data-book="draftkings"' in same and 'data-fl="only"' in same and "Hard Rock Bet" in same, "a matching Hard Rock close hides DraftKings before the lookup")
+    class _IntroL:
+        lg, kind = "nfl", "football"
+        def is_final(self, game):
+            return game.get("state") == "post"
+    intro_g = {
+        "id": "1", "state": "pre", "date": "2026-12-13T18:00:00Z",
+        "away": {"id": "2", "name": "Buffalo Bills", "short": "Bills", "abbr": "BUF"},
+        "home": {"id": "9", "name": "Green Bay Packers", "short": "Packers", "abbr": "GB"},
+        "books": {
+            "draftkings": {"homeSpread": -2.5, "awaySpread": 2.5, "total": 51.5, "homeML": -140, "awayML": 120},
+            "hardrockbet": {"homeSpread": -3, "awaySpread": 3, "total": 50.5, "homeML": -145, "awayML": 125},
+        },
+        "odds": {"provider": "DraftKings", "homeSpread": -2.5, "total": 51.5, "homeML": -140, "awayML": 120},
+        "move": {"book": "draftkings", "spread": {"open": -3, "cur": -2.5}, "total": {"open": 52, "cur": 51.5}},
+    }
+    intro_html = SP.game_intro_html(_IntroL(), intro_g, "1")
+    intro_only = re.search(r'data-fl="only">(.*?)</span>', intro_html)
+    check(intro_only and "DraftKings" in intro_html and "Hard Rock Bet" in intro_only.group(1), "game lead keeps DraftKings for crawlers and Hard Rock Bet for Florida")
+    check(intro_only and "DraftKings" not in intro_only.group(1) and "FanDuel" not in intro_only.group(1) and "2.5" not in intro_only.group(1) and "51.5" not in intro_only.group(1), f"Florida game lead has no DraftKings name or price ({intro_only.group(1) if intro_only else intro_html})")
+    dk_only = dict(intro_g, books={"draftkings": intro_g["books"]["draftkings"]})
+    dk_html = SP.game_intro_html(_IntroL(), dk_only, "1")
+    dk_only_span = re.search(r'data-fl="only">(.*?)</span>', dk_html)
+    check(dk_only_span and "DraftKings" not in dk_only_span.group(1) and "2.5" not in dk_only_span.group(1) and "51.5" not in dk_only_span.group(1) and "Confirm the line" in dk_only_span.group(1), "a DraftKings-only lead uses neutral Florida wording")
+    prev = SP.SC.preview_html("DraftKings has the Bills as a 2.5-point favorite. The Bills and the Packers meet Sunday.", "")
+    shown_prev = re.sub(r'<span data-fl="national">.*?</span>', "", prev)
+    check("DraftKings" in prev and "DraftKings" not in shown_prev and "2.5" not in shown_prev, "game preview hides the DraftKings sentence in Florida")
+    tmp = Path(tempfile.mkdtemp(prefix="seobox-"))
+    try:
+        box = {"away": {"abbr": "BUF", "stats": [{"label": "Total yards", "value": "300"}]}, "home": {"abbr": "GB", "stats": [{"label": "Total yards", "value": "280"}]}}
+        check(SP.SC.store_box(tmp, "nfl", "1", g, box) and not SP.SC.store_box(tmp, "nfl", "1", g, {"away": {}}), "a stored box is not overwritten")
+        check(not SP.SC.store_box(tmp, "ncaab", "2", g, box), "NCAAB boxes are not stored")
+        html = SP.SC.box_html(SP.SC.load_stored_box(tmp, "nfl", "1", g), g["away"], g["home"])
+        check("Total yards" in html and "300" in html and "280" in html, "box html matches the stored compact box")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    ids = SP.SC.fbs_ids({"groups": [{"divisions": [{"teams": [{"id": "1"}, {"id": "2"}]}]}]})
+    check(ids == {"1", "2"}, f"FBS ids come from the standings teams ({ids})")
+    check(SP.SC.fbs_ids({}) is None, "missing standings does not noindex every NCAAF team")
+
+
 def main():
+    seo_batch_tests()
     home_order_tests()
     ncaab_ahead_tests()
     ufc_public_html_tests()
@@ -2142,6 +2319,15 @@ def main():
             check(any(s.endswith("assets/app.js") for s in d.scripts), f"{rel}: loads the app JS")
             check(d.meta.get("_base") == "../" * rel.count("/"), f"{rel}: <base> points at the site root")
             check("21+" in h and "1-800-GAMBLER" in h, f"{rel}: 21+ and 1-800-GAMBLER")
+            if 'class="note pv-upd"' in h:
+                check("For adults 21+." in h, f"{rel}: in-content 21+ line")
+            if d.body.get("data-page") == "game":
+                for chunk in re.findall(r'data-fl="only">(.*?)</span>', h):
+                    plain = re.sub(r"<[^>]+>", " ", html.unescape(chunk))
+                    check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", plain), f"{rel}: Florida game copy names no other book")
+            seen = fl_visible_text(h)
+            hit = FL_OTHER_BOOK.search(seen)
+            check(not hit, f"{rel}: Florida-visible text names no other book ({hit and hit.group(0)})")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)
@@ -2493,7 +2679,7 @@ def main():
                 h = (site / rel / "index.html").read_text()
                 d = parse(h)
                 desc = d.meta.get("description") or ""
-                snippet_ok(d.title, desc, rel)
+                snippet_ok(d.title, desc, rel, title_books=False)
                 check(d.meta.get("og:title") == d.title == d.meta.get("twitter:title"), f"{rel}: og/twitter title")
                 check(d.meta.get("og:description") == desc == d.meta.get("twitter:description"), f"{rel}: og/twitter description")
                 check("21+" in h and "1-800-GAMBLER" in h, f"{rel}: 21+ and helpline stay on the prop page")
@@ -2502,7 +2688,7 @@ def main():
         check(not dupes, f"upcoming game and prop descriptions are unique ({dupes[:2]})")
         nfl_t = [parse((site / r / "index.html").read_text()).title for r in man["g"].get("nfl", {}).values()]
         pre_t = [x for x in nfl_t if "Final Score" not in x and "Result" not in x and "Canceled" not in x and "Postponed" not in x]
-        check(pre_t and all(DATE_RE.search(x) and "Odds" in x and "Line" in x for x in pre_t), f"NFL upcoming titles name the date, odds and line movement ({pre_t[:2]})")
+        check(pre_t and all(DATE_RE.search(x) and "Odds" in x and "Over/Under" in x for x in pre_t), f"NFL upcoming titles name the date, odds and over/under ({pre_t[:2]})")
         check(all("Final Score" in x or "Result" in x or "Canceled" in x or "Postponed" in x or "Odds" in x for x in nfl_t), f"NFL titles are a result or odds ({[x for x in nfl_t if 'Odds' not in x and 'Final' not in x and 'Result' not in x][:2]})")
         check(SP.and_list(["Hard Rock", "DraftKings", "FanDuel"]) == "Hard Rock, DraftKings and FanDuel" and SP.and_list(["FanDuel"]) == "FanDuel", "and_list()")
         g0 = {"odds": {"provider": "DraftKings", "homeML": -150, "awayML": 130}, "books": {}}
@@ -2615,12 +2801,10 @@ def main():
             man3 = json.loads((d2 / "pages.json").read_text())
             check(man3["g"]["nfl"].get(g["id"]) == path and (site2 / path / "index.html").exists(), "game page never pruned")
             check(g["id"] in json.loads((arch / "games-nfl.json").read_text()), "archive never pruned")
-            check(SP.BASE_URL + path in SP.read_sitemaps(site2), "old final stays in the sitemap")
-            lm_after = None
-            for pth in (site2).glob("sitemap-*.xml"):
-                for u in ET.fromstring(pth.read_text().encode()).findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url"):
-                    if u.find("{http://www.sitemaps.org/schemas/sitemap/0.9}loc").text == SP.BASE_URL + path:
-                        lm_after = u.find("{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod").text
+            check(SP.BASE_URL + path not in SP.read_sitemaps(site2), "a final older than 14 days leaves the sitemap")
+            old_html = (site2 / path / "index.html").read_text()
+            check("noindex" not in old_html, "a final older than 14 days stays indexable")
+            lm_after = ((json.loads((arch / "state.json").read_text()).get("finals") or {}).get(path) or [None, None])[1]
             check(lm_before and lm_before == lm_after, f"finished lastmod frozen when the score and closing line do not change ({lm_before} -> {lm_after})")
             home_rel = man3["t"]["nfl"][str(g["home"]["id"])]
             th = (site2 / home_rel / "index.html").read_text()
@@ -2667,13 +2851,9 @@ def main():
             if "islam-makhachev" in rel:
                 check("won by Decision - Unanimous in round 5 at 5:00" in page and "won by in round" not in page, "fighter page uses the stored finish method")
                 check(noindex and "nofollow" not in page and not listed, "a fighter with no upcoming bout is noindex, follow and off the sitemap")
-            if noindex:
-                no_book += 1
-                check(not listed, f"{rel}: noindex fighter is not in sitemap-core")
-            else:
-                booked += 1
-                check(listed, f"{rel}: booked fighter stays in sitemap-core")
-        check(booked >= 1 and no_book >= 1, f"ufc fixture splits booked and unbooked fighters ({booked} booked, {no_book} noindex)")
+            check(noindex and not listed, f"{rel}: every UFC fighter page is noindex, follow and off the sitemap")
+            no_book += 1
+        check(no_book == len(fighter_pages) and no_book >= 1, f"every UFC fighter page is noindex ({no_book})")
         for rel in fights:
             fev = event_ld_ok(rel, (site4 / rel / "index.html").read_text(), "ufc", "game")
             check(fev and (fev.get("isPartOf") or {}).get("url", "").startswith(SP.BASE_URL + "ufc/events/"), f"{rel}: fight links its card (isPartOf)")

@@ -98,7 +98,7 @@ jobs:
             git -C _history checkout -q --orphan data-history
             git -C _history rm -rfq --ignore-unmatch .
           fi
-          mkdir -p _history/history _history/odds _history/rosters _history/matchups _history/weather _history/advstats _history/health
+          mkdir -p _history/history _history/odds _history/rosters _history/matchups _history/weather _history/advstats _history/health _history/box
           ls -la _history/history _history/odds _history/rosters _history/matchups _history/weather _history/advstats
 
       - name: Set up Python
@@ -212,10 +212,14 @@ jobs:
         env:
           ARCHIVE_DIR: ${{ steps.hist.outcome == 'success' && '_history/pages' || '' }}
           RELIABILITY_DIR: ${{ steps.hist.outcome == 'success' && '_history/health' || '' }}
+          ADV_CACHE_DIR: ${{ steps.hist.outcome == 'success' && '_history/advstats' || '' }}
+          BOX_CACHE_DIR: ${{ steps.hist.outcome == 'success' && '_history/box' || '' }}
+          LINE_HISTORY_DIR: ${{ steps.hist.outcome == 'success' && '_history/history' || '' }}
           LINE_SNAP_DIR: .linehist-snap
         run: |
           python scripts/seo_pages.py
           if [ -d _history/pages ]; then rm -rf .linehist-snap/_pages && mkdir -p .linehist-snap && cp -r _history/pages .linehist-snap/_pages; fi
+          if [ -d _history/box ]; then rm -rf .linehist-snap/_box && mkdir -p .linehist-snap && cp -r _history/box .linehist-snap/_box; fi
 
       # The sitemap this run deploys, for the indexnow job. Only when the SEO build ran with the archive, so each
       # page's lastmod is the stored content-change date (not "now") and the diff stays small.
@@ -256,7 +260,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           msg="line history snapshot $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})"
-          git add -A history odds rosters matchups weather advstats health $( [ -d pages ] && echo pages )
+          git add -A history odds rosters matchups weather advstats health box $( [ -d pages ] && echo pages )
           if git diff --cached --quiet; then echo "No history changes."; exit 0; fi
           git commit -qm "$msg"
           for i in 1 2 3 4 5; do
@@ -275,8 +279,9 @@ jobs:
             if [ -d ../.linehist-snap/_weather ]; then python3 ../scripts/merge_pages_snapshot.py --src ../.linehist-snap/_weather --dst weather; fi
             if [ -d ../.linehist-snap/_adv ]; then python3 ../scripts/merge_pages_snapshot.py --src ../.linehist-snap/_adv --dst advstats; fi
             if [ -d ../.linehist-snap/_pages ]; then python3 ../scripts/merge_pages_snapshot.py --src ../.linehist-snap/_pages --dst pages; fi
+            if [ -d ../.linehist-snap/_box ]; then python3 ../scripts/merge_pages_snapshot.py --src ../.linehist-snap/_box --dst box; fi
             if [ -f ../.linehist-snap/reliability.json ]; then python3 ../scripts/merge_pages_snapshot.py --health --src ../.linehist-snap/reliability.json --dst health; fi
-            git add -A history odds rosters matchups weather advstats health $( [ -d pages ] && echo pages )
+            git add -A history odds rosters matchups weather advstats health box $( [ -d pages ] && echo pages )
             if git diff --cached --quiet; then echo "Nothing left to push."; exit 0; fi
             git commit -qm "$msg"
           done
@@ -404,8 +409,11 @@ jobs:
     needs: build
     if: ${{ needs.build.result == 'success' && needs.build.outputs.data_ok == 'success' && needs.build.outputs.seo_ok == 'success' && github.event_name == 'push' && !startsWith(github.event.head_commit.message || '', 'Publish pages data ') }}
     runs-on: ubuntu-latest
-    # Two 5-minute deploy attempts, the waits, and the live check need more than the old 15.
-    timeout-minutes: 25
+    # Two 10-minute deploy attempts (600000 ms), the 15s + 30s waits, and the 4-minute
+    # live check are 24.75 minutes. Checkout and the artifact download sit in the
+    # remaining slack. 35 keeps the same ~10 minutes of slack the old 25-minute job
+    # had around two 5-minute attempts.
+    timeout-minutes: 35
     # Pages deploy needs pages + id-token (OIDC). Checkout and the proof artifact need contents and actions.
     # No job-level concurrency here: a skipped deploy on a refresh must not hold pages-live, or it would
     # deadlock the publish run this workflow is waiting on. The workflow group already keeps a push deploy
@@ -429,7 +437,7 @@ jobs:
           path: _proof
 
       # upload-pages-artifact can finish before the github-pages artifact is listed, and a deploy
-      # can sit in syncing_files until the action's own timeout. Wait, cap each try at 5 minutes,
+      # can sit in syncing_files until the action's own timeout. Wait, cap each try at 10 minutes,
       # and try once more. A green step is still not the signal; the live check below is.
       - name: Wait for the Pages artifact to be listed
         run: sleep 15
@@ -439,7 +447,7 @@ jobs:
         continue-on-error: true
         uses: actions/deploy-pages@v5
         with:
-          timeout: 300000
+          timeout: 600000
 
       - name: Wait before retrying the Pages deployment
         if: steps.deployment.outcome == 'failure'
@@ -450,7 +458,7 @@ jobs:
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
-          timeout: 300000
+          timeout: 600000
 
       - name: Fail if both Pages deployments failed
         if: always() && steps.deployment.outcome == 'failure' && steps.deploy_retry.outcome != 'success'
@@ -558,8 +566,9 @@ jobs:
   publish:
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.publish_run_id || '') != '' }}
     runs-on: ubuntu-latest
-    # Two 5-minute deploy attempts, the waits, the artifact upload, and the live check.
-    timeout-minutes: 25
+    # Same budget as the push deploy job: two 10-minute attempts, waits, upload, and
+    # the 4-minute live check. 24.75 minutes of capped steps, plus upload and checkout.
+    timeout-minutes: 35
     permissions:
       actions: read
       contents: read
@@ -593,7 +602,7 @@ jobs:
           path: site
 
       # upload-pages-artifact can finish before the github-pages artifact is listed, and a deploy
-      # can sit in syncing_files until the action's own timeout. Wait, cap each try at 5 minutes,
+      # can sit in syncing_files until the action's own timeout. Wait, cap each try at 10 minutes,
       # and try once more. A green step is still not the signal; the live check below is.
       - name: Wait for the Pages artifact to be listed
         run: sleep 15
@@ -603,7 +612,7 @@ jobs:
         continue-on-error: true
         uses: actions/deploy-pages@v5
         with:
-          timeout: 300000
+          timeout: 600000
 
       - name: Wait before retrying the Pages deployment
         if: steps.deployment.outcome == 'failure'
@@ -614,7 +623,7 @@ jobs:
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
-          timeout: 300000
+          timeout: 600000
 
       - name: Fail if both Pages deployments failed
         if: always() && steps.deployment.outcome == 'failure' && steps.deploy_retry.outcome != 'success'

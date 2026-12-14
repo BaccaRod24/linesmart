@@ -503,10 +503,18 @@
   }
 
   // ---------- live scores: hero, box score, poller wiring
-  function heroMid(g) {
-    if (heldGame(g)) return `<div class="lv-mid"><div class="when">${esc(heldText(g))}</div></div>`;
-    const s = g.live && g.state === "in" && g.live.situation, lp = s && s.lastPlay;
-    return `<div class="lv-mid"><div class="score">${esc(g.away.score)} – ${esc(g.home.score)}</div><div class="when${g.state === "in" ? " is-live" : ""}">${g.state === "in" ? '<span class="live-dot"></span>' : ""}${esc(g.statusDetail || "")}</div>${sitLine(g)}${lp ? `<div class="where lv-lp" title="Last play">${esc(lp)}</div>` : ""}</div>`;
+  function stripLogo(t) {
+    if (!t || !t.logo) return "";
+    const px = 40, set = logoSet(t.logo, px);
+    return `<img class="logo" src="${esc(logoSrc(t.logo, px))}"${set ? ` srcset="${esc(set)}" sizes="40px"` : ""} alt="" width="40" height="40" onerror="this.style.visibility='hidden'">`;
+  }
+  // B2 score strip. Weather pill is the existing chip. No sportsbook names or prices.
+  function scoreStrip(g, kind, lg) {
+    const S = window.ScoreStrip;
+    if (!S || !g) return "";
+    const held = heldGame(g);
+    const wx = window.LSWeather && !held && g.weather ? window.LSWeather.chip(g) : "";
+    return S.html(g, { lg, kind: kind || "", tz: TZ, tzLabel: TZL, weather: wx, logo: stripLogo, finalLabel: FINAL_LBL, held, heldText: held ? heldText(g) : "" });
   }
   const REG_PERIODS = { football: 4, basketball: 4, hockey: 3, soccer: 2, baseball: 9 };
   function liveBoxHtml(box, A, H, kind, g, lg) {
@@ -538,7 +546,7 @@
       for (const k of keys) {
         const [lg] = k.split("/"), T = TILES[k];
         if (T) app.querySelectorAll(`a.game[href="#/g/${k}"], a.game[data-h="#/g/${k}"]`).forEach(el => { const w = el.parentElement && el.parentElement.classList.contains("gwrap") ? el.parentElement : el; w.outerHTML = gameTile(T.g, lg, T.kind, T.home); });   // a pre-game tile wrapped with its alert bell (and home props/stats links) is replaced whole
-        if (sum && k === `${sum.lg}/${sum.id}`) { const m = app.querySelector(".match .lv-mid"); if (m) m.outerHTML = heroMid(liveG(sum.lg, sum.g)); }
+        if (sum && k === `${sum.lg}/${sum.id}`) { const m = app.querySelector(".match.sb2"); if (m) m.outerHTML = scoreStrip(liveG(sum.lg, sum.g), sum.kind, sum.lg); }
       }
     };
     L.watch({
@@ -1040,17 +1048,9 @@
     });
   }
   function renderBoxMatch(key, id, backName, g, kind, box) {
-    const H = g.home || {}, A = g.away || {};
-    const mid = g.state === "pre"
-      ? `<div class="vs">${g.neutral ? "VS" : "AT"}</div><div class="when">${g.date ? fullET(g.date) : ""}</div>`
-      : heroMid(g);
     app.innerHTML = `<a class="back" href="#/l/${key}">← ${esc(backName)}</a>
       ${gameJump(key, id, "box", g.state === "post" || box ? "post" : g.state, g)}
-      <div class="match" style="--ca:${teamColor(A, "#334155")};--ch:${teamColor(H, "#475569")}">
-        <div class="mteam">${logo(A, "mlogo")}<div><div class="nm">${A.id ? `<a class="tlink" href="#/t/${key}/${esc(A.id)}">${esc(A.name || A.abbr || "")}</a>` : esc(A.name || A.abbr || "")}</div><div class="rec">${esc(A.record || "—")}</div></div></div>
-        <div class="mmid">${mid}<div class="where">${esc([g.venue, g.city].filter(Boolean).join(", "))}</div></div>
-        <div class="mteam home">${logo(H, "mlogo")}<div><div class="nm">${H.id ? `<a class="tlink" href="#/t/${key}/${esc(H.id)}">${esc(H.name || H.abbr || "")}</a>` : esc(H.name || H.abbr || "")}</div><div class="rec">${esc(H.record || "—")}</div></div></div>
-      </div>
+      ${scoreStrip(g, kind, key)}
       <div id="boxRoot">${boxHtml(key, g, kind, box)}</div>`;
     wireBox(document.getElementById("boxRoot"));
     window.scrollTo(0, 0);
@@ -1159,21 +1159,12 @@
     if (focus === "box" && kind !== "mma") { await showBox(key, id, idx.league.full, g0, g, det, kind); releaseAppBox(); return; }
     const H = g.home, A = g.away;
     const held = heldGame(g);
-    const mid = held
-      ? `<div class="vs">${g.neutral ? "VS" : "AT"}</div><div class="when">${esc(heldText(g))}</div>`
-      : g.state === "pre"
-      ? `<div class="vs">${g.neutral ? "VS" : "AT"}</div><div class="when">${fullET(g.date)}</div>`
-      : heroMid(g);
     const showSeo = (g.state === "pre" || g.state === "in") && PAGE_ROUTE === `g/${key}/${id}`;
     const seoH1 = showSeo ? PAGE_H1 : "";
     const seoLead = showSeo ? PAGE_LEAD : "";
     let html = `<a class="back" href="#/l/${key}">← ${esc(idx.league.full)}</a>${previewLink(key, g, "back pv-back")}
       ${seoH1}${gameJump(key, id, focus, g.state, g)}${focus === "props" ? propsPane(key, g) : ""}${focus === "stats" ? `<div class="section-title" id="stats">Team &amp; matchup stats</div>` : ""}
-      <div class="match" style="--ca:${teamColor(A, "#334155")};--ch:${teamColor(H, "#475569")}">
-        <div class="mteam">${logo(A, "mlogo")}<div><div class="nm">${A.rank ? `<span class="rk" style="color:var(--warn)">#${A.rank} </span>` : ""}<a class="tlink" href="#/t/${key}/${A.id}">${esc(A.name)}</a></div><div class="rec">${esc(A.record || "—")} · Away ${esc(A.awayRecord || "—")}${formDots(A.form)}</div></div></div>
-        <div class="mmid">${mid}<div class="where">${esc([g.venue, g.city].filter(Boolean).join(", "))}${g.neutral ? " (neutral)" : ""}</div><div class="where">${esc(g.broadcasts.join(", "))}</div>${g.note ? `<div class="where">${esc(g.note)}</div>` : ""}${window.LSWeather && g.state !== "post" && g.weather ? `<div class="where wx-where">${window.LSWeather.chip(g)}</div>` : ""}</div>
-        <div class="mteam home">${logo(H, "mlogo")}<div><div class="nm">${H.rank ? `<span class="rk" style="color:var(--warn)">#${H.rank} </span>` : ""}<a class="tlink" href="#/t/${key}/${H.id}">${esc(H.name)}</a></div><div class="rec">${esc(H.record || "—")} · Home ${esc(H.homeRecord || "—")}${formDots(H.form)}</div></div></div>
-      </div>${seoLead}${staleNote(g0.stale, "game details")}`;
+      ${scoreStrip(g, kind, key)}${seoLead}${staleNote(g0.stale, "game details")}`;
     if (focus !== "stats" && PAGE_WTW && g.state === "pre" && PAGE_ROUTE === `g/${key}/${id}`) html += PAGE_WTW;
 
     const wireLive = () => startLive([liveRef(key, g0)], { lg: key, id: String(g0.id), g: g0, A, H, kind });
@@ -2613,7 +2604,7 @@
     Promise.resolve(route()).then(() => window.scrollTo(0, y));
   });
   // helpers shared with the My Bets tracker (assets/bets.js)
-  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, gameTile, lineMoveSection, gameJump, oddsPullAt, oddsStaleAfterMin, oddsIsStale, paintOddsStamp, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
+  window.LSApp = { previewHref, previewLink, esc, fmt, timeET, fullET, getJSON, LG, renderTabs, lgName, meta: () => META, pages: () => PAGES, nav: () => NAV, espn, crest, notAvail, sidx, rosterHolds, linesCard, booksCard, booksGrid, teamRow, gameTile, lineMoveSection, gameJump, scoreStrip, oddsPullAt, oddsStaleAfterMin, oddsIsStale, paintOddsStamp, tile: (lg, id) => TILES[`${lg}/${id}`] || null };
   // "/" opens search from anywhere (unless typing in a field)
   document.addEventListener("keydown", e => {
     if (e.key === "/" && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) {

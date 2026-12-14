@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var GROUPS = {
-    live: ["assets/live-core.js", "assets/live.js"],
+    live: ["assets/score-strip-core.js", "assets/live-core.js", "assets/live.js"],
     week: ["assets/week-core.js"],
     livetab: ["assets/livetab-core.js"],
     box: ["assets/box-core.js"],

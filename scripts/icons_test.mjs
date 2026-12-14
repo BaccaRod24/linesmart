@@ -46,5 +46,29 @@ const manifest = fs.readFileSync("site/manifest.webmanifest", "utf8");
 check(manifest.includes("assets/brand/icon-192.png") && manifest.includes("assets/brand/icon-512.png") && manifest.includes("assets/brand/icon-maskable-512.png") && !/icon-gl2-pro|pro-icon|purpose": "pro/.test(manifest), "manifest still points at the three icon sizes and has no Pro icon");
 const renderer = fs.readFileSync("branding/render-icons.js", "utf8");
 check(renderer.includes("icon-gl2-1024.png") && renderer.includes("340") && !/icon_GL2_pro|add_pro_badge/.test(renderer), "renderer uses the standard GL2 master and the maskable safe-zone inset");
+
+// Pro home-screen set. The standard files above stay the default. The served 180 matches the supplied source.
+const PRO = {
+  "branding/pro/icon_GL2_pro_1024.png": { w: 1024, h: 1024, sha: "3381e8a7ecb992615c6d62a5f1d8381fff8ad1c7edc9f4dab625aa1a168d81a6" },
+  "branding/pro/icon_GL2_pro_180.png": { w: 180, h: 180, sha: "87bc077d0299103303e76856ac922101089dc334c66447a5c6121c2dbe96fa3e" },
+  "site/assets/brand/pro/apple-touch-icon.png": { w: 180, h: 180, sha: "87bc077d0299103303e76856ac922101089dc334c66447a5c6121c2dbe96fa3e" },
+  "site/assets/brand/pro/icon-192.png": { w: 192, h: 192, sha: "775834983306b7d6231f984fd825eaee29cbbf8799afddac8e84a40fb60726ee" },
+  "site/assets/brand/pro/icon-512.png": { w: 512, h: 512, sha: "161fa62f27b368f28d055036fc4b800b0a443773b0db4f45a7a887cfbaaf9735" },
+  "site/assets/brand/pro/icon-maskable-512.png": { w: 512, h: 512, sha: "dbe979560cf8d7e5fdb1a31f16eca81140e4177a6e1c52163f80b08acbd29dd0" },
+};
+for (const [file, want] of Object.entries(PRO)) {
+  const info = pngInfo(file);
+  check(info.sig === "89504e470d0a1a0a" && info.w === want.w && info.h === want.h && info.color === 2 && info.sha === want.sha, `${file} is ${want.w}x${want.h} Pro RGB`);
+}
+check(PRO["site/assets/brand/pro/apple-touch-icon.png"].sha === PRO["branding/pro/icon_GL2_pro_180.png"].sha, "served apple-touch matches the supplied 180");
+const proRender = fs.readFileSync("branding/render-pro-icons.js", "utf8");
+check(proRender.includes("icon_GL2_pro_1024.png") && proRender.includes("340") && proRender.includes("site/assets/brand/pro") && !proRender.includes("favicon"), "Pro renderer uses the 1024 master and the 340px safe-zone inset");
+const proMan = JSON.parse(fs.readFileSync("site/manifest-pro.webmanifest", "utf8"));
+check(proMan.name === "LS Pro" && proMan.short_name === "LS Pro" && proMan.id === "./" && proMan.start_url === "./" && proMan.scope === "./" && proMan.display === "standalone" && proMan.theme_color === "#050b1c" && proMan.background_color === "#050b1c", "Pro manifest short name is LS Pro, same id and theme as the standard manifest");
+check(proMan.icons.length === 3 && proMan.icons.every(i => i.src.startsWith("assets/brand/pro/")) && proMan.icons.some(i => i.purpose === "maskable" && i.sizes === "512x512"), "Pro manifest points at the Pro icons, including maskable 512");
+const home = fs.readFileSync("site/index.html", "utf8");
+check(home.includes('href="assets/brand/apple-touch-icon.png"') && home.includes('name="apple-mobile-web-app-title" content="LineSmart"') && home.includes('href="manifest.webmanifest"') && !home.includes("manifest-pro") && !home.includes("assets/brand/pro/"), "shipped homepage keeps the standard icon, name and manifest");
+const stdMan = JSON.parse(manifest);
+check(stdMan.short_name === "LineSmart" && stdMan.name === "LineSmart" && stdMan.id === "./" && stdMan.theme_color === "#050b1c", "standard manifest name and theme are unchanged");
 console.log(fail ? `\n${fail} failed` : "\nicons ok");
 process.exit(fail ? 1 : 0);

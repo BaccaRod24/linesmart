@@ -23,6 +23,14 @@ import datetime as dt, math
 
 GAME_STEPS = (30, 60, 90, 120, 180, 240, 360)   # minutes between game-line pulls, fastest first
 PROPS_INTERVAL = 120                             # minutes between props pulls at "full"
+# cron-job.org dispatches at :15 and :45 ET. Eastern offsets are whole hours, so those
+# minute marks are the same on the UTC clock the build uses.
+GAME_SLOT_MINUTES = (15, 45)
+# Normal 30-min game lines only. 25 min covers a refresh queued behind a deploy
+# (2026-12-13: 02:49:02Z then 03:15:22Z, a 26m20s gap the old 28-min gate skipped).
+# 45 min is the site's stale banner for this cadence: pull now if the next slot would pass it.
+GAME_DUE_AFTER_MIN = 25
+GAME_STALE_MIN = 45
 
 def _utc(t): return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
 
@@ -75,12 +83,40 @@ def plan(remaining, used, now, *, billing_day=26, budget=80000, plan_credits=100
                reason=f"allowance {allowance:.0f}/day < {need_games:.0f} for 30-min game lines: props paused, game lines every {step} min")
     return out
 
+def next_game_slot(now):
+    """Next :15 or :45 strictly after now. That is the next scheduled game-line run."""
+    now = _utc(now)
+    hour = now.replace(minute=0, second=0, microsecond=0)
+    for add_h in (0, 1):
+        base = hour + dt.timedelta(hours=add_h)
+        for minute in GAME_SLOT_MINUTES:
+            slot = base.replace(minute=minute)
+            if slot > now:
+                return slot
+    return hour + dt.timedelta(hours=1, minutes=GAME_SLOT_MINUTES[0])
+
 def due(last_iso, interval_min, now, slack_min=2):
-    """Has at least interval_min (minus slack for cron jitter) passed since last_iso? No last pull -> due."""
+    """Is a pull due? No last pull, or a stamp that does not parse, is due.
+
+    At the normal 30-min game-line cadence, due when either the last pull is at least
+    GAME_DUE_AFTER_MIN (25) minutes old, or waiting for the next :15/:45 slot would
+    leave it older than GAME_STALE_MIN (45) minutes. On-time runs about 30 min apart
+    still pull once. A follow-up inside 25 min does not, unless skipping it would
+    cross the stale banner before the next slot.
+
+    Every other interval keeps interval_min minus slack_min. Props (2 h / 6 h / 18 h)
+    and a budget level that has stretched game lines to 60 min or slower stay on that
+    rule, so a tight month does not spend on the full cadence.
+    """
     if not last_iso: return True
     try: last = _utc(dt.datetime.fromisoformat(str(last_iso).replace("Z", "+00:00")))
     except ValueError: return True
-    return (_utc(now) - last).total_seconds() >= (interval_min - slack_min) * 60
+    now = _utc(now)
+    age = (now - last).total_seconds()
+    if interval_min == GAME_STEPS[0]:
+        if age >= GAME_DUE_AFTER_MIN * 60: return True
+        return (next_game_slot(now) - last).total_seconds() > GAME_STALE_MIN * 60
+    return age >= (interval_min - slack_min) * 60
 
 def monthly_estimate(game_leagues=9, game_markets=3, game_runs_per_day=48, props=None, days=30.4):
     """Worst-case monthly credits. props: [(name, markets, events_per_day, pulls_per_event)]."""

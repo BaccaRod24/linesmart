@@ -222,7 +222,7 @@ const MEMBER_TOKEN = "test-member-token";
   const h1At = homeHtml.indexOf('id="introTitle"');
   const statesAt = homeHtml.indexOf('id="homeStates"');
   const footerAt = homeHtml.indexOf('id="siteFooter"');
-  const copyAt = homeHtml.indexOf("<p>LineSmart compares");
+  const copyAt = homeHtml.indexOf('data-books-default');
   check(h1At > 0 && copyAt > h1At && statesAt > copyAt && footerAt > statesAt && homeHtml.includes('href="florida/"') && homeHtml.includes('href="states/"'), "Popular states sits above the footer, not under the home heading");
   check(/data-gid/.test(shell) && /data-pid/.test(shell) && /route = f"g\/\{L\.lg\}\/\{gid\}" if cur and not final/.test(read("scripts/seo_pages.py")), "finished games carry data-gid and still do not hydrate");
   check(!/data-pro-owner|pro-app\.js/.test(read("site/sitemap-core.xml") + read("site/robots.txt")), "core sitemap and robots stay clear of Pro");

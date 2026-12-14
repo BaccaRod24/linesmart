@@ -6,14 +6,20 @@
 (function () {
   "use strict";
   const G = () => window.LSGeo;
+  function flTracked() {
+    const page = document.body.dataset.page;
+    if (page === "game" && document.body.dataset.lg === "ufc") return false;
+    return page === "game" || page === "team";
+  }
   function apply() {
     const geo = G(); if (!geo) return;
-    if (document.body.dataset.page === "game" && document.body.dataset.lg !== "ufc") {
+    document.documentElement.classList.toggle("ls-fl", geo.current().state === "FL");
+    if (flTracked()) {
       document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
         if (!root.dataset.lsOrig) root.dataset.lsOrig = root.innerHTML;
       });
     }
-    if (document.body.dataset.page === "game" && document.body.dataset.lg !== "ufc" && geo.current().state !== "FL") {
+    if (flTracked() && geo.current().state !== "FL") {
       document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
         if (root.dataset.lsFl === "1" && root.dataset.lsOrig) {
           root.innerHTML = root.dataset.lsOrig;
@@ -74,7 +80,7 @@
     return true;
   }
   function stripBookText(root) {
-    root.querySelectorAll('[data-fl="national"]').forEach(el => { el.hidden = true; });
+    root.querySelectorAll('[data-fl="national"]').forEach(el => el.remove());
     root.querySelectorAll('[data-fl="only"]').forEach(el => { el.hidden = false; });
     root.querySelectorAll('[data-book="draftkings"], [data-book="fanduel"], [data-book="espn"]').forEach(el => el.remove());
     root.querySelectorAll(".cmp-out, .cmp-out-kicker").forEach(el => el.remove());
@@ -97,7 +103,7 @@
   let flBusy = false;
   function flGameStatic() {
     const geo = G();
-    if (!geo || document.body.dataset.page !== "game" || document.body.dataset.lg === "ufc") return;
+    if (!geo || !flTracked()) return;
     const fl = geo.current().state === "FL";
     document.querySelectorAll(".seo-more, #app article.pv").forEach(root => {
       stashRoot(root);
@@ -108,11 +114,13 @@
     });
     if (fl) {
       document.querySelectorAll("#app, .seo-more").forEach(stripBookText);
-      document.querySelectorAll(".pv-na").forEach(note => { note.hidden = true; note.textContent = ""; });
+      if (document.body.dataset.page === "game") {
+        document.querySelectorAll(".pv-na").forEach(note => { note.hidden = true; note.textContent = ""; });
+      }
     }
   }
   function watchFloridaGame() {
-    if (document.body.dataset.page !== "game" || document.body.dataset.lg === "ufc") return;
+    if (!flTracked()) return;
     const app = document.getElementById("app");
     if (!app) return;
     let timer = 0;

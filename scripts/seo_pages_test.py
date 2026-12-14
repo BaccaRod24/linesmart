@@ -1987,7 +1987,25 @@ def seo_batch_tests():
     check("contact.html" in page and "DraftKings" not in page and "FanDuel" not in page and "free bet" not in page.lower() and "Florida-based" not in page, "methodology is the Florida text with a contact link")
     check("Past results, not predictions." in page, "methodology keeps the past-results line")
     alerts = SP.SC.alerts_article()
-    check("Get line alerts on your phone" in alerts and "DraftKings" not in alerts and "FanDuel" not in alerts and "free bet" not in alerts.lower(), "alerts page does not name a book")
+    check("Get line alerts on your phone" in alerts and "Add to Home Screen" in alerts and "On Android" in alerts and "On a computer" in alerts and "Turn notifications off" in alerts and "Today's games" in alerts and "this line" not in alerts and "DraftKings" not in alerts and "FanDuel" not in alerts and "free bet" not in alerts.lower() and "For adults 21+." in alerts, "alerts page is the phone how-to and does not name a book")
+    check("For adults 21+." in SP.SC.PAGE_NOTE, "the in-content note still says For adults 21+.")
+    shown = SP.fl_visible("NFL lines from DraftKings, Hard Rock Bet and FanDuel tonight.")
+    check('data-fl="national"' in shown and 'data-fl="only">Hard Rock Bet' in shown and shown.count("tonight") == 1 and "DraftKings" in shown, "hub intros keep every book once and swap the list for Florida")
+    check(SP.market_label(type("L", (), {"markets": {}})(), "rush_yds") == "Rushing yards" and SP.market_label(type("L", (), {"markets": {}})(), "anytime_td") == "Anytime touchdown", "prop keys get human labels")
+    check(SP.SC._clean("All listed books have the spread as a pick'em.") == "All listed books have the spread as a pick'em.", "pick'em is not treated as a free bet")
+    check(SP.SC._clean("Take the free bet.") == "", "free bet is still dropped")
+    store = {"games": {
+        "a": {"d": "2026-09-01T17:00:00Z", "h": "21", "a": "6", "hs": 24, "as": 17, "sp": -3.0, "tot": 40},
+        "b": {"d": "2026-10-01T17:00:00Z", "h": "6", "a": "21", "hs": 10, "as": 27, "sp": 3.0, "tot": 44},
+        "later": {"d": "2026-11-01T17:00:00Z", "h": "21", "a": "6", "hs": 30, "as": 0, "sp": -7.0, "tot": 41},
+    }}
+    recap_game = {"state": "post", "date": "2026-10-20T17:00:00Z", "home": {"id": "21", "short": "Eagles", "score": 20, "name": "Philadelphia Eagles"}, "away": {"id": "6", "short": "Cowboys", "score": 17, "name": "Dallas Cowboys"},
+                  "books": {"draftkings": {"homeSpread": -3.5, "homeSpreadOpen": -2.5, "total": 44}, "hardrockbet": {"homeSpread": -3, "total": 44.5}}}
+    recap = SP.SC.recap_html("nfl", "football", recap_game, None, None, store)
+    check("opened -2.5 and closed -3.5 at DraftKings" in recap and "closed -3 at Hard Rock Bet" in recap, "recap says opened and closed, and keeps a Hard Rock Bet sentence")
+    check("Eagles 2-0 ATS" in recap and "Cowboys 0-2 ATS" in recap and "3-0" not in recap, f"ATS is through this game, not later results ({recap})")
+    same = SP.SC.closing_phrase_html({"home": {"id": "21"}, "books": {"draftkings": {"homeSpread": -3}, "hardrockbet": {"homeSpread": -3}}}, "21")
+    check('data-book="draftkings"' in same and 'data-fl="only"' in same and "Hard Rock Bet" in same, "a matching Hard Rock close hides DraftKings before the lookup")
     tmp = Path(tempfile.mkdtemp(prefix="seobox-"))
     try:
         box = {"away": {"abbr": "BUF", "stats": [{"label": "Total yards", "value": "300"}]}, "home": {"abbr": "GB", "stats": [{"label": "Total yards", "value": "280"}]}}
@@ -2195,6 +2213,8 @@ def main():
             check(any(s.endswith("assets/app.js") for s in d.scripts), f"{rel}: loads the app JS")
             check(d.meta.get("_base") == "../" * rel.count("/"), f"{rel}: <base> points at the site root")
             check("21+" in h and "1-800-GAMBLER" in h, f"{rel}: 21+ and 1-800-GAMBLER")
+            if 'class="note pv-upd"' in h:
+                check("For adults 21+." in h, f"{rel}: in-content 21+ line")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)

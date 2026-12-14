@@ -8,9 +8,15 @@
 try{if(localStorage.getItem("ls-age-ok"))document.documentElement.classList.add("age-dismissed");else document.documentElement.classList.add("age-open")}catch(e){document.documentElement.classList.add("age-open")}
 </script>
 <script>
+try{if(localStorage.getItem("ls-state")==="FL")document.documentElement.classList.add("ls-fl")}catch(e){}
+</script>
+<script>
+try{if(localStorage.getItem("ls-banner-off")==="1")document.documentElement.classList.add("ls-banner-off")}catch(e){}
+</script>
+<script>
 try{var h=(location.hash||"").replace(/^#\/?/,"").split("/")[0].split("?")[0];if(h==="props"||h==="stats"||h==="value"||h==="live")document.documentElement.classList.add("ls-sub")}catch(e){}
 </script>
-<style>html.age-dismissed #ageNotice{display:none}html.ls-sub #intro,html.ls-sub #homeStates{display:none}</style>
+<style>html.age-dismissed #ageNotice{display:none}html.ls-sub #intro,html.ls-sub #homeStates{display:none}[data-fl="only"]{display:none}html.ls-fl [data-fl="national"],html.ls-fl span[data-book="draftkings"],html.ls-fl span[data-book="fanduel"],html.ls-fl th[data-book="draftkings"],html.ls-fl td[data-book="draftkings"],html.ls-fl th[data-book="fanduel"],html.ls-fl td[data-book="fanduel"]{display:none!important}html.ls-fl [data-fl="only"]{display:inline!important}html.ls-banner-off #lsAlertBanner{display:none}</style>
 <meta name="google-site-verification" content="3lyBfOgne-TNZGThZi2Td8dj8MLspp56974uH4BrARA" />
 <meta name="theme-color" content="#050b1c">
 <meta name="ls-build-label" content="dev">
@@ -132,7 +138,7 @@ try{var h=(location.hash||"").replace(/^#\/?/,"").split("/")[0].split("?")[0];if
   </div>
   <div class="lnav"><nav class="league-nav" id="leagueNav" aria-label="Leagues"><div class="wrap league-nav-inner" id="leagueTabs"></div></nav><button type="button" class="lnav-btn lnav-l" data-lnav="l" tabindex="-1" aria-hidden="true" title="More leagues"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="lnav-btn lnav-r" data-lnav="r" tabindex="-1" aria-hidden="true" title="More leagues"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
 </header>
-<div class="ls-alert-banner" id="lsAlertBanner"><a href="alerts/">Get line alerts on your phone</a></div>
+<div class="ls-alert-banner" id="lsAlertBanner"><a href="alerts/">Get line alerts on your phone</a><button type="button" class="ls-banner-x" aria-label="Dismiss line alerts banner"><span aria-hidden="true">×</span></button></div>
 <div class="offline-note" id="offlineNote" hidden></div>
 <section class="intro wrap" id="intro" aria-labelledby="introTitle">
   <h1 id="introTitle">Free sports odds comparison, player props and matchups</h1>

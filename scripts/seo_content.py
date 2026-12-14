@@ -9,6 +9,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
+import ats
 import line_moves as LM
 import previews as pv
 from previews import am, esc, et, isnum, line, num, parse_dt
@@ -20,13 +21,14 @@ UPCOMING_SITEMAP_H = 72
 BOOK_ORDER = ("draftkings", "fanduel", "hardrockbet")
 BOOK_WORD = re.compile(r"DraftKings|FanDuel|\bDK\b|\bFD\b")
 BANNED = re.compile(
-    r"\b(locks?|picks?|best bet|sharp|value|edge|guaranteed|can't lose|cannot lose|free money|bonus|promo|"
+    r"\b(locks?|picks?(?!['’]em)|best bet|sharp|value|edge|guaranteed|can't lose|cannot lose|free money|bonus|promo|"
     r"sure thing|should bet|take the|free bets?)\b",
     re.I,
 )
 
 PAGE_NOTE = (
     'Odds change; confirm with the sportsbook. Facts and past results, not predictions or betting advice. '
+    'For adults 21+. '
     '<a href="methodology/">How LineSmart gets its data</a>.'
 )
 
@@ -205,9 +207,9 @@ def trends_html(g, adv, ats_store):
         'Past results, not predictions. <a href="methodology/">How we grade</a>.</p>'
     )
     table = (
-        '<div class="card"><table class="books pv-trends"><thead><tr><th></th><th>ATS (all)</th>'
+        '<div class="card"><div class="tbl-wrap"><table class="books pv-trends"><thead><tr><th></th><th>ATS (all)</th>'
         '<th>Home/Away</th><th>Last 10</th><th>Over/Under</th></tr></thead><tbody>'
-        + body + "</tbody></table>" + meet + note + "</div>"
+        + body + "</tbody></table></div>" + meet + note + "</div>"
     )
     return table
 
@@ -293,9 +295,9 @@ def _nfl_eff(g, nfl):
     week_bit = f"Weeks 1–{int(weeks)}. " if isnum(weeks) else ""
     note = f'<p class="note">{esc(week_bit)}Source: nflverse play-by-play (CC-BY 4.0).</p>'
     table = (
-        '<div class="card"><table class="books"><thead><tr><th></th><th>Off. EPA/play (rank)</th>'
+        '<div class="card"><div class="tbl-wrap"><table class="books"><thead><tr><th></th><th>Off. EPA/play (rank)</th>'
         '<th>Def. EPA/play (rank)</th><th>Red zone TD % (rank)</th></tr></thead><tbody>'
-        + row(_short(away), ra) + row(_short(home), rh) + "</tbody></table>" + note + "</div>"
+        + row(_short(away), ra) + row(_short(home), rh) + "</tbody></table></div>" + note + "</div>"
     )
     return table
 
@@ -326,9 +328,9 @@ def _nba_eff(g, nba):
 
     rest = _rest_line(away, home, ctx)
     table = (
-        '<div class="card"><table class="books"><thead><tr><th></th><th>ORtg (rank)</th><th>DRtg (rank)</th>'
+        '<div class="card"><div class="tbl-wrap"><table class="books"><thead><tr><th></th><th>ORtg (rank)</th><th>DRtg (rank)</th>'
         '<th>Net (rank)</th><th>Pace (rank)</th></tr></thead><tbody>'
-        + row(_short(away), ra) + row(_short(home), rh) + "</tbody></table>"
+        + row(_short(away), ra) + row(_short(home), rh) + "</tbody></table></div>"
         + (f"<p>{esc(rest)}</p>" if rest else "") + "</div>"
     )
     return table
@@ -671,19 +673,29 @@ def _fact_rank(g):
     return 3, 11, "Ranked: " + " and ".join(bits) + "."
 
 
+def _sentences(text):
+    return [s.strip() for s in re.split(r"(?<=\.)\s+", text or "") if s.strip()]
+
+
 def preview_html(national, florida):
-    """Preview card with a national sentence and a Hard Rock-only sentence. Empty when there is no preview."""
+    """One preview paragraph. DraftKings and FanDuel sentences can hide in Florida. Hard Rock Bet is not repeated."""
     if not national:
         return ""
-    fl = florida or ""
-    if fl and fl != national:
-        body = (
-            f'<span data-fl="national">{esc(national)}</span>'
-            f'<span data-fl="only" hidden>{esc(fl)}</span>'
-        )
-    else:
-        body = esc(national)
-    return f'<div class="card pv-summary"><p>{body}</p></div>'
+    fl_sents = _sentences(florida)
+    if not fl_sents or florida == national:
+        return f'<div class="card pv-summary"><p>{esc(national)}</p></div>'
+    fl_set = set(fl_sents)
+    parts, seen = [], set()
+    for s in _sentences(national):
+        seen.add(s)
+        if s in fl_set or not BOOK_WORD.search(s):
+            parts.append(esc(s))
+        else:
+            parts.append(f'<span data-fl="national">{esc(s)}</span>')
+    for s in fl_sents:
+        if s not in seen:
+            parts.append(esc(s))
+    return f'<div class="card pv-summary"><p>{" ".join(parts)}</p></div>'
 
 
 def _closing_books(g):
@@ -694,8 +706,48 @@ def _closing_books(g):
     return books, closing
 
 
-def recap_html(lg, kind, g, adv=None, history_game=None):
-    """Open to close to result. Opens for FanDuel and Hard Rock Bet only when a first point is stored."""
+def _on_or_before(d, kick):
+    """True when a store row is dated on or before this game."""
+    left, right = parse_dt(d), parse_dt(kick)
+    if left and right:
+        return left <= right
+    return bool(d) and bool(kick) and str(d) <= str(kick)
+
+
+def _records_through(ats_store, kick):
+    """ATS records from store rows dated on or before this kickoff. Later games are not in the record."""
+    games = (ats_store or {}).get("games") if isinstance(ats_store, dict) else None
+    if not isinstance(games, dict) or not kick:
+        return {}
+    kept = {}
+    for eid, row in games.items():
+        if isinstance(row, dict) and _on_or_before(row.get("d") or "", kick):
+            kept[str(eid)] = row
+    return ats.team_records(kept) if kept else {}
+
+
+def _rec_for(recs, tid):
+    if not recs or tid in (None, ""):
+        return None
+    if tid in recs:
+        return recs[tid]
+    s = str(tid)
+    if s in recs:
+        return recs[s]
+    for key, row in recs.items():
+        if str(key) == s:
+            return row
+    return None
+
+
+def _spread_clause(home_name, op, cur, name):
+    if op is not None:
+        return f"The {home_name} spread opened {line(op)} and closed {line(cur)} at {name}."
+    return f"The {home_name} spread closed {line(cur)} at {name}."
+
+
+def recap_html(lg, kind, g, adv=None, history_game=None, ats_store=None):
+    """Open to close to result. Hard Rock Bet is its own sentence so Florida can keep it."""
     if g.get("state") != "post":
         return ""
     away, home = g.get("away") or {}, g.get("home") or {}
@@ -703,9 +755,8 @@ def recap_html(lg, kind, g, adv=None, history_game=None):
         return ""
     books, closing = _closing_books(g)
     opens = closing.get("opens") if isinstance(closing.get("opens"), dict) else {}
-    sentences = []
-    spread_bits = []
     home_name = _short(home)
+    other, hr_sentence = [], ""
     for key in ("draftkings", "fanduel", "hardrockbet"):
         b = books.get(key) or {}
         if not isnum(b.get("homeSpread")):
@@ -724,44 +775,60 @@ def recap_html(lg, kind, g, adv=None, history_game=None):
             first = _first_point(history_game, key)
             if first and isnum(first.get("hs")):
                 op = float(first["hs"])
-        if op is not None:
-            spread_bits.append(f"{line(op)} to {line(cur)} at {name}")
+        clause = _clean(_spread_clause(home_name, op, cur, name))
+        if not clause:
+            continue
+        if key == "hardrockbet":
+            hr_sentence = clause
         else:
-            spread_bits.append(f"closed {line(cur)} at {name}")
-    if spread_bits:
-        sentences.append(f"The {home_name} spread " + ", ".join(spread_bits) + ".")
+            other.append(clause.rstrip("."))
+    parts = []
+    if other:
+        first, tails = other[0], []
+        for extra in other[1:]:
+            tails.append(extra.split(" spread ", 1)[-1] if " spread " in extra else extra)
+        text = first + (("; " + "; ".join(tails)) if tails else "") + "."
+        parts.append(f'<span data-fl="national">{esc(text)}</span>')
+    if hr_sentence:
+        parts.append(esc(hr_sentence))
     totals = []
     for key in ("draftkings", "fanduel", "hardrockbet"):
         b = books.get(key) or {}
         if isnum(b.get("total")):
             totals.append((key, float(b["total"])))
-    if totals and len({v for _, v in totals}) > 1:
-        bits = [f"{num(v)} at {_book_label(k)}" for k, v in totals if _book_label(k)]
+    hr_total = next((v for k, v in totals if k == "hardrockbet"), None)
+    other_totals = [(k, v) for k, v in totals if k != "hardrockbet"]
+    if other_totals and (len({v for _, v in totals}) > 1 or hr_total is None):
+        bits = [f"{num(v)} at {_book_label(k)}" for k, v in other_totals if _book_label(k)]
         if bits:
-            sentences.append("Closing totals differed: " + ", ".join(bits) + ".")
-    hs, as_ = float(home["score"]), float(away["score"])
-    if totals:
+            parts.append(f'<span data-fl="national">{esc("Closing totals differed: " + ", ".join(bits) + ".")}</span>')
+    if hr_total is not None:
+        parts.append(esc(f"Hard Rock Bet closed {num(hr_total)}."))
+    elif totals:
         tot = totals[0][1]
-        pts = hs + as_
+        pts = float(home["score"]) + float(away["score"])
         word = "over" if pts > tot else "under" if pts < tot else "a push against"
-        sentences.append(f"The {num(pts)} points went {word} the {num(tot)} closing total.")
+        parts.append(esc(f"The {num(pts)} points went {word} the {num(tot)} closing total."))
+    if hr_total is not None:
+        pts = float(home["score"]) + float(away["score"])
+        word = "over" if pts > hr_total else "under" if pts < hr_total else "a push against"
+        parts.append(esc(f"The {num(pts)} points went {word} the {num(hr_total)} closing total."))
+    recs = _records_through(ats_store, g.get("date") or "")
     ats_bits = []
-    for side, team in (("home", home), ("away", away)):
-        row = _ats_row(adv, team.get("id"))
+    for team in (home, away):
+        row = _rec_for(recs, team.get("id"))
         rec = _rec(((row or {}).get("ats") or {}).get("all"))
         if rec:
             ats_bits.append(f"{_short(team)} {rec} ATS")
     if ats_bits:
-        sentences.append("After this game: " + ", ".join(ats_bits) + ".")
-    sentences = [_clean(s) for s in sentences]
-    sentences = [s for s in sentences if s][:4]
-    if not sentences:
+        parts.append(esc("After this game: " + ", ".join(ats_bits) + "."))
+    if not parts:
         return ""
     note = (
         '<p class="note">Open = first line we recorded; close = last line before the start. '
         '<a href="methodology/">How we record lines</a>.</p>'
     )
-    return '<div class="card"><p>' + esc(" ".join(sentences)) + "</p>" + note + "</div>"
+    return '<div class="card"><p>' + " ".join(parts) + "</p>" + note + "</div>"
 
 
 def box_html(box, away, home):
@@ -786,8 +853,8 @@ def box_html(box, away, home):
             for lab in ordered
         )
         parts.append(
-            f'<table class="books"><thead><tr><th>Team stats</th><th>{esc(a_abbr)}</th><th>{esc(h_abbr)}</th></tr></thead>'
-            f"<tbody>{rows}</tbody></table>"
+            f'<div class="tbl-wrap"><table class="books"><thead><tr><th>Team stats</th><th>{esc(a_abbr)}</th><th>{esc(h_abbr)}</th></tr></thead>'
+            f"<tbody>{rows}</tbody></table></div>"
         )
     groups = []
     for side in (aw, ho):
@@ -819,7 +886,7 @@ def box_html(box, away, home):
                     f"<td>{esc(stats[i] if i < len(stats) else '')}</td>" for i in range(len(labels))
                 ) + "</tr>"
             if body:
-                parts.append(f"<h3>{esc(title)} · {esc(abbr)}</h3><table class=\"books\"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>")
+                parts.append(f'<h3 class="section-title">{esc(title)} · {esc(abbr)}</h3><div class="tbl-wrap"><table class="books"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
     if not parts:
         return ""
     return '<div class="card">' + "".join(parts) + "</div>"
@@ -893,22 +960,55 @@ def team_ats_table(name, row):
     )
 
 
-def closing_phrase(g, tid):
-    """Closing spread for this team, from the stored closing books. Empty when none was recorded."""
+def _team_closes(g, tid):
+    """book key -> (shown line, label) for this team's closing spread."""
     books, _closing = _closing_books(g)
     home_id = str((g.get("home") or {}).get("id") or "")
+    out = {}
     for key in ("draftkings", "hardrockbet", "fanduel"):
         b = books.get(key) or {}
         if not isnum(b.get("homeSpread")):
             continue
-        hs = float(b["homeSpread"])
-        team_line = hs if str(tid) == home_id else -hs
         name = _book_label(key)
         if not name:
             continue
-        shown = "PK" if team_line == 0 else line(team_line)
-        return f"closing spread {shown} ({name})"
+        hs = float(b["homeSpread"])
+        team_line = hs if str(tid) == home_id else -hs
+        out[key] = ("PK" if team_line == 0 else line(team_line), name)
+    return out
+
+
+def closing_phrase(g, tid):
+    """Closing spread for this team, from the stored closing books. Empty when none was recorded."""
+    found = _team_closes(g, tid)
+    for key in ("draftkings", "hardrockbet", "fanduel"):
+        if key in found:
+            shown, name = found[key]
+            return f"closing spread {shown} ({name})"
     return ""
+
+
+def closing_phrase_html(g, tid):
+    """Same note, with the book marked so Florida can hide DraftKings and FanDuel before paint.
+
+    A different Hard Rock Bet number is its own phrase. The same number only adds the book name.
+    """
+    found = _team_closes(g, tid)
+    if not found:
+        return ""
+    key = next(k for k in ("draftkings", "hardrockbet", "fanduel") if k in found)
+    shown, name = found[key]
+    hr = found.get("hardrockbet")
+    if hr and key != "hardrockbet" and hr[0] != shown:
+        hr_shown, hr_name = hr
+        return (
+            f'<span data-fl="national">closing spread {esc(shown)} ({esc(name)}).</span> '
+            f'<span data-fl="only">closing spread {esc(hr_shown)} ({esc(hr_name)})</span>'
+        )
+    html = f'closing spread {esc(shown)}<span data-book="{esc(key)}"> ({esc(name)})</span>'
+    if hr and key != "hardrockbet":
+        html += f'<span data-fl="only"> ({esc(hr[1])})</span>'
+    return html
 
 
 def game_anchor(team_name, opp_name, at_vs, when_iso):
@@ -932,7 +1032,7 @@ def methodology_article():
 <p class="crumbs"><a href="./">LineSmart</a></p>
 <h1 class="pv-h1">How LineSmart gets its odds and stats</h1>
 <p>LineSmart shows sports betting odds and stats. We don't take bets, and nothing on this site is a prediction or betting advice.</p>
-<h2>Where the numbers come from</h2>
+<h2 class="section-title">Where the numbers come from</h2>
 <ul>
 <li><strong>Game lines</strong> (spread, moneyline and total) come from odds feeds from the sportsbooks we track, including Hard Rock Bet.</li>
 <li><strong>Player prop lines</strong> for the NFL and NBA come from the same odds feeds.</li>
@@ -941,48 +1041,86 @@ def methodology_article():
 <li><strong>NFL efficiency stats</strong> come from nflverse play-by-play data (CC-BY 4.0).</li>
 </ul>
 <p>Odds change often, so always confirm a line with the sportsbook.</p>
-<h2>How often the data updates</h2>
+<h2 class="section-title">How often the data updates</h2>
 <ul>
 <li><strong>Game odds:</strong> we check game lines about every 30 minutes, every day, including game days.</li>
 <li><strong>Player props:</strong> Hard Rock Bet prop lines are checked about every 2 hours for games starting within 36 hours. Some other prop markets are checked about every 6 hours, and NFL props for games more than 36 hours away about every 18 hours.</li>
 <li>Each page shows when its data was last refreshed. If a data source doesn't load, a page can show the last good copy with a "Delayed data" notice.</li>
 </ul>
-<h2>Opening, current and closing lines</h2>
+<h2 class="section-title">Opening, current and closing lines</h2>
 <ul>
 <li><strong>Opening line:</strong> the first line we recorded for that game at that book. It may not be the first number the book ever posted.</li>
 <li><strong>Current line:</strong> the latest line from our most recent check.</li>
 <li><strong>Closing line:</strong> the last line we recorded before the game started.</li>
 </ul>
-<h2>Line movement</h2>
+<h2 class="section-title">Line movement</h2>
 <p>Line movement compares the opening line we recorded with the current line. On the weekly line-moves pages, a game is listed when its spread moved at least 1 point or its total moved at least 1.5 points. A move shows how the number changed, not why.</p>
-<h2>Against the spread and over/under records</h2>
+<h2 class="section-title">Against the spread and over/under records</h2>
 <ul>
 <li>A team <strong>covers</strong> when its final margin plus its closing spread is above zero. If it comes out exactly zero, it's a <strong>push</strong>. Records read wins-losses-pushes.</li>
 <li>A game goes <strong>over</strong> when the combined score is above the closing total, <strong>under</strong> when it's below, and is a push when they're equal.</li>
 <li>Only finished games with a final score, using the closing line we recorded for that game (NFL: consensus closing line from nflverse), are counted. <strong>Past results, not predictions.</strong></li>
 </ul>
-<h2>Player prop results</h2>
+<h2 class="section-title">Player prop results</h2>
 <p>For each prop, we compare the player's past games with <strong>the current line</strong>: over, under or push. "Last 5" and "last 10" are the player's most recent team games, and the season count covers every graded game this season. Games with no stat line for the player aren't counted. <strong>Past results, not predictions.</strong></p>
-<h2>Corrections</h2>
+<h2 class="section-title">Corrections</h2>
 <p>If a number looks wrong, tell us on our <a href="contact.html">Contact</a> page.</p>
 </article>"""
 
 
 ALERTS_TITLE = "Get Line Alerts on Your Phone | LineSmart"
 ALERTS_H1 = "Get line alerts on your phone"
-ALERTS_DESC = "Email when a game line or a player prop hits the number you set. One email per alert, then it turns off. 21+."
+ALERTS_DESC = "Email alerts work today. Phone and browser notifications are offered after you set an alert. 21+."
+
+
+def _alert_svg(label, paths):
+    body = "".join(paths)
+    return (
+        f'<svg role="img" aria-label="{esc(label)}" viewBox="0 0 48 48" width="48" height="48">'
+        f'<rect x="1" y="1" width="46" height="46" rx="10" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+        f'{body}</svg>'
+    )
 
 
 def alerts_article():
-    """Indexable explainer. No sportsbook names, so the same HTML is safe in Florida."""
-    return """<article class="pv sx-page">
+    """Indexable how-to. No sportsbook names, so the same HTML is safe in Florida."""
+    share = _alert_svg("Share", '<path d="M24 30V16M24 16l-5 5M24 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 28v6h16v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')
+    add = _alert_svg("Add to Home Screen", '<rect x="16" y="16" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M24 20v8M20 24h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')
+    home = _alert_svg("Home screen icon", '<rect x="17" y="12" width="14" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="21" y="28" width="6" height="2" rx="1" fill="currentColor"/>')
+    bell = _alert_svg("Set an alert", '<path d="M24 14a6 6 0 0 0-6 6c0 5-2 6-2 6h16s-2-1-2-6a6 6 0 0 0-6-6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 32a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2"/>')
+    allow = _alert_svg("Allow notifications", '<rect x="14" y="20" width="20" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="28" cy="25" r="3" fill="currentColor"/>')
+    return f"""<article class="pv sx-page">
 <p class="crumbs"><a href="./">LineSmart</a></p>
-<h1 class="pv-h1">Get line alerts on your phone</h1>
-<p>LineSmart can email you when a game line moves or a player prop hits a number you set. Each alert sends one email, then turns off. It expires when the game starts.</p>
-<p>Get an email when this line moves or hits your number. Free account, up to 5 alerts a day.</p>
-<p>Set an alert from a game page or a player prop page before the game starts. Manage or delete alerts in Account. LineSmart does not take bets.</p>
-<p>Past results, not predictions. Odds change; confirm with the sportsbook.</p>
-<p><a href="contact.html">Contact</a></p>
+<h1 class="pv-h1">{ALERTS_H1}</h1>
+<p>Email alerts work today. Set one on a game or a player prop and LineSmart emails you once if it happens before the game starts, then the alert turns off. Free account, up to 5 alerts a day. Phone and browser notifications are offered after you set an alert.</p>
+<p class="al-go"><a class="pv-live" href="nfl/">Today's games</a></p>
+<h2 class="section-title">On iPhone</h2>
+<ol class="al-steps">
+<li>{share}<span>Tap Share.</span></li>
+<li>{add}<span>Tap Add to Home Screen.</span></li>
+<li>{home}<span>Open LineSmart from the home-screen icon.</span></li>
+<li>{bell}<span>Set an alert on a game or a player prop.</span></li>
+<li>{allow}<span>Allow notifications.</span></li>
+</ol>
+<h2 class="section-title">On Android</h2>
+<ol class="al-steps">
+<li>{home}<span>Open LineSmart in Chrome.</span></li>
+<li>{bell}<span>Set an alert on a game or a player prop.</span></li>
+<li>{allow}<span>Allow notifications when Chrome asks.</span></li>
+</ol>
+<h2 class="section-title">On a computer</h2>
+<ol class="al-steps">
+<li>{home}<span>Open LineSmart in Chrome, Edge, or Firefox.</span></li>
+<li>{bell}<span>Set an alert on a game or a player prop.</span></li>
+<li>{allow}<span>Allow notifications when the browser asks.</span></li>
+</ol>
+<h2 class="section-title">Turn notifications off</h2>
+<ul>
+<li>Email: delete the alert in Account. Each alert sends one email, then it turns off.</li>
+<li>iPhone: open Settings, then Notifications, then LineSmart, and turn Allow Notifications off. You can also remove the home-screen icon.</li>
+<li>Android and desktop: open the browser's site settings for linesmart.app and block notifications.</li>
+</ul>
+<p>LineSmart does not take bets. Past results, not predictions. For adults 21+.</p>
 </article>"""
 
 

@@ -44,11 +44,22 @@
   const PAGE_WTW = (document.querySelector("#app #wtw-s") || {}).outerHTML || "";
   // H1 + data-driven intro. The game view replaces #app, so keep both on the matching pre-game / live route:
   // the headline goes under the back link, and the paragraph goes under the matchup.
-  // Banner hook: the static bar is in the shell (fixed height). Keep it visible after route changes.
+  // Banner hook: home and game pages only. Dismissal is remembered; the bar keeps its height until then.
   function keepAlertBanner() {
     const b = document.getElementById("lsAlertBanner");
     if (!b) return;
-    b.hidden = false;
+    const off = document.documentElement.classList.contains("ls-banner-off");
+    b.hidden = off;
+    const x = b.querySelector(".ls-banner-x");
+    if (x && !x.dataset.wired) {
+      x.dataset.wired = "1";
+      x.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        try { localStorage.setItem("ls-banner-off", "1"); } catch (e) {}
+        document.documentElement.classList.add("ls-banner-off");
+        b.hidden = true;
+      });
+    }
   }
   keepAlertBanner();
   const seoHeadEl = document.querySelector("#app .seo-head");
@@ -1240,10 +1251,10 @@
     const order = ["draftkings", "hardrockbet", "fanduel"];
     books.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     books = sortByState(books);   // books legal in the visitor's state first (Hard Rock Bet in FL)
-    // Florida UFC: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings
-    // moneyline, so a bout with no Hard Rock history shows no movement chart at all.
-    const flMma = kind === "mma" && visitorFlorida();
-    if (flMma) {
+    // Florida: Hard Rock Bet history only. The ESPN open-vs-current fallback is a DraftKings
+    // price, so a game with no Hard Rock history shows no movement chart at all.
+    const flChart = visitorFlorida();
+    if (flChart) {
       books = books.filter(b => b === "hardrockbet");
       if (!books.length) return none;
     }
@@ -1332,13 +1343,13 @@
       const since = !fromOdds && H.firstSeen ? `Tracking since ${esc(fullET(H.firstSeen))} · last checked ${esc(fullET(H.lastSeen))}` : "History not recorded for this game yet; showing ESPN's open vs current";
       const opNote = openFor(st.bk);
       const openIsFirst = opNote.src === "first recorded line" || (st.mk === "total" && opNote.totSrc === "first recorded line");
-      const openSentence = flMma
+      const openSentence = flChart
         ? (openIsFirst ? "Open = first recorded line." : "Open = the opening line.")
         : openIsFirst
         ? "Open = first recorded line. The ESPN open was missing or never traded in our snapshots."
         : "Open = opening line as reported by ESPN (DraftKings).";
-      const totSentence = !flMma && !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
-      const snapNote = flMma
+      const totSentence = !flChart && !openIsFirst && opNote.totSrc === "first recorded line" ? " The total open is the first recorded total, because the ESPN total never traded." : "";
+      const snapNote = flChart
         ? "Lines are snapshotted about every 30 min (Hard Rock Bet); points mark recorded changes."
         : "Lines are snapshotted about every 30 min (Hard Rock Bet, FanDuel and DraftKings via The Odds API, budget permitting; DraftKings via ESPN when the Odds API lacks it); points mark recorded changes.";
       el.innerHTML = `<div class="lmhead"><h3>${esc(MARKETS[st.mk].label)} movement <span class="na">· ${esc(fromOdds ? bookLabel(o.provider) || "" : BOOKNAME(st.bk))}</span></h3><div class="lmctl">${segB}<div class="seg">${segM}</div></div></div>

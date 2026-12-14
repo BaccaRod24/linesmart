@@ -65,7 +65,11 @@ jobs:
         if: github.event_name == 'workflow_run'
         run: sleep 45
 
+      - name: Install the push sender
+        run: npm ci --prefix scripts
+
       - name: Check alerts
         env:
           LINE_ALERTS_KEY: ${{ secrets.LINE_ALERTS_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
         run: node scripts/line_alerts.mjs --mode "${{ steps.mode.outputs.mode }}"

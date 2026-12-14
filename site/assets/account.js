@@ -232,6 +232,7 @@
       if (error) throw error;
       // line alerts too (ignore "table not there yet" before the migration is run)
       try { await SB.from("line_alerts").delete().eq("user_id", s.user.id); } catch (e) {}
+      try { await SB.from("push_subscriptions").delete().eq("user_id", s.user.id); } catch (e) {}
       if (window.LSAlerts) window.LSAlerts.reset();
       ls.del(AC.TOMB_KEY); ls.del(AC.SYNC_KEY); ls.del("ls-acct-email"); UI.email = "";
       await SB.auth.signOut({ scope: "local" }).catch(() => {});

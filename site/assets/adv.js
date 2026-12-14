@@ -123,7 +123,7 @@
     ["Red-zone TD %", t => t.off, "rz", "high", v => pct(v, 0)], ["Red-zone TD % allowed", t => t.dfn, "rz", "low", v => pct(v, 0)],
     ["3rd-down conv %", t => t.off, "td3", "high", v => pct(v, 0)], ["3rd-down allowed", t => t.dfn, "td3", "low", v => pct(v, 0)],
   ];
-  function nflCmp(n, aId, hId, A_, H_) {
+  function nflCmp(n, aId, hId, A_, H_, starters) {
     const a = n.teams[aId], h = n.teams[hId];
     if (!a || !h) return "";
     const cellv = (t, get, k, f) => { const s = get(t); return s && isNum(s[k]) ? `${f(s[k])}${rkTag(s.rk && s.rk[k])}` : NA; };
@@ -133,10 +133,22 @@
       if (isNum(x) && isNum(y) && x !== y) ((better === "high") === (x > y) ? (ca = "adv") : (ch = "adv"));
       return `<div class="cmp-row"><div class="l ${ca}">${cellv(a, get, k, f)}</div><div class="m">${esc(label)}</div><div class="r ${ch}">${cellv(h, get, k, f)}</div></div>`;
     });
-    const qb = t => n.qbs && n.qbs[t.qb];
-    const qa = qb(a), qh = qb(h);
-    const qcell = (q, id) => (q ? `<a class="tlink" href="#/p/nfl/${esc(id)}">${esc(q.n)}</a><br><span class="na">${sgn(q.epa)} EPA · CPOE ${q.cpoe > 0 ? "+" : ""}${esc(q.cpoe)}</span>` : NA);
-    rows.push(`<div class="cmp-row"><div class="l">${qcell(qa, a.qb)}</div><div class="m">QB EPA / dropback · CPOE</div><div class="r">${qcell(qh, h.qb)}</div></div>`);
+    const pick = (team, tid) => {
+      const starter = starters && (starters[tid] || starters[String(tid)]);
+      if (window.MatchCore && window.MatchCore.qbForMatchup) return window.MatchCore.qbForMatchup(team && team.qb, starter, n.qbs);
+      const id = starter && starter.id ? String(starter.id) : (team && team.qb ? String(team.qb) : "");
+      return { id, q: id && n.qbs ? n.qbs[id] : null, name: (starter && (starter.player || starter.name)) || "" };
+    };
+    const qa = pick(a, aId), qh = pick(h, hId);
+    const qcell = (hit) => {
+      if (!hit) return NA;
+      const q = hit.q, id = hit.id, who = (q && q.n) || hit.name;
+      if (!who) return NA;
+      const link = id ? `<a class="tlink" href="#/p/nfl/${esc(id)}">${esc(who)}</a>` : esc(who);
+      if (!q || !isNum(q.epa)) return `${link}<br><span class="na">EPA not in this file</span>`;
+      return `${link}<br><span class="na">${sgn(q.epa)} EPA · CPOE ${q.cpoe > 0 ? "+" : ""}${esc(q.cpoe)}</span>`;
+    };
+    rows.push(`<div class="cmp-row"><div class="l">${qcell(qa)}</div><div class="m">QB EPA / dropback · CPOE</div><div class="r">${qcell(qh)}</div></div>`);
     const mm = (o, d) => (o && d && o.off.rk && d.dfn.rk ? `${esc(o.abbr)} offense ${ord(o.off.rk.epa)} vs ${esc(d.abbr)} defense ${ord(d.dfn.rk.epa)}` : "");
     return `<div class="av-mm"><span>${mm(a, h)}</span><span>${mm(h, a)}</span></div><div class="cmp"><div class="cmp-head"><div>${esc(A_.abbr)} <span class="na">(away)</span></div><div></div><div class="r"><span class="na">(home)</span> ${esc(H_.abbr)}</div></div>${rows.join("")}</div>`;
   }
@@ -169,7 +181,7 @@
     if (!alive() || !d) return;
     const H = g.home, Aw = g.away, aId = String(Aw.id), hId = String(H.id);
     let html = "";
-    if (d.nfl) { const x = nflCmp(d.nfl, aId, hId, Aw, H); if (x) html += `<div class="section-title">Efficiency matchup <span class="st-sub">nflverse · EPA</span></div><div class="card av-card">${x}<div class="note">${nflNote(d.nfl)}</div></div>`; }
+    if (d.nfl) { const x = nflCmp(d.nfl, aId, hId, Aw, H, g.detail && g.detail.startingQB); if (x) html += `<div class="section-title">Efficiency matchup <span class="st-sub">nflverse · EPA</span></div><div class="card av-card">${x}<div class="note">${nflNote(d.nfl)}</div></div>`; }
     if (d.nba) { const x = nbaCmp(d.nba, String(g.id), aId, hId, Aw, H); if (x) html += `<div class="section-title">Pace & ratings <span class="st-sub">per 100 possessions</span></div><div class="card av-card">${x}<div class="note">${nbaNote(d.nba)}</div></div>`; }
     if (d.ats) { const x = atsCmp(d.ats, aId, hId, Aw, H); if (x) html += `<div class="section-title">ATS & over/under <span class="st-sub">vs closing lines</span></div><div class="card av-card">${x}<div class="note">${atsNote(d.ats)}</div></div>`; }
     el.innerHTML = html;

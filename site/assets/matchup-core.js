@@ -409,6 +409,42 @@
     return out;
   }
 
+  /**
+   * NFL efficiency row: use detail.startingQB when that quarterback is in the nflverse map.
+   * Do not fall back to the season passing leader when a starter is named.
+   * starter is {id, player}. qbs is the nflverse map. teamQb is the file's default quarterback id.
+   */
+  function qbForMatchup(teamQb, starter, qbs) {
+    qbs = qbs && typeof qbs === "object" ? qbs : {};
+    const sid = starter && starter.id != null && String(starter.id) !== "" ? String(starter.id) : "";
+    const name = starter && (starter.player || starter.name) ? String(starter.player || starter.name) : "";
+    if (sid && qbs[sid]) return { id: sid, q: qbs[sid], name: name || qbs[sid].n || "" };
+    if (sid) return { id: sid, q: null, name };
+    const tid = teamQb != null && String(teamQb) !== "" ? String(teamQb) : "";
+    if (tid && qbs[tid]) return { id: tid, q: qbs[tid], name: qbs[tid].n || "" };
+    return { id: tid, q: null, name: "" };
+  }
+  /** Replace a team's passing leader with detail.startingQB so Player stats shows the current starter. */
+  function applyStartingQB(leaders, startingQB) {
+    const out = (leaders || []).map(l => Object.assign({}, l));
+    const map = startingQB && typeof startingQB === "object" ? startingQB : {};
+    for (const [tid, st] of Object.entries(map)) {
+      if (!st || !(st.player || st.name)) continue;
+      const row = {
+        teamId: String(tid),
+        cat: st.cat || "Passing Yards",
+        player: st.player || st.name,
+        value: st.value != null && String(st.value) !== "" ? String(st.value) : "—",
+        pos: st.pos || "QB",
+        id: st.id != null ? String(st.id) : "",
+      };
+      const idx = out.findIndex(x => String(x.teamId) === String(tid) && (String(x.pos || "").toUpperCase() === "QB" || /pass/i.test(String(x.cat || ""))));
+      if (idx >= 0) out[idx] = Object.assign({}, out[idx], row);
+      else out.unshift(row);
+    }
+    return out;
+  }
+
   return { isNum, num, parseLog, mergeRows, seasonsOf, currentSeason, posBucket, STATS, statDefs, avg, lastN, trend, splitHA, vsOpp, hitRate, defaultLine,
-    seasonRows, nextGame, linesFor, ordinal, tier, oppDefense, leaderKey, injuryAvailability, injuryByName, rosterHoldStatus, injuriesFromRoster, combineInjuryRows, injuryForLeader, visibleLeaders, pickKeyPlayers };
+    seasonRows, nextGame, linesFor, ordinal, tier, oppDefense, leaderKey, injuryAvailability, injuryByName, rosterHoldStatus, injuriesFromRoster, combineInjuryRows, injuryForLeader, visibleLeaders, pickKeyPlayers, qbForMatchup, applyStartingQB };
 });

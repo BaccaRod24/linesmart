@@ -176,7 +176,7 @@
     MULTI = multi(doc);
     const players = doc ? C.byPlayer(doc, g.id, order, prefer()).map(statePlayer) : [];
     const sub = document.getElementById("ppSub");
-    if (sub) sub.innerHTML = doc ? subTitle(doc) : `DraftKings · last 5 vs line${G() ? G().naTag("draftkings") : ""}`;
+    if (sub) sub.innerHTML = doc ? subTitle(doc) : (flState() ? "Hard Rock Bet · last 5 vs line" : `DraftKings · last 5 vs line${G() ? G().naTag("draftkings") : ""}`);
     if (!players.some(p => (p.props || []).length)) {
       el.innerHTML = `<div class="card note">${flState() ? "Hard Rock Bet hasn't" : doc && multi(doc) ? "No sportsbook has" : "DraftKings hasn't"} posted player props for this game yet${lg === "nba" ? " (NBA props usually appear the day before tip-off)" : " (NFL props fill in during game week)"}. Check back closer to game time.</div>`;
       return;

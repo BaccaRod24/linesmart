@@ -2001,8 +2001,14 @@ def what_to_watch(L: League, g, gid, detail):
 def wtw_html(notes):
     if not notes:
         return ""
-    li = "".join(f'<li class="wtw-{k}"><span class="wtw-k">{esc(WTW_LABEL[k])}</span><span class="wtw-t">{esc(t)}</span></li>' for k, t in notes)
-    return f'<div class="card wtw-card"><ul class="wtw-list">{li}</ul></div>'
+    lis = []
+    for k, t in notes:
+        label = f'<span class="wtw-k">{esc(WTW_LABEL[k])}</span><span class="wtw-t">{esc(t)}</span>'
+        # A note that names DraftKings or FanDuel is the national copy. Florida hides the whole item,
+        # including the label, because the prices belong to those books.
+        attr = ' data-fl="national"' if SC.BOOK_WORD.search(t) else ""
+        lis.append(f'<li class="wtw-{k}"{attr}>{label}</li>')
+    return f'<div class="card wtw-card"><ul class="wtw-list">{"".join(lis)}</ul></div>'
 
 
 def wtw_section(notes):

@@ -29,7 +29,8 @@ BANNED = re.compile(
 PAGE_NOTE = (
     'Odds change; confirm with the sportsbook. Facts and past results, not predictions or betting advice. '
     'For adults 21+. '
-    '<a href="methodology/">How LineSmart gets its data</a>.'
+    '<a href="methodology/">How LineSmart gets its data</a>. '
+    '<a href="alerts/">Get line alerts</a>.'
 )
 
 

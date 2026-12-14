@@ -89,8 +89,12 @@
       const book = (card.dataset.moveBook || "").toLowerCase();
       if (book && book !== "hardrockbet" && book !== "hard rock bet" && book !== "hard rock") card.remove();
     });
+    root.querySelectorAll("li").forEach(el => {
+      if (!el.isConnected || el.dataset.fl === "only" || el.closest("[data-fl='only']")) return;
+      if (el.dataset.fl === "national" || FL_BOOK.test(el.textContent || "")) el.remove();
+    });
     root.querySelectorAll("p, h3, li, figcaption, div.note, span, th, td").forEach(el => {
-      if (el.closest("[data-fl='only']") || el.dataset.fl === "only") return;
+      if (!el.isConnected || el.closest("[data-fl='only']") || el.dataset.fl === "only") return;
       if (el.querySelector("table, p, ul, ol")) return;
       const t = el.textContent || "";
       if (!FL_BOOK.test(t)) return;

@@ -10,6 +10,7 @@ Usage: python3 scripts/seo_pages_test.py        (DATA_DIR=/path/to/data to test 
 """
 import hashlib
 import html
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -804,6 +805,50 @@ def wtw_game(**kw):
     return g
 
 
+class _FlVisible(HTMLParser):
+    """Body text a Florida visitor sees once the ls-fl rules hide national copy and DK/FD rows."""
+
+    _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.stack = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self._VOID:
+            return
+        d = {k: (v or "") for k, v in attrs}
+        parent = self.stack[-1] if self.stack else False
+        book = d.get("data-book", "").lower()
+        move = d.get("data-move-book", "").lower()
+        fl = d.get("data-fl", "")
+        hidden = any(k == "hidden" for k, _ in attrs) and fl != "only"
+        hide = parent or hidden or tag in ("script", "style", "head", "noscript") or fl == "national"
+        hide = hide or book in ("draftkings", "fanduel", "espn") or move in ("draftkings", "fanduel", "espn")
+        self.stack.append(hide)
+
+    def handle_endtag(self, tag):
+        if tag in self._VOID:
+            return
+        if self.stack:
+            self.stack.pop()
+
+    def handle_data(self, data):
+        if not self.stack or not self.stack[-1]:
+            self.parts.append(data)
+
+    def handle_startendtag(self, tag, attrs):
+        return
+
+
+def fl_visible_text(page_html):
+    parser = _FlVisible()
+    parser.feed(page_html)
+    parser.close()
+    return " ".join("".join(parser.parts).split())
+
+
 def wtw_clean(notes, what):
     for k, t in notes:
         bad = pv.FORBIDDEN.search(t) or PROMO_RE.search(t) or WTW_ADVICE.search(t)
@@ -841,6 +886,7 @@ def wtw_tests():
     wtw_clean(notes + [("prop", SP.wtw_prop(L, "9001"))], "full")
     sec = SP.wtw_section(notes)
     check(sec.count("<li ") == 4 and 'id="wtw-s"' in sec and ">What to watch</h2>" in sec and "not a prediction" not in sec and "ld+json" not in sec, "wtw section: visible list, disclaimer lives in the page note, no JSON-LD")
+    check('class="wtw-gap" data-fl="national"' in sec and 'class="wtw-move" data-fl="national"' in sec and 'class="wtw-inj"' in sec and 'wtw-inj" data-fl' not in sec, "wtw book notes are hidden for Florida; injuries stay")
     # underdog prices: what a $100 bet wins
     g2 = wtw_game(books={"draftkings": {"awayML": 170}, "fanduel": {"awayML": 185}})
     check(SP.wtw_gap(wtw_league("nfl", "football", [g2]), g2) == "Cowboys moneyline: a $100 bet wins $185 at FanDuel vs $170 at DraftKings.", "wtw gap: underdog wording")
@@ -2246,6 +2292,10 @@ def main():
                 for chunk in re.findall(r'data-fl="only">(.*?)</span>', h):
                     plain = re.sub(r"<[^>]+>", " ", html.unescape(chunk))
                     check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", plain), f"{rel}: Florida game copy names no other book")
+            if d.body.get("data-page") in ("game", "player"):
+                seen = fl_visible_text(h)
+                hit = re.search(r"DraftKings|FanDuel", seen)
+                check(not hit, f"{rel}: Florida-visible text names no other book ({hit and hit.group(0)})")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney
             chrome = re.sub(r'<main class="wrap" id="app">.*?</main>|<section class="wrap seo-more".*?</section>\s*(?=<footer|<nav|<div class="ftr|$)|<script.*?</script>', " ", h, flags=re.S)

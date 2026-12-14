@@ -268,8 +268,13 @@ def odds_table(g, kind):
     missing = [n for k, n in BOOKS if k not in books and "espn" not in books]
     # UFC pages never name DraftKings or FanDuel. A missing column is omitted, not labeled.
     note = "" if kind == "mma" else (f" No {' or '.join(missing)} line for this game at the last pull." if missing and cols != ["espn"] else "")
+    if note and re.search(r"DraftKings|FanDuel", note):
+        fl_note = " No Hard Rock Bet line for this game at the last pull." if "hardrockbet" not in books else ""
+        note_html = f'<span data-fl="national">{esc(note)}</span>' + (f'<span data-fl="only">{esc(fl_note)}</span>' if fl_note else "")
+    else:
+        note_html = esc(note)
     return (f'<div class="tbl-wrap pv-tbl"><table class="books pv-books"><thead><tr><th>Market</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
-            f'<div class="note">Highlighted = best price among books legal in your state (with your state set). Odds change; confirm with the sportsbook.{esc(note)}</div><p class="note pv-na" hidden></p>')
+            f'<div class="note">Highlighted = best price among books legal in your state (with your state set). Odds change; confirm with the sportsbook.{note_html}</div><p class="note pv-na" hidden></p>')
 
 
 def ref_book(g):

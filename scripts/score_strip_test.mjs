@@ -1,7 +1,12 @@
 // B2 game-page score strip: live, pregame, final, tie, halftime, OT, possession, and no sportsbook names.
-// Pure markup. No browser, no network, no Odds API.
+// Markup checks are pure. The layout check loads styles.css in Chromium (the .sw legend swatch must not shrink the score).
+// No network and no Odds API.
 // Usage: env -u ODDS_API_KEY node scripts/score_strip_test.mjs
 import { createRequire } from "module";
+import { chromium } from "playwright";
+import http from "http";
+import fs from "fs";
+import path from "path";
 const require = createRequire(import.meta.url);
 const S = require("../site/assets/score-strip-core.js");
 
@@ -67,7 +72,8 @@ check(live.includes('class="s trail"') && live.includes(">13<") && live.includes
 check(live.includes("1st &amp; 10") && live.includes("<b>at GB 31</b>") && (live.match(/<svg /g) || []).length === 2, "down-and-distance keeps its football and bolds the spot");
 check(live.includes("T.Doman kicks") && live.includes("Lambeau Field, Green Bay") && live.includes("NBC"), "play text, venue and network");
 check(!/DraftKings|FanDuel|Hard Rock|BetMGM|-110|51\.5/.test(live), "live markup has none of the odds payload");
-check(live.includes('aria-hidden="true"') && live.includes('class="bar live" aria-hidden="true"'), "visual strip is hidden from the screen reader");
+check(live.includes('class="bar live" aria-hidden="true"'), "scores and the bubble are hidden from the screen reader");
+check(!live.includes('tabindex="-1"') && live.includes('href="#/t/nfl/2"') && live.includes('href="#/t/nfl/9"') && /<div class="tn">/.test(live), "team name links stay focusable under the strip");
 
 const away = html(game({ live: { situation: { text: "1st & 10 at GB 31 · BUF ball", possession: "2", lastPlay: "Carry." } } }));
 noBooks(away, "away ball");
@@ -140,6 +146,60 @@ check(held.includes(">POSTPONED<") && !/class="s(?: |")/.test(held) && !held.inc
 check(S.splitStatus("15:00 - 4th").period === "4th" && S.splitStatus("15:00 - 4th").clock === "15:00", "ESPN clock-first detail flips to period then clock");
 check(S.splitStatus("End of 3rd").period === "End of 3rd" && !S.splitStatus("End of 3rd").clock, "end of quarter keeps the feed label");
 check(S.possSide(game(), "football") === "home" && S.possSide(game(), "basketball") === null, "possession is football-only");
+
+const css = fs.readFileSync(new URL("../site/assets/styles.css", import.meta.url), "utf8");
+const swRule = css.slice(css.indexOf(".match.sb2 .sw{"), css.indexOf(".match.sb2 .sw{") + 220);
+check(/\.match\.sb2 \.sw\{[^}]*width:auto/.test(swRule) && /height:auto/.test(swRule) && /margin-right:0/.test(swRule), "score wrapper resets the 10px legend swatch");
+check(/^\.sw\{display:inline-block;width:10px;height:10px/.test(css.match(/\.sw\{[^}]+\}/)[0]), "global legend swatch stays 10px");
+
+const site = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "site");
+const types = { ".css": "text/css", ".woff2": "font/woff2", ".html": "text/html" };
+const srv = http.createServer((req, res) => {
+  const u = new URL(req.url, "http://x");
+  if (u.pathname === "/") {
+    res.writeHead(200, { "content-type": "text/html" });
+    return res.end("<!doctype html><html><head><link rel=\"stylesheet\" href=\"/assets/styles.css\"></head><body><div id=\"host\"></div></body></html>");
+  }
+  const f = path.join(site, decodeURIComponent(u.pathname));
+  if (!f.startsWith(site) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("no"); }
+  res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
+  res.end(fs.readFileSync(f));
+}).listen(0, "127.0.0.1");
+await new Promise(r => srv.on("listening", r));
+const base = `http://127.0.0.1:${srv.address().port}/`;
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+await page.goto(base, { waitUntil: "networkidle" });
+const strips = { live, hoop };
+await page.evaluate(strips => { window.__strips = strips; }, strips);
+
+async function layout(width, key) {
+  await page.setViewportSize({ width, height: 800 });
+  return page.evaluate(k => {
+    document.getElementById("host").innerHTML = window.__strips[k];
+    const card = document.querySelector(".match.sb2");
+    const mid = card.querySelector(".mid").getBoundingClientRect();
+    const rows = [...card.querySelectorAll(".sw")].map(sw => {
+      const cs = getComputedStyle(sw);
+      const r = sw.getBoundingClientRect();
+      const gap = r.right <= mid.left + 0.5 ? mid.left - r.right : mid.right <= r.left + 0.5 ? r.left - mid.right : 0;
+      return { w: cs.width, h: cs.height, gap: Math.round(gap * 10) / 10 };
+    });
+    return { rows };
+  }, key);
+}
+
+for (const width of [390, 1280]) {
+  for (const key of ["live", "hoop"]) {
+    const m = await layout(width, key);
+    const bad = m.rows.filter(r => r.w === "10px" || r.h === "10px" || !(parseFloat(r.w) > 10) || !(parseFloat(r.h) > 10));
+    const tight = m.rows.filter(r => r.gap < 10);
+    check(m.rows.length === 2 && !bad.length, `${width}px ${key}: score wrapper is content-sized, not the 10px swatch (${m.rows.map(r => r.w + "×" + r.h).join(", ")})`);
+    check(!tight.length, `${width}px ${key}: score-to-bubble gap is at least 10px (${m.rows.map(r => r.gap).join(", ")})`);
+  }
+}
+await browser.close();
+srv.close();
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

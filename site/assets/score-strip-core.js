@@ -149,7 +149,7 @@
     const rank = t && t.rank ? `#${esc(t.rank)} ` : "";
     const label = esc((t && (t.name || t.abbr)) || "");
     if (!t || !t.id || !lg) return rank + label;
-    return `${rank}<a class="tlink" tabindex="-1" href="#/t/${esc(lg)}/${esc(t.id)}">${label}</a>`;
+    return `${rank}<a class="tlink" href="#/t/${esc(lg)}/${esc(t.id)}">${label}</a>`;
   }
 
   function metaHTML(g) {
@@ -227,7 +227,7 @@
       mid = `<div class="mid"><span class="lv"><span class="ld" aria-hidden="true"></span>LIVE</span>${clockHTML(parts)}</div>`;
     }
 
-    const names = `<div class="tn" aria-hidden="true"><div><div class="n">${teamName(A, opt.lg)}</div><div class="rec num">${esc(recLine(A, "away"))}</div>${dots(A.form)}</div><div class="r"><div class="n">${teamName(H, opt.lg)}</div><div class="rec num">${esc(recLine(H, "home"))}</div>${dots(H.form)}</div></div>`;
+    const names = `<div class="tn"><div><div class="n">${teamName(A, opt.lg)}</div><div class="rec num">${esc(recLine(A, "away"))}</div>${dots(A.form)}</div><div class="r"><div class="n">${teamName(H, opt.lg)}</div><div class="rec num">${esc(recLine(H, "home"))}</div>${dots(H.form)}</div></div>`;
 
     let dn = "";
     if (down) {

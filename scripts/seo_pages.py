@@ -1585,7 +1585,116 @@ class League:
 
 
 # ---------------------------------------------------------------- game / fight pages
+def _b2_score_text(t):
+    v = (t or {}).get("score")
+    if v is None or v == "":
+        return "0"
+    if isnum(v):
+        return num(v)
+    return str(v)
+
+
+def _b2_score_num(t):
+    v = (t or {}).get("score")
+    if v is None or v == "":
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _b2_cls(mine, other):
+    if mine is None or other is None:
+        return ""
+    if mine == other:
+        return "tie"
+    return "lead" if mine > other else "trail"
+
+
+def _b2_logo(t):
+    url = (t or {}).get("logo")
+    if not url:
+        return ""
+    src = pv.logo_src(url, 40)
+    srcset = pv.logo_srcset(url, 40)
+    extra = f' srcset="{esc(srcset)}" sizes="40px"' if srcset else ""
+    return f'<img class="logo" src="{esc(src)}"{extra} alt="" width="40" height="40" onerror="this.style.visibility=\'hidden\'">'
+
+
+def _b2_dots(form):
+    f = str(form or "")
+    if not f:
+        return '<span class="form form-hold" aria-hidden="true"></span>'
+    bits = "".join(f'<i class="f-{esc(c)}"></i>' for c in f)
+    return f'<span class="form" title="{esc("Last " + str(len(f)) + ": " + f + " (most recent first)")}">{bits}</span>'
+
+
+def _b2_rec(t, side):
+    rec = str((t or {}).get("record") or "")
+    split = (t or {}).get("homeRecord") if side == "home" else (t or {}).get("awayRecord")
+    label = "Home" if side == "home" else "Away"
+    if not rec and not split:
+        return ""
+    return f"{rec}{' · ' if rec else ''}{label} {split}" if split else rec
+
+
+def _b2_name(L, t):
+    rank = f"#{esc(t.get('rank'))} " if (t or {}).get("rank") else ""
+    return rank + L.team_link(t)
+
+
+def b2_final_html(L, g):
+    """B2 final strip for a finished game page. Same rules as score-strip-core.js.
+
+    Team names, scores, records, form and the venue. No sportsbook name or price.
+    """
+    a, h = g.get("away") or {}, g.get("home") or {}
+    an, hn = _b2_score_num(a), _b2_score_num(h)
+    acls, hcls = _b2_cls(an, hn), _b2_cls(hn, an)
+    s3 = max(len(re.sub(r"\D", "", _b2_score_text(a))), len(re.sub(r"\D", "", _b2_score_text(h)))) >= 3
+    label = L.final_label(g) if hasattr(L, "final_label") else (g.get("finalLabel") or g.get("statusDetail") or "Final")
+    fin = str(label or "Final").upper()
+    short = lambda t: str((t or {}).get("short") or (t or {}).get("name") or (t or {}).get("abbr") or "").strip()
+
+    def one(which, t, cls):
+        cue = '<span class="cue" aria-hidden="true"></span>' if cls == "lead" else ""
+        score = f'<div class="sw"><span class="s{(" " + cls) if cls else ""}">{esc(_b2_score_text(t))}</span>{cue}</div>'
+        grp = f'<div class="grp">{_b2_logo(t)}<span class="ab">{esc(t.get("abbr") or "")}</span></div>'
+        inner = f"{score}{grp}" if which == "home" else f"{grp}{score}"
+        return f'<div class="side {"r" if which == "home" else "l"}">{inner}</div>'
+
+    place = ", ".join(x for x in (g.get("venue"), g.get("city")) if x)
+    if place and g.get("neutral"):
+        place += " (neutral)"
+    lines = []
+    if place:
+        lines.append(esc(place))
+    net = ", ".join(x for x in (g.get("broadcasts") or []) if x)
+    if net:
+        lines.append(esc(net))
+    if g.get("note"):
+        lines.append(esc(g.get("note")))
+    meta = "<br>".join(lines)
+    mrow = f'<div class="mrow"><div class="meta" aria-hidden="true">{meta}</div></div>' if meta else ""
+    under = f'<div class="under">{mrow}</div>' if mrow else ""
+    names = (
+        f'<div class="tn"><div><div class="n">{_b2_name(L, a)}</div><div class="rec num">{esc(_b2_rec(a, "away"))}</div>{_b2_dots(a.get("form"))}</div>'
+        f'<div class="r"><div class="n">{_b2_name(L, h)}</div><div class="rec num">{esc(_b2_rec(h, "home"))}</div>{_b2_dots(h.get("form"))}</div></div>'
+    )
+    spoken = f"{short(h)} {_b2_score_text(h)}, {short(a)} {_b2_score_text(a)}, {fin.lower()}"
+    bar = "bar final s3" if s3 else "bar final"
+    return (
+        f'<div class="match sb2"><p class="sr-only">{esc(spoken)}</p><div class="sb2-in">'
+        f'<div class="{bar}" aria-hidden="true">{one("away", a, acls)}'
+        f'<div class="mid final"><span class="fin">{esc(fin)}</span></div>{one("home", h, hcls)}</div>'
+        f'{names}{under}</div></div>'
+    )
+
+
 def hero(L: League, g):
+    if L.lg != "ufc" and L.is_final(g) and L.score_known(g):
+        return b2_final_html(L, g)
     a, h = g["away"], g["home"]
     dt = parse_dt(g["date"])
     final = L.is_final(g)

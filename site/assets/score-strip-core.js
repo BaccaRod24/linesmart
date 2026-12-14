@@ -133,16 +133,18 @@
 
   function dots(form) {
     const f = String(form || "");
-    if (!f) return "";
+    // Empty form keeps the 7px row so the venue line does not jump. No dash.
+    if (!f) return `<span class="form form-hold" aria-hidden="true"></span>`;
     const bits = [...f].map(c => `<i class="f-${esc(c)}"></i>`).join("");
     return `<span class="form" title="${esc("Last " + f.length + ": " + f + " (most recent first)")}">${bits}</span>`;
   }
 
   function recLine(t, side) {
-    const rec = (t && t.record) || "—";
+    const rec = (t && t.record) || "";
     const split = side === "home" ? t && t.homeRecord : t && t.awayRecord;
     const label = side === "home" ? "Home" : "Away";
-    return split ? `${rec} · ${label} ${split}` : rec;
+    if (!rec && !split) return "";
+    return split ? `${rec}${rec ? " · " : ""}${label} ${split}` : rec;
   }
 
   function teamName(t, lg) {
@@ -179,6 +181,131 @@
     else if (poss === "away") bits.push(`${cityName(A)} has the ball`);
     if (kind === "football" && down) bits.push(down.replace(/&/g, "and").replace(/\s+/g, " ").trim());
     return bits.join(", ");
+  }
+
+  function recordRows(c) {
+    if (!c) return [];
+    if (Array.isArray(c.record)) return c.record;
+    if (Array.isArray(c.records)) return c.records;
+    return [];
+  }
+  function pickRec(rows, types) {
+    const want = types.map(t => t.toLowerCase());
+    const row = rows.find(r => want.indexOf(String((r && (r.type || r.name)) || "").toLowerCase()) >= 0);
+    if (!row) return "";
+    return String(row.summary || row.displayValue || "").trim();
+  }
+  function logoUrl(team, boxTeam) {
+    if (team && team.logo) return String(team.logo);
+    const logos = (team && team.logos) || [];
+    const full = logos.find(l => l && Array.isArray(l.rel) && l.rel.indexOf("full") >= 0) || logos[0];
+    if (full && (full.href || full.url)) return String(full.href || full.url);
+    if (boxTeam && boxTeam.logo) return String(boxTeam.logo);
+    const blogs = (boxTeam && boxTeam.logos) || [];
+    if (blogs[0] && (blogs[0].href || blogs[0].url)) return String(blogs[0].href || blogs[0].url);
+    return "";
+  }
+  function shortOf(team, boxTeam, prev) {
+    if (team && team.shortDisplayName) return team.shortDisplayName;
+    if (boxTeam && boxTeam.shortDisplayName) return boxTeam.shortDisplayName;
+    if (team && team.name && team.name !== team.displayName) return team.name;
+    return (prev && prev.short) || (team && team.abbreviation) || "";
+  }
+  function boxTeamMap(sm) {
+    const map = {};
+    const rows = (sm && sm.boxscore && sm.boxscore.teams) || [];
+    for (const row of rows) {
+      const t = row && row.team;
+      if (t && t.id != null) map[String(t.id)] = t;
+    }
+    return map;
+  }
+  function venueOf(comp, sm) {
+    const onComp = comp && comp.venue;
+    if (onComp && (onComp.fullName || (onComp.address && onComp.address.city))) return onComp;
+    return (sm && sm.gameInfo && sm.gameInfo.venue) || {};
+  }
+  function broadcastNames(comp, prev) {
+    const kept = prev && Array.isArray(prev.broadcasts) ? prev.broadcasts.filter(Boolean) : [];
+    if (kept.length) return kept;
+    const out = [];
+    const add = s => {
+      s = String(s || "").trim();
+      if (s && out.indexOf(s) < 0) out.push(s);
+    };
+    for (const b of (comp && comp.broadcasts) || []) {
+      if (!b) continue;
+      if (b.media && b.media.shortName) add(b.media.shortName);
+      else if (Array.isArray(b.names)) b.names.forEach(add);
+      else if (typeof b === "string") add(b);
+    }
+    return out;
+  }
+  // ESPN lists lastFiveGames oldest first. The strip reads most recent first.
+  function formFromLastFive(sm, teamId) {
+    const blocks = (sm && sm.lastFiveGames) || [];
+    const blk = blocks.find(b => String((b && b.team && b.team.id) || "") === String(teamId || ""));
+    if (!blk) return "";
+    const letters = [];
+    for (const ev of blk.events || []) {
+      const c = String((ev && ev.gameResult) || "").trim().toUpperCase().charAt(0);
+      if (c && "WLTD".indexOf(c) >= 0) letters.push(c);
+    }
+    return letters.reverse().join("");
+  }
+  function formFromRecent(rows) {
+    if (!Array.isArray(rows)) return "";
+    return rows.map(r => String((r && (r.res || r.gameResult)) || "").trim().toUpperCase().charAt(0)).filter(c => c && "WLTD".indexOf(c) >= 0).join("");
+  }
+
+  // A finished game that left the league file is rebuilt from the ESPN summary.
+  // Header competitors use record (singular) and team.logos, and the venue is on gameInfo.
+  function fromSummary(sm, prev) {
+    prev = prev || {};
+    if (!sm || !sm.header) return prev;
+    const comp = (sm.header.competitions || [])[0] || {};
+    const st = (comp.status || {}).type || {};
+    const boxes = boxTeamMap(sm);
+    const cs = {};
+    for (const c of comp.competitors || []) if (c && c.homeAway) cs[c.homeAway] = c;
+    const venue = venueOf(comp, sm);
+    const side = (which, c) => {
+      const before = prev[which] || {};
+      if (!c) return before;
+      const team = c.team || {};
+      const id = String(c.id || team.id || before.id || "");
+      const box = boxes[id] || boxes[String(team.id || "")] || null;
+      const rows = recordRows(c);
+      const raw = c.score;
+      const score = raw == null || raw === "" ? (before.score != null ? before.score : "") : String(typeof raw === "object" ? (raw.displayValue ?? raw.value ?? "") : raw);
+      return Object.assign({}, before, {
+        id,
+        abbr: team.abbreviation || (box && box.abbreviation) || before.abbr || "",
+        name: team.displayName || team.name || (box && box.displayName) || before.name || "",
+        short: shortOf(team, box, before),
+        logo: logoUrl(team, box) || before.logo || "",
+        color: team.color || (box && box.color) || before.color || "",
+        record: pickRec(rows, ["total", "overall"]) || before.record || "",
+        homeRecord: pickRec(rows, ["home"]) || before.homeRecord || "",
+        awayRecord: pickRec(rows, ["road", "away"]) || before.awayRecord || "",
+        form: formFromLastFive(sm, id) || before.form || "",
+        score,
+        winner: st.state === "post" ? !!c.winner : before.winner,
+      });
+    };
+    return Object.assign({}, prev, {
+      id: String(sm.header.id || prev.id || ""),
+      date: comp.date || sm.header.date || prev.date,
+      state: st.state || prev.state,
+      statusDetail: st.shortDetail || st.detail || prev.statusDetail || "",
+      completed: st.completed != null ? !!st.completed : !!prev.completed,
+      venue: venue.fullName || prev.venue || "",
+      city: (venue.address && venue.address.city) || prev.city || "",
+      broadcasts: broadcastNames(comp, prev),
+      neutral: comp.neutralSite != null ? !!comp.neutralSite : !!prev.neutral,
+      away: cs.away ? side("away", cs.away) : (prev.away || {}),
+      home: cs.home ? side("home", cs.home) : (prev.home || {}),
+    });
   }
 
   function html(g, opt) {
@@ -248,5 +375,5 @@
     return `<div class="match sb2"><p class="sr-only">${esc(sum)}</p><div class="sb2-in"><div class="${barCls}" aria-hidden="true">${oneSide("away", A, aCls)}${mid}${oneSide("home", H, hCls)}</div>${names}${under}</div></div>`;
   }
 
-  return { html, splitStatus, possSide, esc };
+  return { html, splitStatus, possSide, esc, fromSummary, formFromRecent };
 });

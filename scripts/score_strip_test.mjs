@@ -3,6 +3,7 @@
 // No network and no Odds API.
 // Usage: env -u ODDS_API_KEY node scripts/score_strip_test.mjs
 import { createRequire } from "module";
+import { spawnSync } from "child_process";
 import { chromium } from "playwright";
 import http from "http";
 import fs from "fs";
@@ -123,6 +124,116 @@ check(fin.includes("Packers 31, Bills 24, final"), "final summary");
 
 const finOt = html(game({ state: "post", statusDetail: "Final/OT", completed: true, live: null }));
 check(finOt.includes(">FINAL/OT<") && finOt.includes("final/ot"), "overtime final reads FINAL/OT");
+
+const blank = html(game({
+  state: "post", statusDetail: "Final", completed: true, live: null,
+  away: Object.assign({}, buf, { record: "", awayRecord: "", form: "" }),
+  home: Object.assign({}, gb, { record: "", homeRecord: "", form: "" }),
+}));
+check(!blank.includes("\u2014") && (blank.match(/form-hold/g) || []).length === 2, "a final with no record and no form keeps the rows and does not print a dash");
+
+// ESPN summary shape for a finished game that left the league file:
+// logos live on team.logos (not team.logo), records on record (singular), venue on gameInfo.
+const espnSummary = {
+  header: {
+    id: "401873122",
+    competitions: [{
+      date: "2026-12-14T01:20:00.000Z",
+      neutralSite: false,
+      status: { type: { state: "post", completed: true, shortDetail: "Final", detail: "Final" } },
+      broadcasts: [{ media: { shortName: "NBC" } }],
+      competitors: [
+        {
+          homeAway: "away", id: "2", score: "40", winner: true,
+          team: { id: "2", abbreviation: "BUF", displayName: "Buffalo Bills", name: "Bills", logos: [{ href: "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png", rel: ["full", "default"] }] },
+          record: [{ type: "total", summary: "11-2" }, { type: "road", summary: "6-1" }],
+        },
+        {
+          homeAway: "home", id: "9", score: "37", winner: false,
+          team: { id: "9", abbreviation: "GB", displayName: "Green Bay Packers", name: "Packers", logos: [{ href: "https://a.espncdn.com/i/teamlogos/nfl/500/gb.png", rel: ["full", "default"] }] },
+          record: [{ type: "total", summary: "7-6" }, { type: "home", summary: "3-3" }],
+        },
+      ],
+    }],
+  },
+  gameInfo: { venue: { fullName: "Lambeau Field", address: { city: "Green Bay", state: "WI" } } },
+  pickcenter: [{ provider: { name: "DraftKings" }, overUnder: 51.5, overOdds: -110 }],
+};
+const summed = S.fromSummary(espnSummary, { id: "401873122", home: {}, away: {}, state: "post", broadcasts: [] });
+const sumHtml = S.html(summed, opt);
+noBooks(sumHtml, "summary fallback");
+check(sumHtml.includes("buf.png") && sumHtml.includes("gb.png"), "summary fallback keeps both team logos");
+check(sumHtml.includes("11-2") && sumHtml.includes("Away 6-1") && sumHtml.includes("7-6") && sumHtml.includes("Home 3-3"), "summary fallback keeps records and the home/road split");
+check(sumHtml.includes("Lambeau Field, Green Bay") && sumHtml.includes("NBC"), "summary fallback keeps the venue row and the network");
+check(sumHtml.includes(">FINAL<") && sumHtml.includes('class="s lead"') && sumHtml.includes(">40<") && sumHtml.includes('class="s trail"') && sumHtml.includes(">37<") && (sumHtml.match(/class="cue"/g) || []).length === 1, "summary fallback is a final strip with the winner marked");
+check((sumHtml.match(/form-hold/g) || []).length === 2 && !sumHtml.includes("\u2014") && !sumHtml.includes('class="f-'), "summary without last five hides form dots and does not print a dash");
+check(!/DraftKings|FanDuel|Hard Rock|-110|51\.5/.test(sumHtml), "summary odds are not copied into the strip");
+
+const withFive = S.fromSummary(Object.assign({}, espnSummary, {
+  lastFiveGames: [
+    { team: { id: "2" }, events: [{ gameResult: "W" }, { gameResult: "L" }] },
+    { team: { id: "9" }, events: [{ gameResult: "L" }, { gameResult: "W" }] },
+  ],
+}), { id: "401873122", home: {}, away: {}, state: "post" });
+check(withFive.away.form === "LW" && withFive.home.form === "WL", "last five is oldest-first in the summary and most recent first on the strip");
+const fiveHtml = S.html(withFive, opt);
+check(fiveHtml.includes('class="f-L"') && fiveHtml.includes('class="f-W"') && !fiveHtml.includes("form-hold"), "last five fills the form dots");
+check(S.formFromRecent([{ res: "W" }, { res: "L" }, { res: "T" }, { res: "" }]) === "WLT", "league-index recent results become form dots, most recent first");
+
+const sbShape = S.fromSummary({
+  header: { id: "9", competitions: [{
+    venue: { fullName: "Highmark Stadium", address: { city: "Orchard Park" } },
+    status: { type: { state: "post", completed: true, shortDetail: "Final" } },
+    competitors: [
+      { homeAway: "away", id: "2", score: "10", team: { abbreviation: "BUF", displayName: "Buffalo Bills", shortDisplayName: "Bills", logo: "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/buf.png" }, records: [{ type: "total", summary: "5-1" }] },
+      { homeAway: "home", id: "33", score: "7", team: { abbreviation: "BAL", displayName: "Baltimore Ravens", shortDisplayName: "Ravens", logo: "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/bal.png" }, records: [{ type: "total", summary: "4-3" }] },
+    ],
+  }] },
+}, {});
+const sbHtml = S.html(sbShape, opt);
+check(sbHtml.includes("scoreboard/buf.png") && sbHtml.includes("5-1") && sbHtml.includes("Highmark Stadium, Orchard Park"), "a scoreboard-shaped summary still fills logo, record and venue");
+
+const appJs = fs.readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+check(appJs.includes("S.fromSummary") && appJs.includes("formFromRecent") && appJs.includes("viewBoxRemote(key, id, idx)"), "the box fallback reads the summary and the league index for form");
+const viewMain = appJs.slice(appJs.indexOf("async function viewGame"), appJs.indexOf("function matchupJump"));
+check(viewMain.includes("scoreStrip(g, kind, key)") && viewMain.indexOf("scoreStrip(g, kind, key)") > viewMain.indexOf('focus === "box"'), "the SPA game view, not only the box tab, renders the B2 strip");
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const py = spawnSync("python3", ["-c", `
+import sys
+sys.path.insert(0, "scripts")
+import seo_pages as SP
+buf = {"id":"2","abbr":"BUF","name":"Buffalo Bills","short":"Bills","logo":"https://a.espncdn.com/i/teamlogos/nfl/500/buf.png","record":"11-2","awayRecord":"6-1","form":"LWWWW","score":40}
+gb = {"id":"9","abbr":"GB","name":"Green Bay Packers","short":"Packers","logo":"https://a.espncdn.com/i/teamlogos/nfl/500/gb.png","record":"7-6","homeRecord":"3-3","form":"WLLWW","score":37}
+g = {"id":"401873122","date":"2026-12-14T01:20:00+00:00","state":"post","statusDetail":"Final","completed":True,"venue":"Lambeau Field","city":"Green Bay","broadcasts":["NBC"],"away":buf,"home":gb,"odds":{"provider":"DraftKings","homeML":-137,"total":51.5},"books":{"fanduel":{"provider":"FanDuel","homeML":-140},"hardrockbet":{"provider":"Hard Rock Bet","homeML":-135}}}
+class L:
+    lg = "nfl"
+    kind = "football"
+    ev = {}
+    def is_final(self, g):
+        return g.get("state") == "post" and g.get("completed") is not False and "postpon" not in str(g.get("statusDetail") or "").lower()
+    def score_known(self, g):
+        return g.get("away", {}).get("score") not in (None, "") and g.get("home", {}).get("score") not in (None, "")
+    def team_link(self, t, label=None):
+        return '<a class="tlink" href="nfl/teams/%s/">%s</a>' % (t.get("id"), SP.esc(label or t.get("name")))
+    def final_label(self, g):
+        return g.get("finalLabel") or g.get("statusDetail") or "Final"
+L = L()
+print("FINAL\\n" + SP.hero(L, g))
+print("OT\\n" + SP.hero(L, dict(g, statusDetail="Final/OT", finalLabel="Final/OT")))
+print("POST\\n" + SP.hero(L, dict(g, statusDetail="Postponed", completed=False, away=dict(buf, score=None), home=dict(gb, score=None))))
+`], { cwd: root, encoding: "utf8" });
+check(py.status === 0, "finished-game main page helper ran" + (py.status ? " (" + (py.stderr || "").slice(0, 240) + ")" : ""));
+const pyOut = py.stdout || "";
+const pyPart = name => { const i = pyOut.indexOf(name + "\n"); const rest = pyOut.slice(i + name.length + 1); const n = rest.search(/\n(?:FINAL|OT|POST)\n/); return n < 0 ? rest : rest.slice(0, n); };
+const pageFinal = pyPart("FINAL"), pageOt = pyPart("OT"), pagePost = pyPart("POST");
+noBooks(pageFinal, "finished main page");
+check(pageFinal.includes('class="match sb2"') && !pageFinal.includes("pv-match") && pageFinal.includes(">FINAL<"), "finished main page uses the B2 strip instead of the old score header");
+check(pageFinal.includes("buf.png") && pageFinal.includes("gb.png") && pageFinal.includes("11-2") && pageFinal.includes("7-6") && pageFinal.includes("Lambeau Field, Green Bay") && pageFinal.includes("NBC"), "finished main page keeps logos, records and the venue row");
+check(pageFinal.includes('class="s lead"') && pageFinal.includes(">40<") && pageFinal.includes('class="s trail"') && pageFinal.includes(">37<") && (pageFinal.match(/class="cue"/g) || []).length === 1, "finished main page marks the winner and dims the loser");
+check(pageFinal.includes('class="f-L"') && pageFinal.includes('class="f-W"') && pageFinal.includes('href="nfl/teams/2/"') && !/DraftKings|FanDuel|Hard Rock|-110|51\.5/.test(pageFinal), "finished main page keeps form dots and team links, and no sportsbook");
+check(pageOt.includes(">FINAL/OT<") && pageOt.includes('class="match sb2"'), "finished main page overtime reads FINAL/OT");
+check(pagePost.includes("pv-match") && pagePost.includes("Postponed") && !pagePost.includes('class="match sb2"'), "a postponed page keeps the old header");
 
 const delayed = html(game({ statusDetail: "Delayed", live: { situation: { text: null, possession: null, lastPlay: null } } }));
 check(delayed.includes(">LIVE<") && delayed.includes(">Delayed<") && !delayed.includes('class="fb pos"'), "a delay keeps LIVE and puts the status in the clock slot");

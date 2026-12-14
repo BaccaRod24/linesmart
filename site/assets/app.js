@@ -1012,41 +1012,16 @@
   }
 
   // ---------- game detail
-  function mergeSummaryGame(g, sm) {
-    if (!sm || !sm.header) return g;
-    const comp = (sm.header.competitions || [])[0] || {};
-    const st = (comp.status || {}).type || {};
-    const cs = {};
-    for (const c of comp.competitors || []) if (c && c.homeAway) cs[c.homeAway] = c;
-    const team = (side, c) => {
-      const t = (c && c.team) || {}, prev = g[side] || {};
-      const raw = c && c.score;
-      const score = raw == null ? prev.score : String(typeof raw === "object" ? (raw.displayValue ?? raw.value) : raw);
-      const rec = ((c && c.records) || []).find(r => (r.type || r.name) === "total");
-      return Object.assign({}, prev, {
-        id: String((c && c.id) || t.id || prev.id || ""),
-        abbr: t.abbreviation || prev.abbr || "",
-        name: t.displayName || t.name || prev.name || "",
-        short: t.shortDisplayName || prev.short || t.abbreviation || "",
-        logo: t.logo || prev.logo || "",
-        color: t.color || prev.color || "",
-        record: (rec && rec.summary) || prev.record || "",
-        score, winner: st.state === "post" ? !!c.winner : prev.winner,
-      });
+  function mergeSummaryGame(g, sm, idx) {
+    const S = window.ScoreStrip;
+    const base = S && S.fromSummary ? S.fromSummary(sm, g || {}) : (g || {});
+    const formOf = side => {
+      if (!side || side.form) return side;
+      const row = idx && idx.teams && idx.teams[String(side.id || "")];
+      const form = S && S.formFromRecent ? S.formFromRecent(row && row.recent) : "";
+      return form ? Object.assign({}, side, { form }) : side;
     };
-    return Object.assign({}, g, {
-      id: String(sm.header.id || g.id || ""),
-      date: comp.date || sm.header.date || g.date,
-      state: st.state || g.state,
-      statusDetail: st.shortDetail || st.detail || g.statusDetail,
-      completed: !!st.completed,
-      venue: (comp.venue || {}).fullName || g.venue,
-      city: ((comp.venue || {}).address || {}).city || g.city,
-      broadcasts: g.broadcasts || [],
-      neutral: !!comp.neutralSite,
-      away: cs.away ? team("away", cs.away) : (g.away || {}),
-      home: cs.home ? team("home", cs.home) : (g.home || {}),
-    });
+    return Object.assign({}, base, { away: formOf(base.away), home: formOf(base.home) });
   }
   function boxHtml(lg, g, kind, box) {
     return window.BoxCore ? window.BoxCore.html(box, g.away, g.home, kind, lg) : `<div class="card note">Box score didn't load.</div>`;
@@ -1078,7 +1053,7 @@
     if (!path) return null;
     return espn(`site/v2/sports/${path}/summary?event=${encodeURIComponent(id)}`);
   }
-  async function showBox(key, id, backName, g0, g, det, kind) {
+  async function showBox(key, id, backName, g0, g, det, kind, idx) {
     let gg = g, box = (det && det.box) || null;
     if (!box) {
       app.innerHTML = `<a class="back" href="#/l/${key}">← ${esc(backName)}</a><div class="card note">Loading the box score from ESPN…</div>`;
@@ -1088,13 +1063,13 @@
         const sm = await fetchSummary(key, String(id));
         if (tok !== NAV) return;
         box = window.BoxCore ? window.BoxCore.compact(kind, sm) : null;
-        gg = mergeSummaryGame(g0, sm);
+        gg = mergeSummaryGame(g0, sm, idx);
       } catch (e) { box = null; }
       if (tok !== NAV) return;
     }
     renderBoxMatch(key, id, backName, gg, kind, box);
   }
-  async function viewBoxRemote(key, id) {
+  async function viewBoxRemote(key, id, idx) {
     const tok = NAV;
     const meta = (META && META.leagues && META.leagues[key]) || {};
     const backName = meta.full || key.toUpperCase();
@@ -1109,7 +1084,7 @@
       app.innerHTML = `<a class="back" href="#/l/${key}">← ${esc(backName)}</a><div class="empty"><h3>Game not found</h3>ESPN didn't return a summary for this game.</div>`;
       return;
     }
-    const g = mergeSummaryGame({ id, home: {}, away: {}, state: "post", broadcasts: [] }, sm);
+    const g = mergeSummaryGame({ id, home: {}, away: {}, state: "post", broadcasts: [] }, sm, idx);
     const box = window.BoxCore ? window.BoxCore.compact(kind, sm) : null;
     renderBoxMatch(key, id, backName, g, kind, box);
   }
@@ -1159,7 +1134,7 @@
       catch (e) { d = null; }
     }
     if (!d || !idx) {
-      if (focus === "box" && key !== "ufc") { await viewBoxRemote(key, id); releaseAppBox(); return; }
+      if (focus === "box" && key !== "ufc") { await viewBoxRemote(key, id, idx); releaseAppBox(); return; }
       app.innerHTML = `<a class="back" href="#/l/${key}">← Back</a><div class="empty"><h3>Game not found</h3>It may have dropped out of the data window. Refresh the data.</div>`;
       releaseAppBox();
       return;
@@ -1174,7 +1149,7 @@
     const g0 = d.game, det = d.detail || {}, kind = idx.league.kind;
     const g = liveG(key, g0);
     if (focus === "box" && kind !== "mma" && heldGame(g)) focus = "";
-    if (focus === "box" && kind !== "mma") { await showBox(key, id, idx.league.full, g0, g, det, kind); releaseAppBox(); return; }
+    if (focus === "box" && kind !== "mma") { await showBox(key, id, idx.league.full, g0, g, det, kind, idx); releaseAppBox(); return; }
     const H = g.home, A = g.away;
     const held = heldGame(g);
     const showSeo = (g.state === "pre" || g.state === "in") && PAGE_ROUTE === `g/${key}/${id}`;

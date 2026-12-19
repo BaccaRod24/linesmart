@@ -1,0 +1,133 @@
+{
+ "v": 1,
+ "runId": "50534587166",
+ "at": "2026-12-19T20:16:34Z",
+ "generated": "2026-12-19T20:16:32.637298+00:00",
+ "checkedAt": "2026-12-19T20:15:25Z",
+ "level": "full",
+ "gameInterval": 30,
+ "staleAfterMin": 90,
+ "notVerified": "Prices are not compared to the sportsbook's own site.",
+ "counts": {
+  "findings": 5,
+  "errors": 0,
+  "warnings": 5,
+  "keptLastGood": 2,
+  "staleLeagues": 0
+ },
+ "leagues": {
+  "nfl": {
+   "pulledAt": "2026-12-19T20:15:25Z",
+   "ageMin": 1,
+   "upcoming": 31,
+   "inWindow": true,
+   "stale": false
+  },
+  "epl": {
+   "pulledAt": "2026-12-19T20:15:25Z",
+   "ageMin": 1,
+   "upcoming": 15,
+   "inWindow": true,
+   "stale": false
+  },
+  "nba": {
+   "pulledAt": "2026-12-19T20:15:25Z",
+   "ageMin": 1,
+   "upcoming": 71,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaaf": {
+   "pulledAt": "2026-12-19T20:15:25Z",
+   "ageMin": 1,
+   "upcoming": 20,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaab": {
+   "pulledAt": "2026-12-19T20:15:25Z",
+   "ageMin": 1,
+   "upcoming": 288,
+   "inWindow": true,
+   "stale": false
+  },
+  "nhl": {
+   "pulledAt": "2026-12-19T20:15:25Z",
+   "ageMin": 1,
+   "upcoming": 57,
+   "inWindow": true,
+   "stale": false
+  },
+  "mlb": {
+   "pulledAt": "2026-10-29T03:15:20Z",
+   "ageMin": 74461,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "mls": {
+   "pulledAt": "2026-12-19T04:15:36Z",
+   "ageMin": 960,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "ucl": {
+   "pulledAt": "2026-12-09T21:45:21Z",
+   "ageMin": 14311,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "ufc": {
+   "pulledAt": null,
+   "ageMin": null,
+   "upcoming": 34,
+   "inWindow": null,
+   "stale": false
+  }
+ },
+ "findings": [
+  {
+   "level": "warn",
+   "code": "team_mismatch",
+   "game": "401912714",
+   "detail": "teams changed; kept lines from 2026-12-19T19:45:24Z",
+   "league": "ncaab"
+  },
+  {
+   "level": "warn",
+   "code": "team_mismatch",
+   "game": "401902286",
+   "detail": "teams changed; kept lines from 2026-12-19T19:45:24Z",
+   "league": "ncaab"
+  },
+  {
+   "level": "warn",
+   "code": "invalid_odds",
+   "game": "401918954",
+   "book": "draftkings",
+   "detail": "homeML=-100000",
+   "league": "ncaab"
+  },
+  {
+   "level": "warn",
+   "code": "invalid_odds",
+   "game": "401920883",
+   "book": "fanduel",
+   "detail": "homeML=-30000",
+   "league": "ncaab"
+  },
+  {
+   "level": "warn",
+   "code": "books_by_state_stale",
+   "detail": "data/books-by-state.json asOf 2026-10-26 is 54 days old (limit 30). Re-verify the state list and update asOf. Pages still build. Public copy stays last verified October 26, 2026."
+  }
+ ],
+ "booksByState": {
+  "asOf": "2026-10-26",
+  "ageDays": 54,
+  "limitDays": 30,
+  "stale": true
+ }
+}

@@ -3,50 +3,15 @@
   "epl": 11,
   "mlb": 0,
   "mls": 0,
-  "nba": 10,
+  "nba": 9,
   "ncaab": 38,
   "ncaaf": 16,
-  "nfl": 5,
+  "nfl": 6,
   "nhl": 12,
   "ucl": 0
  },
  "book": "hardrockbet",
  "checks": [
-  {
-   "action": "pull",
-   "due": [
-    "nfl",
-    "nba",
-    "ncaaf",
-    "ncaab",
-    "nhl",
-    "epl",
-    "mls"
-   ],
-   "errors": [],
-   "gameInterval": 30,
-   "level": "full",
-   "props": [],
-   "pulled": [
-    "nfl",
-    "nba",
-    "ncaaf",
-    "ncaab",
-    "nhl",
-    "epl",
-    "mls"
-   ],
-   "remainingAfter": 71049,
-   "remainingBefore": 71070,
-   "skipped": [],
-   "spent": 21,
-   "spentBy": {
-    "games": 21
-   },
-   "t": "2026-12-17T04:45:22Z",
-   "used": 28930,
-   "usedAfter": 28951
-  },
   {
    "action": "pull",
    "due": [
@@ -6685,6 +6650,23 @@
    "t": "2026-12-20T22:45:21Z",
    "used": 36401,
    "usedAfter": 36419
+  },
+  {
+   "action": "pull",
+   "due": [],
+   "errors": [],
+   "gameInterval": 30,
+   "level": "full",
+   "props": [],
+   "pulled": [],
+   "remainingAfter": 63581,
+   "remainingBefore": 63581,
+   "skipped": [],
+   "spent": 0,
+   "spentBy": {},
+   "t": "2026-12-20T23:00:17Z",
+   "used": 36419,
+   "usedAfter": 36419
   }
  ],
  "leagues": {
@@ -11070,15 +11052,15 @@
   }
  },
  "quota": {
-  "allowancePerDay": 8571,
+  "allowancePerDay": 8585,
   "cycleEnd": "2026-12-26T00:00:00+00:00",
   "gameInterval": 30,
   "level": "full",
   "props": true,
   "reason": "on pace",
-  "remaining": 63599,
-  "t": "2026-12-20T22:45:21Z",
-  "used": 36401
+  "remaining": 63581,
+  "t": "2026-12-20T23:00:17Z",
+  "used": 36419
  },
  "updated": "2026-12-20T22:45:21Z",
  "usage": {
@@ -11174,8 +11156,8 @@
   "games": 20925,
   "paidRuns": 953,
   "props": 15293,
-  "runs": 1005,
-  "t": "2026-12-20T22:45:21Z",
+  "runs": 1006,
+  "t": "2026-12-20T23:00:17Z",
   "usedAtLastRun": 36419
  },
  "v": 1

@@ -1973,13 +1973,25 @@ body:has(.news-bets) .footer .news-foot{display:none}
 .pv h2.section-title{margin-top:26px}
 .pv-tbl{margin-top:0}
 .pv-tbl .books th,.pv-tbl .books td{padding:9px 10px}
-/* Best-lines table: fit the 980px article on a desktop, scroll sideways on a phone. */
+/* Best-lines table: fit the 980px article on a desktop, scroll sideways on a phone.
+   Game names keep a readable min-width and wrap only at spaces, never one letter per line. */
 .sx-lines .bl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 .sx-lines .bl-scroll table.books{width:max-content;min-width:100%}
+.sx-lines .bl-scroll td:first-child,
+.sx-lines .bl-scroll th:first-child{min-width:10.5rem;overflow-wrap:break-word;word-break:normal;hyphens:manual}
 @media (min-width:900px){
   .sx-lines .bl-scroll table.books{width:100%;font-size:var(--fs-sm)}
   .sx-lines .bl-scroll th,.sx-lines .bl-scroll td{padding:8px 6px}
-  .sx-lines .bl-scroll td:first-child,.sx-lines .bl-scroll th:first-child{white-space:normal;overflow-wrap:anywhere}
+  .sx-lines .bl-scroll td:first-child,.sx-lines .bl-scroll th:first-child{white-space:normal;overflow-wrap:break-word;word-break:normal;min-width:10.5rem}
+}
+/* State-page odds tables: keep columns from colliding on a phone. Scroll stays inside .pv-tbl. */
+@media (max-width:699px){
+  .sx-state .pv-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  .sx-state .pv-tbl table.pv-books{table-layout:auto;width:max-content;min-width:100%}
+  .sx-state .pv-tbl table.pv-books th,
+  .sx-state .pv-tbl table.pv-books td{white-space:nowrap}
+  .sx-state .pv-tbl table.pv-books th:first-child,
+  .sx-state .pv-tbl table.pv-books td:first-child{width:auto;min-width:12rem;max-width:none}
 }
 .pv-books td:first-child{white-space:nowrap}
 .pv .na{color:var(--dim);font-weight:500}

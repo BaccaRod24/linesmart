@@ -258,6 +258,28 @@ try {
   await p2.waitForSelector(".age-sheet", { timeout: 5000 }).catch(() => {});
   check(await p2.locator(".age-sheet").count() === 1, "21+ notice on first visit to a generated page");
   await c2.close();
+  // Florida team page: DK Metcalf is a player name, not a sportsbook tag.
+  const teamPath = man.t && man.t.nfl && (man.t.nfl["23"] || Object.values(man.t.nfl).find(p => /pittsburgh-steelers/.test(p)));
+  if (teamPath && fs.existsSync(path.join(site, teamPath, "index.html"))) {
+    const teamFile = path.join(site, teamPath, "index.html");
+    let teamHtml = fs.readFileSync(teamFile, "utf8");
+    if (!/DK Metcalf props/.test(teamHtml)) {
+      teamHtml = teamHtml.replace("</article>", '<section aria-labelledby="players" id="players-s"><h2 class="section-title" id="players">Player props</h2><ul class="pv-list pv-more"><li><a href="nfl/props/dk-metcalf/">DK Metcalf props</a> <span class="na">WR</span></li></ul></section></article>');
+      fs.writeFileSync(teamFile, teamHtml);
+    }
+    await setState("FL");
+    await page.goto(BASE + teamPath);
+    await page.waitForTimeout(700);
+    const flTeam = await page.evaluate(() => ({
+      metcalf: [...document.querySelectorAll("a")].some(a => /DK Metcalf props/.test(a.textContent || "")),
+      text: document.body.innerText || "",
+    }));
+    check(flTeam.metcalf, "FL Steelers page keeps the DK Metcalf props link");
+    check(!/DraftKings|FanDuel/.test(flTeam.text), "FL Steelers page names no DraftKings or FanDuel");
+    check(!/\bDK\b/.test(flTeam.text.replace(/\bDK Metcalf\b/g, " ")) && !/\bFD\b/.test(flTeam.text), "FL Steelers page hides DK/FD sportsbook tags");
+  } else {
+    check(false, "Steelers team page exists for the Florida DK Metcalf check");
+  }
 } finally {
   await browser.close(); srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
 }

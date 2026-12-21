@@ -36,6 +36,9 @@ check(!/\$\d|bonus code|promo code/i.test(read("assets/geo.js")), "geo.js: no bo
 const statusCore = read("assets/live-core.js");
 check(/function isCanceledOrPostponed/.test(statusCore) && /function heldStatus/.test(statusCore), "live-core: one helper for canceled and postponed games");
 check(!/legal in Florida/i.test(statusCore) && !/DraftKings is legal/i.test(statusCore) && !/FanDuel is legal/i.test(statusCore), "status helper does not say DraftKings or FanDuel are legal in Florida");
+const previewFl = read("assets/preview.js");
+check(/PLAYER_INITIALS/.test(previewFl) && /hasFlBook/.test(previewFl) && /DK Metcalf/.test(previewFl), "Florida filter skips player names such as DK Metcalf");
+check(/DraftKings\|FanDuel\|\\bDK\\b\|\\bFD\\b/.test(previewFl), "Florida filter still matches DraftKings, FanDuel, DK and FD tags");
 // every page with the shared footer loads the state scripts, so the footer helpline follows the chosen state
 for (const f of FOOTER_PAGES) {
   const h = read(f);

@@ -1,4 +1,5 @@
-/* LineSmart — 2026 refresh. Dark, card-based, one accent (logo blue). No frameworks; Inter self-hosted. */
+/* LineSmart — 2026 refresh. Dark, card-based, one accent (logo blue). No frameworks; IBM Plex Sans self-hosted, Inter fallback. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:100 700;font-display:swap;src:url(fonts/IBMPlexSans-var.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:500 800;font-display:swap;src:url(fonts/inter-latin-var.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   color-scheme:dark;
@@ -26,14 +27,14 @@
   --r-card:16px;--r-ctl:12px;--r-tile:8px;--r-pill:999px;--h-ctl:44px;--h-chip:32px;
   --sel-bg:color-mix(in srgb,var(--accent) 16%,transparent);--sel-brd:color-mix(in srgb,var(--accent) 55%,transparent);
   --ic-sm:16px;--ic-md:18px;--ic-lg:22px;
-  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --mono:"Inter",ui-sans-serif,system-ui,sans-serif;
+  --font:"IBM Plex Sans","Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Sans","Inter",ui-sans-serif,system-ui,sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1);
   --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:120px}
-html,body{margin:0;color:var(--txt);font-family:var(--font);font-weight:500;font-size:var(--fs-base);line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+html,body{margin:0;color:var(--txt);font-family:var(--font);font-weight:500;font-size:var(--fs-base);line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
 b,strong{font-weight:700}
 body{background:var(--bg) radial-gradient(1100px 520px at 15% -120px,color-mix(in srgb,var(--accent) var(--glow-a),transparent),transparent 65%) no-repeat;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 main{flex:1;min-width:0;width:100%}
@@ -3378,3 +3379,118 @@ body::after{
 @media (prefers-reduced-transparency:reduce){
   .match.sb2,:root[data-theme] .match.sb2{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0c1630}
 }
+
+/* ============================================================
+   LineSmart — typography + odds-cell rework (Option 4: IBM Plex Sans)
+   Scope: slate game cards (FL .oc and PA/other .bk3), game-page odds
+   tables (.books .px), prop cards. Colors: existing tokens only
+   (#3d9bff / #22e1ff family). No glow added. No markup changes.
+   ============================================================ */
+
+:root{
+  --od-r:10px;
+  --od-h:44px;
+  --od-bg:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022));
+  --od-brd:rgba(255,255,255,.08);
+  --od-hi:inset 0 1px 0 rgba(255,255,255,.05);
+  --od-best-bg:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 16%,transparent),color-mix(in srgb,var(--accent) 10%,transparent));
+  --od-best-brd:color-mix(in srgb,var(--accent2) 48%,transparent);
+}
+:root[data-theme="daylight"]{
+  --od-bg:linear-gradient(180deg,color-mix(in srgb,var(--tint) 5.5%,transparent),color-mix(in srgb,var(--tint) 2.4%,transparent));
+  --od-brd:color-mix(in srgb,var(--tint) 14%,transparent);
+  --od-hi:inset 0 1px 0 color-mix(in srgb,var(--tint) 6%,transparent);
+  --od-best-bg:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 14%,transparent),color-mix(in srgb,var(--accent) 8%,transparent));
+  --od-best-brd:color-mix(in srgb,var(--accent2) 42%,transparent);
+}
+
+/* ---------- 1. Type: IBM Plex Sans, tabular numerals, Option 4 weights ---------- */
+html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+.oc,.bk3,.books,.pp-row,.pp-card,.tscore,.tmeta,.game.fl{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.page-head h1{font-weight:700;letter-spacing:-.025em}
+.day{font-weight:600;letter-spacing:-.005em}
+.tname{font-weight:500;letter-spacing:0}
+.gt-head,.gt-head span{font-weight:500;letter-spacing:.02em}
+.game.fl .gt-head .gt-bk{font-weight:500}
+.game.fl .tmeta,.game.fl .status,.game.fl .bk3-open,.game.fl .wx{letter-spacing:0}
+
+/* ---------- 2. Florida slate cards: one rounded cell for every odds cell ---------- */
+.game.fl .oc,.game.fl:hover .oc{
+  height:var(--od-h);min-height:var(--od-h);
+  padding:4px 1px;
+  border:1px solid var(--od-brd);border-radius:var(--od-r);
+  background:var(--od-bg);box-shadow:var(--od-hi);
+  gap:2px;
+}
+.game.fl .oc b{font-size:14px;font-weight:500;letter-spacing:0;line-height:1.15;color:var(--txt)}
+.game.fl .oc small{font-size:11.5px;font-weight:400;letter-spacing:0;line-height:1.15;color:var(--mute);margin-top:0}
+.game.fl .oc.na-oc{color:var(--mute);font-weight:500}
+.game.fl .trow{padding:4px 0}
+.game.fl .trow + .trow{border-top:0}
+/* room for 3-digit totals + arrow (O 141.5 + arrow) inside a boxed cell at 390 */
+@media (max-width:760px){
+  .game.fl{padding-left:12px;padding-right:12px}
+  .game.fl.c3 .trow,.game.fl.c3 .gt-head{grid-template-columns:30px minmax(0,1fr) auto repeat(3,65px);column-gap:5px}
+  .game.fl.c2 .trow,.game.fl.c2 .gt-head{grid-template-columns:30px minmax(0,1fr) auto repeat(2,72px);column-gap:5px}
+}
+
+/* ---------- 3. Movement arrows: 7x5.5 clip-path triangles, 3px gap ---------- */
+.game.fl .oc b > .mv,
+.bk3-v .mv{
+  position:static;display:inline-block;width:7px;height:5.5px;
+  margin:0 0 0 3px;vertical-align:1px;border:0 !important;
+  background:transparent;
+}
+.game.fl .oc b > .mv.up,
+.bk3-v .mv.up{background:var(--pos);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.game.fl .oc b > .mv.dn,
+.bk3-v .mv.dn{background:var(--neg);clip-path:polygon(0 0,100% 0,50% 100%)}
+
+/* ---------- 4. PA / other states: three-book grid gets the same cell on every book ---------- */
+.bk3-g{grid-auto-rows:minmax(34px,auto);row-gap:4px;padding:6px 0}
+.bk3-v{
+  align-self:stretch;align-items:center;
+  margin:0 3px;padding:3px 4px;
+  justify-self:center;width:min(calc(100% - 6px),132px);box-sizing:border-box;
+  border:1px solid var(--od-brd);border-radius:var(--od-r);
+  background:var(--od-bg);box-shadow:var(--od-hi);
+}
+.bk3-v b{font-weight:500;letter-spacing:0}
+.bk3-v small{font-weight:400;color:var(--mute)}
+.bk3-v.na-oc{background:transparent;border-style:dashed;border-color:var(--line2);color:var(--dim)}
+.bk3-bk,.bk3-t{font-weight:500}
+.bk3-lab{font-weight:500;letter-spacing:.05em}
+@media (max-width:400px){
+  .bk3-v{margin:0 2px;gap:3px}
+  .bk3-v .mv{margin-left:3px}
+}
+@container gamecard (max-width:310px){
+  .bk3-g{grid-auto-rows:minmax(40px,auto)}
+}
+
+/* ---------- 5. Game-page odds tables: same soft cell, quieter best-price state ---------- */
+table.books .px,.books .px{
+  border-radius:var(--od-r);
+  border-color:var(--od-brd);
+  background:var(--od-bg);box-shadow:var(--od-hi);
+  font-weight:500;letter-spacing:0;
+}
+table.books .px .na{font-weight:400;color:var(--mute)}
+.books td.best .px{
+  background:var(--od-best-bg);
+  border-color:var(--od-best-brd);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent2) 22%,transparent);
+  color:var(--best-txt);font-weight:500;
+}
+table.books th{font-weight:500;letter-spacing:.05em}
+.books td:first-child{font-weight:500}
+
+/* ---------- 6. Props: lighter numerals, same chip sizes, HOT flames untouched ---------- */
+.pp-h a,.pp-h b{font-weight:500;letter-spacing:0}
+.pp-line{font-weight:500;letter-spacing:0}
+.pp-row:not(.sx-prop) .pp-line{font-weight:600}
+.pp-row:not(.sx-prop) .pp-st b{font-weight:600}
+.pp-b b{font-weight:500}
+.pp-bk{border-radius:var(--od-r);background:var(--od-bg);border-color:var(--od-brd)}
+.pp-bk b{font-weight:500}
+

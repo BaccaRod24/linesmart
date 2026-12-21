@@ -37,8 +37,17 @@ const statusCore = read("assets/live-core.js");
 check(/function isCanceledOrPostponed/.test(statusCore) && /function heldStatus/.test(statusCore), "live-core: one helper for canceled and postponed games");
 check(!/legal in Florida/i.test(statusCore) && !/DraftKings is legal/i.test(statusCore) && !/FanDuel is legal/i.test(statusCore), "status helper does not say DraftKings or FanDuel are legal in Florida");
 const previewFl = read("assets/preview.js");
-check(/PLAYER_INITIALS/.test(previewFl) && /hasFlBook/.test(previewFl) && /DK Metcalf/.test(previewFl), "Florida filter skips player names such as DK Metcalf");
+const FL_BOOK = /DraftKings|FanDuel|\bDK\b|\bFD\b/;
+const PLAYER_ALLOWLIST = /\bDK\s+Metcalf\b/g;
+const flBookScan = (text) => String(text || "").replace(PLAYER_ALLOWLIST, " ");
+const flBookHit = (text) => FL_BOOK.test(flBookScan(text));
+check(/PLAYER_ALLOWLIST/.test(previewFl) && /\\bDK\\s\+Metcalf\\b/.test(previewFl) && /hasFlBook/.test(previewFl), "Florida filter exempts only the exact DK Metcalf player name");
+check(!/\(\?:DK\|FD\)\\s\+\[A-Z\]/.test(previewFl), "Florida filter does not use a broad DK/FD initials allowlist");
 check(/DraftKings\|FanDuel\|\\bDK\\b\|\\bFD\\b/.test(previewFl), "Florida filter still matches DraftKings, FanDuel, DK and FD tags");
+check(!flBookHit("DK Metcalf props"), "DK Metcalf props stays allowed in Florida");
+for (const phrase of ["Best price at DK Sportsbook today.", "Top line: DK FD", "DK Odds", "DK SGP", "IND -190 DK"]) {
+  check(flBookHit(phrase), `Florida still catches sportsbook copy (${phrase})`);
+}
 // every page with the shared footer loads the state scripts, so the footer helpline follows the chosen state
 for (const f of FOOTER_PAGES) {
   const h = read(f);

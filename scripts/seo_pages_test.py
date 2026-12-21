@@ -31,12 +31,12 @@ import seo_pages as SP  # noqa: E402
 # Short tags the odds tables emit (DK, FD). HR stays. Matched as whole tokens so a tag is not a substring.
 _FL_SHORT = "|".join(re.escape(tag) for key, tag in SP.BOOK_TAG.items() if key != "hardrockbet")
 FL_OTHER_BOOK = re.compile(rf"DraftKings|FanDuel|\b(?:{_FL_SHORT})\b")
-# Player names such as DK Metcalf are not sportsbook tags.
-_FL_PLAYER_INITIALS = re.compile(r"\b(?:DK|FD)\s+[A-Z][A-Za-z.'’\-]+")
+# Only exact known player names are exempt. Sportsbook phrases such as "DK Odds" stay blocked.
+_FL_PLAYER_ALLOWLIST = re.compile(r"\bDK\s+Metcalf\b")
 
 
 def fl_book_scan(text):
-    return _FL_PLAYER_INITIALS.sub(" ", text or "")
+    return _FL_PLAYER_ALLOWLIST.sub(" ", text or "")
 
 
 def fl_other_book_hit(text):
@@ -1246,9 +1246,12 @@ def state_unit_tests():
     check(".sx-state .pv-tbl table.pv-books{table-layout:auto;width:max-content;min-width:100%}" in css, "state-page books table uses auto layout and max-content on a phone")
     check(".sx-state .pv-tbl table.pv-books th," in css and "white-space:nowrap" in css, "state-page books cells stay nowrap on a phone")
     preview = (ROOT / "site" / "assets" / "preview.js").read_text()
-    check("PLAYER_INITIALS" in preview and "hasFlBook" in preview and "DK Metcalf" in preview, "Florida filter skips player names such as DK Metcalf")
-    check(not fl_other_book_hit("DK Metcalf props WR") and not fl_other_book_hit("FD Someone props"), "player names with DK/FD initials are not sportsbook tags")
-    check(bool(fl_other_book_hit("IND -190 DK")) and bool(fl_other_book_hit("DraftKings")) and bool(fl_other_book_hit("FanDuel")) and bool(fl_other_book_hit("HR, DK")), "bare DK/FD tags and sportsbook names still count")
+    check(r"/\bDK\s+Metcalf\b/g" in preview and "hasFlBook" in preview and "PLAYER_ALLOWLIST" in preview, "Florida filter exempts only the exact DK Metcalf player name")
+    check(r"(?:DK|FD)\s+[A-Z]" not in preview, "Florida filter does not use a broad DK/FD initials allowlist")
+    check(not fl_other_book_hit("DK Metcalf props"), "DK Metcalf props stays allowed in Florida")
+    for phrase in ("Best price at DK Sportsbook today.", "Top line: DK FD", "DK Odds", "DK SGP", "IND -190 DK"):
+        check(bool(fl_other_book_hit(phrase)), f"Florida still catches sportsbook copy ({phrase})")
+    check(bool(fl_other_book_hit("DraftKings")) and bool(fl_other_book_hit("FanDuel")) and bool(fl_other_book_hit("HR, DK")), "bare DK/FD tags and sportsbook names still count")
 
 
 def _prop_league(players, games, props_by_game, now):

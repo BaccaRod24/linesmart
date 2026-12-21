@@ -18,7 +18,8 @@ const preview = fs.readFileSync(path.join(site, "assets/preview.js"), "utf8");
 check(css.includes("min-width:10.5rem") && css.includes("overflow-wrap:break-word"), "best-lines Game column CSS keeps a min-width and break-word");
 check(!/\.sx-lines[\s\S]{0,800}overflow-wrap:anywhere/.test(css), "best-lines Game column CSS does not use overflow-wrap:anywhere");
 check(css.includes(".sx-state .pv-tbl table.pv-books{table-layout:auto;width:max-content;min-width:100%}"), "state-page table CSS uses auto layout on a phone");
-check(preview.includes("PLAYER_INITIALS") && preview.includes("hasFlBook"), "Florida filter allowlists player initials");
+check(preview.includes("PLAYER_ALLOWLIST") && preview.includes("/\\bDK\\s+Metcalf\\b/g") && preview.includes("hasFlBook"), "Florida filter exempts only the exact DK Metcalf player name");
+check(!preview.includes("(?:DK|FD)\\s+[A-Z]"), "Florida filter does not use a broad DK/FD initials allowlist");
 
 const shell = (page, body, extra = "") => `<!doctype html><html><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -78,6 +79,11 @@ const steelers = shell("team", `<article class="pv sx-team">
 <li><a href="nfl/props/aaron-rodgers/">Aaron Rodgers props</a> <span class="na">QB</span></li>
 <li><a href="nfl/props/dk-metcalf/">DK Metcalf props</a> <span class="na">WR</span></li>
 <li><a href="nfl/props/jaylen-warren/">Jaylen Warren props</a> <span class="na">RB</span></li>
+<li>Best price at DK Sportsbook today.</li>
+<li>Top line: DK FD</li>
+<li>DK Odds</li>
+<li>DK SGP</li>
+<li>IND -190 DK</li>
 </ul></section>
 <p>Closing line from DraftKings. Hard Rock Bet is posted.</p>
 <p>Best price DK tonight.</p>
@@ -168,6 +174,11 @@ try {
     if (st === "FL") {
       check(!/DraftKings|FanDuel/.test(m.text), `${w} FL Steelers page names no DraftKings or FanDuel`);
       check(!/\bDK\b/.test(m.text.replace(/\bDK Metcalf\b/g, " ")) && !/\bFD\b/.test(m.text), `${w} FL Steelers page hides DK/FD sportsbook tags`);
+      check(!/Best price at DK Sportsbook today/.test(m.text), `${w} FL Steelers page strips DK Sportsbook copy`);
+      check(!/Top line: DK FD/.test(m.text), `${w} FL Steelers page strips DK FD tags`);
+      check(!/\bDK Odds\b/.test(m.text), `${w} FL Steelers page strips DK Odds`);
+      check(!/\bDK SGP\b/.test(m.text), `${w} FL Steelers page strips DK SGP`);
+      check(!/IND -190 DK/.test(m.text), `${w} FL Steelers page strips IND -190 DK`);
     }
     check(m.overflow <= 1, `${w} ${st} Steelers page has no page-level horizontal overflow`);
     await ctx.close();

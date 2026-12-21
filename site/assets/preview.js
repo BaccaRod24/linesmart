@@ -60,10 +60,10 @@
   // visitor's state is known, DraftKings and FanDuel names and prices come out. A page with no
   // Hard Rock Bet number says so, and does not name the other books.
   const FL_BOOK = /DraftKings|FanDuel|\bDK\b|\bFD\b/;
-  // Player names such as "DK Metcalf" are not sportsbook tags. Strip those initials before the book scan.
-  const PLAYER_INITIALS = /\b(?:DK|FD)\s+[A-Z][A-Za-z.'’\-]+/g;
+  // Only exact known player names are exempt. Sportsbook phrases such as "DK Odds" stay blocked.
+  const PLAYER_ALLOWLIST = /\bDK\s+Metcalf\b/g;
   function bookScan(text) {
-    return String(text || "").replace(PLAYER_INITIALS, " ");
+    return String(text || "").replace(PLAYER_ALLOWLIST, " ");
   }
   function hasFlBook(text) {
     return FL_BOOK.test(bookScan(text));

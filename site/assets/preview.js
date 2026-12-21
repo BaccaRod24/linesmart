@@ -60,13 +60,21 @@
   // visitor's state is known, DraftKings and FanDuel names and prices come out. A page with no
   // Hard Rock Bet number says so, and does not name the other books.
   const FL_BOOK = /DraftKings|FanDuel|\bDK\b|\bFD\b/;
+  // Only exact known player names are exempt. Sportsbook phrases such as "DK Odds" stay blocked.
+  const PLAYER_ALLOWLIST = /\bDK\s+Metcalf\b/g;
+  function bookScan(text) {
+    return String(text || "").replace(PLAYER_ALLOWLIST, " ");
+  }
+  function hasFlBook(text) {
+    return FL_BOOK.test(bookScan(text));
+  }
   function stashRoot(el) {
     if (el && !el.dataset.lsOrig) el.dataset.lsOrig = el.innerHTML;
   }
   function dropBookColumns(table) {
     const heads = [...table.querySelectorAll(":scope > thead > tr > th, :scope > thead th")];
     const drop = [];
-    heads.forEach((th, i) => { if (FL_BOOK.test(th.textContent || "")) drop.push(i); });
+    heads.forEach((th, i) => { if (hasFlBook(th.textContent || "")) drop.push(i); });
     if (!drop.length) return false;
     const keep = heads.some(th => /Hard Rock/i.test(th.textContent || ""));
     if (!keep) {
@@ -91,14 +99,14 @@
     });
     root.querySelectorAll("li").forEach(el => {
       if (!el.isConnected || el.dataset.fl === "only" || el.closest("[data-fl='only']")) return;
-      if (el.dataset.fl === "national" || FL_BOOK.test(el.textContent || "")) el.remove();
+      if (el.dataset.fl === "national" || hasFlBook(el.textContent || "")) el.remove();
     });
     root.querySelectorAll("p, h3, li, figcaption, div.note, span, th, td").forEach(el => {
       if (!el.isConnected || el.closest("[data-fl='only']") || el.dataset.fl === "only") return;
       if (el.querySelector("table, p, ul, ol")) return;
       const t = el.textContent || "";
-      if (!FL_BOOK.test(t)) return;
-      const next = t.split(/(?<=\.)\s+/).filter(s => s && !FL_BOOK.test(s)).join(" ").trim();
+      if (!hasFlBook(t)) return;
+      const next = t.split(/(?<=\.)\s+/).filter(s => s && !hasFlBook(s)).join(" ").trim();
       if (next) el.textContent = next;
       else if (el.classList.contains("pv-na")) { el.textContent = ""; el.hidden = true; }
       else el.remove();
@@ -131,7 +139,7 @@
     const run = () => {
       const geo = G();
       if (!geo || geo.current().state !== "FL" || flBusy) return;
-      if (!FL_BOOK.test(app.innerText || "") && !document.querySelector(".seo-more")?.innerText.match(FL_BOOK)) return;
+      if (!hasFlBook(app.innerText || "") && !hasFlBook(document.querySelector(".seo-more")?.innerText || "")) return;
       flBusy = true;
       app.dataset.lsApp = "1";
       try { stripBookText(app); document.querySelectorAll(".seo-more").forEach(stripBookText); }
@@ -198,6 +206,9 @@
   // back for every other state. A row marked data-book="hardrockbet" stays. A UFC price with no book
   // marker is DraftKings (ESPN); it is not shown in Florida.
   const BOOK_WORD = /DraftKings|FanDuel|\bDK\b|\bFD\b/;
+  function hasBookWord(text) {
+    return BOOK_WORD.test(bookScan(text));
+  }
   const AM_ODDS = /(^|[\s·])[+\-]\d{3,}(?=\b)/g;
   function stash(el) {
     if (el && !el.dataset.lsOrig) el.dataset.lsOrig = el.innerHTML;
@@ -230,8 +241,8 @@
         if (el.dataset.book === "hardrockbet") return;
         if (el.querySelector("a, table, p")) return;
         const t = el.textContent;
-        if (BOOK_WORD.test(t)) {
-          el.textContent = t.split(/(?<=\.)\s+/).filter(s => !BOOK_WORD.test(s) && !/^The total is\b/.test(s) && !/moved from/.test(s)).join(" ").trim();
+        if (hasBookWord(t)) {
+          el.textContent = t.split(/(?<=\.)\s+/).filter(s => !hasBookWord(s) && !/^The total is\b/.test(s) && !/moved from/.test(s)).join(" ").trim();
           return;
         }
         const marked = el.dataset.book === "draftkings" || el.dataset.book === "fanduel" || el.dataset.book === "espn";
@@ -243,9 +254,9 @@
       const nodes = [];
       while (walker.nextNode()) nodes.push(walker.currentNode);
       nodes.forEach(node => {
-        if (!BOOK_WORD.test(node.nodeValue || "")) return;
+        if (!hasBookWord(node.nodeValue || "")) return;
         if (node.parentElement && node.parentElement.closest('[data-book="hardrockbet"]')) return;
-        node.nodeValue = node.nodeValue.split(/(?<=\.)\s+/).filter(s => !BOOK_WORD.test(s)).join(" ");
+        node.nodeValue = node.nodeValue.split(/(?<=\.)\s+/).filter(s => !hasBookWord(s)).join(" ");
       });
     });
   }

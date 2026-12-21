@@ -31,6 +31,16 @@ import seo_pages as SP  # noqa: E402
 # Short tags the odds tables emit (DK, FD). HR stays. Matched as whole tokens so a tag is not a substring.
 _FL_SHORT = "|".join(re.escape(tag) for key, tag in SP.BOOK_TAG.items() if key != "hardrockbet")
 FL_OTHER_BOOK = re.compile(rf"DraftKings|FanDuel|\b(?:{_FL_SHORT})\b")
+# Only exact known player names are exempt. Sportsbook phrases such as "DK Odds" stay blocked.
+_FL_PLAYER_ALLOWLIST = re.compile(r"\bDK\s+Metcalf\b")
+
+
+def fl_book_scan(text):
+    return _FL_PLAYER_ALLOWLIST.sub(" ", text or "")
+
+
+def fl_other_book_hit(text):
+    return FL_OTHER_BOOK.search(fl_book_scan(text))
 
 passed = failed = 0
 
@@ -1230,6 +1240,18 @@ def state_unit_tests():
     css = (ROOT / "site" / "assets" / "styles.css").read_text()
     check('html.ls-fl li[data-fl="only"]{display:list-item!important}' in css and 'html.ls-fl li[data-fl="only"]{display:list-item!important}' in home, "Florida fallback list item stays a list item")
     check("html.ls-fl .sx-game>.pv-lead" in css and "html.ls-fl #app>.pv-lead" in css, "Florida game lead is not clamped to two lines")
+    check(".sx-lines .bl-scroll td:first-child" in css and "min-width:10.5rem" in css and "overflow-wrap:break-word" in css, "best-lines Game column keeps a min-width and wraps on word boundaries")
+    check(".sx-lines .bl-scroll table.books{width:100%;font-size:var(--fs-sm)}" in css, "desktop best-lines table still fits the article")
+    check("overflow-wrap:anywhere" not in css.split(".sx-lines .bl-scroll", 1)[-1].split(".pv-books td:first-child", 1)[0], "best-lines Game column does not use overflow-wrap:anywhere")
+    check(".sx-state .pv-tbl table.pv-books{table-layout:auto;width:max-content;min-width:100%}" in css, "state-page books table uses auto layout and max-content on a phone")
+    check(".sx-state .pv-tbl table.pv-books th," in css and "white-space:nowrap" in css, "state-page books cells stay nowrap on a phone")
+    preview = (ROOT / "site" / "assets" / "preview.js").read_text()
+    check(r"/\bDK\s+Metcalf\b/g" in preview and "hasFlBook" in preview and "PLAYER_ALLOWLIST" in preview, "Florida filter exempts only the exact DK Metcalf player name")
+    check(r"(?:DK|FD)\s+[A-Z]" not in preview, "Florida filter does not use a broad DK/FD initials allowlist")
+    check(not fl_other_book_hit("DK Metcalf props"), "DK Metcalf props stays allowed in Florida")
+    for phrase in ("Best price at DK Sportsbook today.", "Top line: DK FD", "DK Odds", "DK SGP", "IND -190 DK"):
+        check(bool(fl_other_book_hit(phrase)), f"Florida still catches sportsbook copy ({phrase})")
+    check(bool(fl_other_book_hit("DraftKings")) and bool(fl_other_book_hit("FanDuel")) and bool(fl_other_book_hit("HR, DK")), "bare DK/FD tags and sportsbook names still count")
 
 
 def _prop_league(players, games, props_by_game, now):
@@ -2326,7 +2348,7 @@ def main():
                     plain = re.sub(r"<[^>]+>", " ", html.unescape(chunk))
                     check(not re.search(r"DraftKings|FanDuel|\bDK\b|\bFD\b", plain), f"{rel}: Florida game copy names no other book")
             seen = fl_visible_text(h)
-            hit = FL_OTHER_BOOK.search(seen)
+            hit = fl_other_book_hit(seen)
             check(not hit, f"{rel}: Florida-visible text names no other book ({hit and hit.group(0)})")
             check("Contact / Report an issue" in h and "mailto:contact@linesmart.app" in h, f"{rel}: contact stays in the footer")
             # page chrome only (header, footer, meta): game/player content can contain real names like Rodney

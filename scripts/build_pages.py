@@ -128,7 +128,7 @@ def page(file, title, desc, body, noindex=False, news_page=""):
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{BASE_URL}{file}">
 <meta property="og:image" content="{BASE_URL}assets/brand/og-image.png">
-<link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/IBMPlexSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 <script src="assets/theme.js"></script>
 <script src="assets/config.js"></script>

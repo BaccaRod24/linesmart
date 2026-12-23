@@ -4,7 +4,7 @@
   "mlb": 0,
   "mls": 0,
   "nba": 20,
-  "ncaab": 10,
+  "ncaab": 9,
   "ncaaf": 16,
   "nfl": 16,
   "nhl": 11,
@@ -12,43 +12,6 @@
  },
  "book": "hardrockbet",
  "checks": [
-  {
-   "action": "pull",
-   "due": [
-    "nfl",
-    "nba",
-    "ncaaf",
-    "ncaab",
-    "nhl",
-    "epl"
-   ],
-   "errors": [],
-   "gameInterval": 30,
-   "level": "full",
-   "props": [
-    "nfl",
-    "nba"
-   ],
-   "pulled": [
-    "nfl",
-    "nba",
-    "ncaaf",
-    "ncaab",
-    "nhl",
-    "epl"
-   ],
-   "remainingAfter": 66818,
-   "remainingBefore": 67001,
-   "skipped": [],
-   "spent": 183,
-   "spentBy": {
-    "games": 18,
-    "props": 165
-   },
-   "t": "2026-12-19T12:15:25Z",
-   "used": 32999,
-   "usedAfter": 33182
-  },
   {
    "action": "pull",
    "due": [
@@ -6512,6 +6475,29 @@
    "t": "2026-12-23T07:15:26Z",
    "used": 39715,
    "usedAfter": 39733
+  },
+  {
+   "action": "pull",
+   "due": [
+    "nhl"
+   ],
+   "errors": [],
+   "gameInterval": 30,
+   "level": "full",
+   "props": [],
+   "pulled": [
+    "nhl"
+   ],
+   "remainingAfter": 60264,
+   "remainingBefore": 60267,
+   "skipped": [],
+   "spent": 3,
+   "spentBy": {
+    "games": 3
+   },
+   "t": "2026-12-23T07:33:35Z",
+   "used": 39733,
+   "usedAfter": 39736
   }
  ],
  "leagues": {
@@ -10417,7 +10403,7 @@
     "fanduel",
     "draftkings"
    ],
-   "checkedAt": "2026-12-23T07:15:26Z",
+   "checkedAt": "2026-12-23T07:33:35Z",
    "cost": 3,
    "events": 13,
    "games": {
@@ -10509,7 +10495,7 @@
    },
    "matched": 2,
    "pulledAt": "2026-12-23T05:15:22Z",
-   "remainingAfter": 60270,
+   "remainingAfter": 60264,
    "unmatched": 0
   },
   "ucl": {
@@ -10528,15 +10514,15 @@
   }
  },
  "quota": {
-  "allowancePerDay": 14822,
+  "allowancePerDay": 14885,
   "cycleEnd": "2026-12-26T00:00:00+00:00",
   "gameInterval": 30,
   "level": "full",
   "props": true,
   "reason": "on pace",
-  "remaining": 60285,
-  "t": "2026-12-23T07:15:26Z",
-  "used": 39715
+  "remaining": 60267,
+  "t": "2026-12-23T07:33:35Z",
+  "used": 39733
  },
  "updated": "2026-12-23T07:15:26Z",
  "usage": {
@@ -10636,17 +10622,17 @@
     401
    ],
    "2026-12-23": [
-    90,
+    93,
     177
    ]
   },
   "futures": 198,
-  "games": 22941,
-  "paidRuns": 1065,
+  "games": 22944,
+  "paidRuns": 1066,
   "props": 16573,
-  "runs": 1127,
-  "t": "2026-12-23T07:15:26Z",
-  "usedAtLastRun": 39733
+  "runs": 1128,
+  "t": "2026-12-23T07:33:35Z",
+  "usedAtLastRun": 39736
  },
  "v": 1
 }

@@ -5,30 +5,13 @@
   "mls": 0,
   "nba": 20,
   "ncaab": 9,
-  "ncaaf": 16,
+  "ncaaf": 17,
   "nfl": 16,
   "nhl": 11,
   "ucl": 0
  },
  "book": "hardrockbet",
  "checks": [
-  {
-   "action": "pull",
-   "due": [],
-   "errors": [],
-   "gameInterval": 30,
-   "level": "full",
-   "props": [],
-   "pulled": [],
-   "remainingAfter": 66027,
-   "remainingBefore": 66027,
-   "skipped": [],
-   "spent": 0,
-   "spentBy": {},
-   "t": "2026-12-19T20:54:48Z",
-   "used": 33973,
-   "usedAfter": 33973
-  },
   {
    "action": "pull",
    "due": [
@@ -6515,6 +6498,43 @@
    "t": "2026-12-23T16:15:24Z",
    "used": 40407,
    "usedAfter": 40425
+  },
+  {
+   "action": "pull",
+   "due": [
+    "nfl",
+    "nba",
+    "ncaaf",
+    "ncaab",
+    "nhl",
+    "epl"
+   ],
+   "errors": [],
+   "gameInterval": 30,
+   "level": "full",
+   "props": [
+    "nfl",
+    "nba"
+   ],
+   "pulled": [
+    "nfl",
+    "nba",
+    "ncaaf",
+    "ncaab",
+    "nhl",
+    "epl"
+   ],
+   "remainingAfter": 59444,
+   "remainingBefore": 59575,
+   "skipped": [],
+   "spent": 131,
+   "spentBy": {
+    "games": 18,
+    "props": 113
+   },
+   "t": "2026-12-23T16:45:25Z",
+   "used": 40425,
+   "usedAfter": 40556
   }
  ],
  "leagues": {
@@ -6535,29 +6555,29 @@
       "awayML": 220,
       "drawML": 260,
       "homeML": 115,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 210,
        "drawML": 255,
        "homeML": 125,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 210,
        "drawML": 240,
        "homeML": 120,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 220,
        "drawML": 260,
        "homeML": 115,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6569,29 +6589,29 @@
       "awayML": -120,
       "drawML": 300,
       "homeML": 300,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -120,
        "drawML": 300,
        "homeML": 280,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -120,
        "drawML": 290,
        "homeML": 280,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -120,
        "drawML": 300,
        "homeML": 300,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6603,29 +6623,29 @@
       "awayML": -200,
       "drawML": 350,
       "homeML": 525,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -195,
        "drawML": 350,
        "homeML": 475,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -195,
        "drawML": 330,
        "homeML": 490,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -200,
        "drawML": 350,
        "homeML": 525,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6634,32 +6654,32 @@
      "date": "2026-12-26T15:00Z",
      "home": "FUL",
      "line": {
-      "awayML": -110,
+      "awayML": -115,
       "drawML": 275,
-      "homeML": 275,
-      "updated": "2026-12-23T16:15:37Z"
+      "homeML": 300,
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -110,
        "drawML": 270,
        "homeML": 300,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -125,
        "drawML": 260,
        "homeML": 300,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -110,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -115,
        "drawML": 275,
-       "homeML": 275,
-       "updated": "2026-12-23T16:15:37Z"
+       "homeML": 300,
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6671,29 +6691,29 @@
       "awayML": -240,
       "drawML": 375,
       "homeML": 650,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -225,
        "drawML": 370,
        "homeML": 550,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -260,
        "drawML": 370,
        "homeML": 600,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -240,
        "drawML": 375,
        "homeML": 650,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6705,29 +6725,29 @@
       "awayML": -160,
       "drawML": 350,
       "homeML": 400,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -160,
        "drawML": 330,
        "homeML": 370,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -170,
        "drawML": 320,
        "homeML": 380,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -160,
        "drawML": 350,
        "homeML": 400,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6739,29 +6759,29 @@
       "awayML": 225,
       "drawML": 240,
       "homeML": 125,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 225,
        "drawML": 250,
        "homeML": 120,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 230,
        "drawML": 230,
-       "homeML": 120,
-       "updated": "2026-12-23T16:15:39Z"
+       "homeML": 115,
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 225,
        "drawML": 240,
        "homeML": 125,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6773,29 +6793,29 @@
       "awayML": 165,
       "drawML": 260,
       "homeML": 155,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 165,
        "drawML": 250,
        "homeML": 155,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 160,
        "drawML": 250,
        "homeML": 150,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 165,
        "drawML": 260,
        "homeML": 155,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6807,29 +6827,29 @@
       "awayML": -130,
       "drawML": 275,
       "homeML": 400,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -135,
        "drawML": 265,
        "homeML": 380,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -145,
        "drawML": 260,
        "homeML": 390,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -130,
        "drawML": 275,
        "homeML": 400,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6841,29 +6861,29 @@
       "awayML": -145,
       "drawML": 325,
       "homeML": 350,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -145,
        "drawML": 310,
        "homeML": 360,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -160,
        "drawML": 310,
        "homeML": 360,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -145,
        "drawML": 325,
        "homeML": 350,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6875,29 +6895,29 @@
       "awayML": 230,
       "drawML": 275,
       "homeML": 110,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 225,
        "drawML": 275,
        "homeML": 110,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 230,
        "drawML": 270,
        "homeML": 105,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 230,
        "drawML": 275,
        "homeML": 110,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6909,29 +6929,29 @@
       "awayML": -145,
       "drawML": 300,
       "homeML": 375,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -145,
        "drawML": 320,
        "homeML": 360,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -165,
        "drawML": 310,
        "homeML": 380,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -145,
        "drawML": 300,
        "homeML": 375,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     },
@@ -6943,36 +6963,36 @@
       "awayML": 350,
       "drawML": 250,
       "homeML": -120,
-      "updated": "2026-12-23T16:15:37Z"
+      "updated": "2026-12-23T16:45:01Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 340,
        "drawML": 250,
        "homeML": -115,
-       "updated": "2026-12-23T16:15:26Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 340,
        "drawML": 240,
        "homeML": -125,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:45:21Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 350,
        "drawML": 250,
        "homeML": -120,
-       "updated": "2026-12-23T16:15:37Z"
+       "updated": "2026-12-23T16:45:01Z"
       }
      }
     }
    },
    "matched": 13,
-   "pulledAt": "2026-12-23T16:15:24Z",
-   "remainingAfter": 59575,
+   "pulledAt": "2026-12-23T16:45:25Z",
+   "remainingAfter": 59557,
    "unmatched": 0
   },
   "mlb": {
@@ -7026,11 +7046,11 @@
       "overOdds": -110,
       "total": 214.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -158,
        "awaySpread": -3.5,
        "awaySpreadOdds": -109,
@@ -7040,10 +7060,10 @@
        "overOdds": -115,
        "total": 214.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -168,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -7053,10 +7073,10 @@
        "overOdds": -110,
        "total": 214.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -160,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -7066,7 +7086,7 @@
        "overOdds": -110,
        "total": 214.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7084,11 +7104,11 @@
       "overOdds": -110,
       "total": 227.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 191,
        "awaySpread": 6.5,
        "awaySpreadOdds": -108,
@@ -7098,10 +7118,10 @@
        "overOdds": -110,
        "total": 226.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 188,
        "awaySpread": 6.5,
        "awaySpreadOdds": -110,
@@ -7111,10 +7131,10 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 185,
        "awaySpread": 6.5,
        "awaySpreadOdds": -110,
@@ -7124,7 +7144,7 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7142,11 +7162,11 @@
       "overOdds": -110,
       "total": 227.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 248,
        "awaySpread": 7.5,
        "awaySpreadOdds": -107,
@@ -7156,10 +7176,10 @@
        "overOdds": -114,
        "total": 226.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 230,
        "awaySpread": 7.5,
        "awaySpreadOdds": -108,
@@ -7169,10 +7189,10 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 230,
        "awaySpread": 7.5,
        "awaySpreadOdds": -110,
@@ -7182,7 +7202,7 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7200,11 +7220,11 @@
       "overOdds": -115,
       "total": 225.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 137,
        "awaySpread": 3.5,
        "awaySpreadOdds": -106,
@@ -7214,10 +7234,10 @@
        "overOdds": -110,
        "total": 226.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 138,
        "awaySpread": 4.5,
        "awaySpreadOdds": -112,
@@ -7227,10 +7247,10 @@
        "overOdds": -112,
        "total": 225.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 130,
        "awaySpread": 4.5,
        "awaySpreadOdds": -115,
@@ -7240,7 +7260,7 @@
        "overOdds": -115,
        "total": 225.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7258,11 +7278,11 @@
       "overOdds": -110,
       "total": 235.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -115,
        "awaySpread": -1.5,
        "awaySpreadOdds": -104,
@@ -7272,10 +7292,10 @@
        "overOdds": -115,
        "total": 234.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -116,
        "awaySpread": -1.5,
        "awaySpreadOdds": -106,
@@ -7285,10 +7305,10 @@
        "overOdds": -112,
        "total": 235.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -115,
        "awaySpread": -1.5,
        "awaySpreadOdds": -105,
@@ -7298,7 +7318,7 @@
        "overOdds": -110,
        "total": 235.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7316,11 +7336,11 @@
       "overOdds": -115,
       "total": 218.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -112,
@@ -7330,10 +7350,10 @@
        "overOdds": -107,
        "total": 219.5,
        "underOdds": -113,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 118,
        "awaySpread": 2.5,
        "awaySpreadOdds": -112,
@@ -7343,10 +7363,10 @@
        "overOdds": -106,
        "total": 219.5,
        "underOdds": -114,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 110,
        "awaySpread": 2.5,
        "awaySpreadOdds": -115,
@@ -7356,7 +7376,7 @@
        "overOdds": -115,
        "total": 218.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7374,11 +7394,11 @@
       "overOdds": -115,
       "total": 206.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 135,
        "awaySpread": 3.5,
        "awaySpreadOdds": -107,
@@ -7388,10 +7408,10 @@
        "overOdds": -113,
        "total": 207.5,
        "underOdds": -107,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 140,
        "awaySpread": 3.5,
        "awaySpreadOdds": -106,
@@ -7401,10 +7421,10 @@
        "overOdds": -114,
        "total": 206.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 135,
        "awaySpread": 3.5,
        "awaySpreadOdds": -110,
@@ -7414,7 +7434,7 @@
        "overOdds": -115,
        "total": 206.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7432,24 +7452,24 @@
       "overOdds": -110,
       "total": 227.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -297,
        "awaySpread": -7.5,
        "awaySpreadOdds": -110,
        "homeML": 241,
        "homeSpread": 7.5,
        "homeSpreadOdds": -110,
-       "overOdds": -114,
+       "overOdds": -107,
        "total": 227.5,
-       "underOdds": -106,
-       "updated": "2026-12-23T16:14:58Z"
+       "underOdds": -113,
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -290,
        "awaySpread": -7.5,
        "awaySpreadOdds": -110,
@@ -7459,10 +7479,10 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -300,
        "awaySpread": -7.5,
        "awaySpreadOdds": -115,
@@ -7472,7 +7492,7 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7490,11 +7510,11 @@
       "overOdds": -110,
       "total": 216.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 339,
        "awaySpread": 10.5,
        "awaySpreadOdds": -116,
@@ -7504,10 +7524,10 @@
        "overOdds": -110,
        "total": 215.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 350,
        "awaySpread": 9.5,
        "awaySpreadOdds": -105,
@@ -7517,10 +7537,10 @@
        "overOdds": -114,
        "total": 216.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 350,
        "awaySpread": 9.5,
        "awaySpreadOdds": -105,
@@ -7530,7 +7550,7 @@
        "overOdds": -110,
        "total": 216.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7548,11 +7568,11 @@
       "overOdds": -115,
       "total": 215.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -534,
        "awaySpread": -11.5,
        "awaySpreadOdds": -110,
@@ -7562,23 +7582,23 @@
        "overOdds": -109,
        "total": 215.5,
        "underOdds": -111,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -590,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -560,
        "awaySpread": -11.5,
-       "awaySpreadOdds": -110,
-       "homeML": 430,
+       "awaySpreadOdds": -108,
+       "homeML": 420,
        "homeSpread": 11.5,
-       "homeSpreadOdds": -110,
+       "homeSpreadOdds": -112,
        "overOdds": -110,
        "total": 215.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -575,
        "awaySpread": -11.5,
        "awaySpreadOdds": -110,
@@ -7588,7 +7608,7 @@
        "overOdds": -115,
        "total": 215.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7603,14 +7623,14 @@
       "homeML": -350,
       "homeSpread": -8.5,
       "homeSpreadOdds": -115,
-      "overOdds": -105,
+      "overOdds": -110,
       "total": 237.5,
-      "underOdds": -115,
-      "updated": "2026-12-23T16:14:39Z"
+      "underOdds": -110,
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 276,
        "awaySpread": 8.5,
        "awaySpreadOdds": -106,
@@ -7620,10 +7640,10 @@
        "overOdds": -108,
        "total": 237.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 275,
        "awaySpread": 8.5,
        "awaySpreadOdds": -108,
@@ -7631,22 +7651,22 @@
        "homeSpread": -8.5,
        "homeSpreadOdds": -112,
        "overOdds": -114,
-       "total": 236.5,
+       "total": 237.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 275,
        "awaySpread": 8.5,
        "awaySpreadOdds": -105,
        "homeML": -350,
        "homeSpread": -8.5,
        "homeSpreadOdds": -115,
-       "overOdds": -105,
+       "overOdds": -110,
        "total": 237.5,
-       "underOdds": -115,
-       "updated": "2026-12-23T16:14:39Z"
+       "underOdds": -110,
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7664,11 +7684,11 @@
       "overOdds": -115,
       "total": 223.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 206,
        "awaySpread": 6.5,
        "awaySpreadOdds": -107,
@@ -7678,10 +7698,10 @@
        "overOdds": -114,
        "total": 223.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 194,
        "awaySpread": 6.5,
        "awaySpreadOdds": -105,
@@ -7691,10 +7711,10 @@
        "overOdds": -112,
        "total": 223.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 210,
        "awaySpread": 7.5,
        "awaySpreadOdds": -115,
@@ -7704,7 +7724,7 @@
        "overOdds": -115,
        "total": 223.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7722,24 +7742,24 @@
       "overOdds": -115,
       "total": 223.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -218,
        "awaySpread": -5.5,
-       "awaySpreadOdds": -113,
+       "awaySpreadOdds": -112,
        "homeML": 181,
        "homeSpread": 5.5,
-       "homeSpreadOdds": -107,
-       "overOdds": -113,
-       "total": 223.5,
-       "underOdds": -107,
-       "updated": "2026-12-23T16:14:58Z"
+       "homeSpreadOdds": -108,
+       "overOdds": -112,
+       "total": 222.5,
+       "underOdds": -108,
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -215,
        "awaySpread": -5.5,
        "awaySpreadOdds": -114,
@@ -7749,10 +7769,10 @@
        "overOdds": -104,
        "total": 224.5,
        "underOdds": -118,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -225,
        "awaySpread": -5.5,
        "awaySpreadOdds": -115,
@@ -7762,7 +7782,7 @@
        "overOdds": -115,
        "total": 223.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7780,11 +7800,11 @@
       "overOdds": -115,
       "total": 216.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 217,
        "awaySpread": 6.5,
        "awaySpreadOdds": -103,
@@ -7794,10 +7814,10 @@
        "overOdds": -114,
        "total": 216.5,
        "underOdds": -107,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 220,
        "awaySpread": 6.5,
        "awaySpreadOdds": -104,
@@ -7807,10 +7827,10 @@
        "overOdds": -118,
        "total": 216.5,
        "underOdds": -104,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 220,
        "awaySpread": 7.5,
        "awaySpreadOdds": -115,
@@ -7820,7 +7840,7 @@
        "overOdds": -115,
        "total": 216.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7838,11 +7858,11 @@
       "overOdds": -110,
       "total": 228.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -421,
        "awaySpread": -10.5,
        "awaySpreadOdds": -106,
@@ -7852,10 +7872,10 @@
        "overOdds": -114,
        "total": 228.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -420,
        "awaySpread": -9.5,
        "awaySpreadOdds": -112,
@@ -7865,10 +7885,10 @@
        "overOdds": -110,
        "total": 228.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -425,
        "awaySpread": -9.5,
        "awaySpreadOdds": -115,
@@ -7878,7 +7898,7 @@
        "overOdds": -110,
        "total": 228.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7896,11 +7916,11 @@
       "overOdds": -110,
       "total": 227.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -105,
        "awaySpread": 1.5,
        "awaySpreadOdds": -118,
@@ -7908,12 +7928,12 @@
        "homeSpread": -1.5,
        "homeSpreadOdds": -102,
        "overOdds": -113,
-       "total": 227.5,
+       "total": 228.5,
        "underOdds": -107,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -108,
        "awaySpread": 1.5,
        "awaySpreadOdds": -118,
@@ -7923,10 +7943,10 @@
        "overOdds": -114,
        "total": 227.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -105,
        "awaySpread": 1.5,
        "awaySpreadOdds": -115,
@@ -7936,7 +7956,7 @@
        "overOdds": -110,
        "total": 227.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -7954,11 +7974,11 @@
       "overOdds": -115,
       "total": 224.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -111,
@@ -7968,10 +7988,10 @@
        "overOdds": -116,
        "total": 224.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -106,
@@ -7981,10 +8001,10 @@
        "overOdds": -106,
        "total": 225.5,
        "underOdds": -114,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 120,
        "awaySpread": 2.5,
        "awaySpreadOdds": -105,
@@ -7994,7 +8014,7 @@
        "overOdds": -115,
        "total": 224.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -8012,11 +8032,11 @@
       "overOdds": -105,
       "total": 233.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 145,
        "awaySpread": 3.5,
        "awaySpreadOdds": -104,
@@ -8026,10 +8046,10 @@
        "overOdds": -113,
        "total": 232.5,
        "underOdds": -107,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 136,
        "awaySpread": 3.5,
        "awaySpreadOdds": -108,
@@ -8039,10 +8059,10 @@
        "overOdds": -112,
        "total": 232.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 145,
        "awaySpread": 4.5,
        "awaySpreadOdds": -115,
@@ -8052,7 +8072,7 @@
        "overOdds": -105,
        "total": 233.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     },
@@ -8070,11 +8090,11 @@
       "overOdds": -115,
       "total": 226.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:39Z"
+      "updated": "2026-12-23T16:45:10Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -297,
        "awaySpread": -7.5,
        "awaySpreadOdds": -115,
@@ -8084,10 +8104,10 @@
        "overOdds": -107,
        "total": 227.5,
        "underOdds": -113,
-       "updated": "2026-12-23T16:14:58Z"
+       "updated": "2026-12-23T16:44:54Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -260,
        "awaySpread": -7.5,
        "awaySpreadOdds": -104,
@@ -8097,10 +8117,10 @@
        "overOdds": -110,
        "total": 226.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:10Z"
+       "updated": "2026-12-23T16:45:14Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -275,
        "awaySpread": -7.5,
        "awaySpreadOdds": -110,
@@ -8110,14 +8130,14 @@
        "overOdds": -115,
        "total": 226.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:39Z"
+       "updated": "2026-12-23T16:45:10Z"
       }
      }
     }
    },
    "matched": 19,
-   "pulledAt": "2026-12-23T16:15:24Z",
-   "remainingAfter": 59587,
+   "pulledAt": "2026-12-23T16:45:25Z",
+   "remainingAfter": 59569,
    "unmatched": 1
   },
   "ncaab": {
@@ -8143,11 +8163,11 @@
       "overOdds": -115,
       "total": 141.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 1260,
        "awaySpread": 16.5,
        "awaySpreadOdds": -105,
@@ -8157,10 +8177,10 @@
        "overOdds": -113,
        "total": 142.5,
        "underOdds": -107,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 1100,
        "awaySpread": 16.5,
        "awaySpreadOdds": -110,
@@ -8170,10 +8190,10 @@
        "overOdds": -115,
        "total": 142.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 1200,
        "awaySpread": 16.5,
        "awaySpreadOdds": -105,
@@ -8183,7 +8203,7 @@
        "overOdds": -115,
        "total": 141.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8201,37 +8221,37 @@
       "overOdds": -110,
       "total": 167.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 120,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 123,
        "awaySpread": 2.5,
        "awaySpreadOdds": -109,
-       "homeML": -144,
+       "homeML": -149,
        "homeSpread": -2.5,
        "homeSpreadOdds": -110,
-       "overOdds": -112,
+       "overOdds": -108,
        "total": 167.5,
-       "underOdds": -108,
-       "updated": "2026-12-23T16:15:39Z"
+       "underOdds": -112,
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 118,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 126,
        "awaySpread": 2.5,
-       "awaySpreadOdds": -110,
-       "homeML": -140,
+       "awaySpreadOdds": -105,
+       "homeML": -150,
        "homeSpread": -2.5,
-       "homeSpreadOdds": -110,
+       "homeSpreadOdds": -115,
        "overOdds": -115,
        "total": 167.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 125,
        "awaySpread": 2.5,
        "awaySpreadOdds": -105,
@@ -8241,7 +8261,7 @@
        "overOdds": -110,
        "total": 167.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8259,11 +8279,11 @@
       "overOdds": -105,
       "total": 146.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -335,
        "awaySpread": -7.5,
        "awaySpreadOdds": -117,
@@ -8273,10 +8293,10 @@
        "overOdds": -110,
        "total": 146.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -335,
        "awaySpread": -7.5,
        "awaySpreadOdds": -115,
@@ -8286,10 +8306,10 @@
        "overOdds": -110,
        "total": 146.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -350,
        "awaySpread": -8.5,
        "awaySpreadOdds": -105,
@@ -8299,7 +8319,7 @@
        "overOdds": -105,
        "total": 146.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8317,11 +8337,11 @@
       "overOdds": -110,
       "total": 141.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -335,
        "awaySpread": -7.5,
        "awaySpreadOdds": -110,
@@ -8331,10 +8351,10 @@
        "overOdds": -109,
        "total": 141.5,
        "underOdds": -111,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -320,
        "awaySpread": -7.5,
        "awaySpreadOdds": -105,
@@ -8344,10 +8364,10 @@
        "overOdds": -110,
        "total": 141.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -275,
        "awaySpread": -7.5,
        "awaySpreadOdds": -105,
@@ -8357,7 +8377,7 @@
        "overOdds": -110,
        "total": 141.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8367,55 +8387,55 @@
      "home": "CONN",
      "line": {
       "awayML": 700,
-      "awaySpread": 13.5,
-      "awaySpreadOdds": -115,
+      "awaySpread": 12.5,
+      "awaySpreadOdds": 100,
       "homeML": -1300,
-      "homeSpread": -13.5,
-      "homeSpreadOdds": -105,
+      "homeSpread": -12.5,
+      "homeSpreadOdds": -120,
       "overOdds": -115,
-      "total": 146.5,
+      "total": 145.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 710,
-       "awaySpread": 13.5,
-       "awaySpreadOdds": -114,
-       "homeML": -1020,
-       "homeSpread": -13.5,
-       "homeSpreadOdds": -106,
-       "overOdds": -110,
-       "total": 146.5,
-       "underOdds": -110,
-       "updated": "2026-12-23T16:15:39Z"
-      },
-      "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 660,
-       "awaySpread": 12.5,
-       "awaySpreadOdds": -106,
-       "homeML": -1000,
-       "homeSpread": -12.5,
-       "homeSpreadOdds": -114,
-       "overOdds": -104,
-       "total": 146.5,
-       "underOdds": -118,
-       "updated": "2026-12-23T16:15:31Z"
-      },
-      "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 700,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 690,
        "awaySpread": 13.5,
        "awaySpreadOdds": -115,
-       "homeML": -1300,
+       "homeML": -980,
        "homeSpread": -13.5,
        "homeSpreadOdds": -105,
+       "overOdds": -110,
+       "total": 145.5,
+       "underOdds": -110,
+       "updated": "2026-12-23T16:44:57Z"
+      },
+      "fanduel": {
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 720,
+       "awaySpread": 12.5,
+       "awaySpreadOdds": -102,
+       "homeML": -1050,
+       "homeSpread": -12.5,
+       "homeSpreadOdds": -120,
+       "overOdds": -110,
+       "total": 145.5,
+       "underOdds": -110,
+       "updated": "2026-12-23T16:44:58Z"
+      },
+      "hardrockbet": {
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 700,
+       "awaySpread": 12.5,
+       "awaySpreadOdds": 100,
+       "homeML": -1300,
+       "homeSpread": -12.5,
+       "homeSpreadOdds": -120,
        "overOdds": -115,
-       "total": 146.5,
+       "total": 145.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8433,37 +8453,37 @@
       "overOdds": -115,
       "total": 130.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 167,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 169,
        "awaySpread": 4.5,
-       "awaySpreadOdds": -107,
-       "homeML": -203,
+       "awaySpreadOdds": -105,
+       "homeML": -206,
        "homeSpread": -4.5,
-       "homeSpreadOdds": -113,
-       "overOdds": -109,
+       "homeSpreadOdds": -115,
+       "overOdds": -112,
        "total": 130.5,
-       "underOdds": -111,
-       "updated": "2026-12-23T16:15:39Z"
+       "underOdds": -108,
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 164,
-       "awaySpread": 4.5,
-       "awaySpreadOdds": -102,
-       "homeML": -200,
-       "homeSpread": -4.5,
-       "homeSpreadOdds": -120,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 180,
+       "awaySpread": 5.5,
+       "awaySpreadOdds": -110,
+       "homeML": -215,
+       "homeSpread": -5.5,
+       "homeSpreadOdds": -110,
        "overOdds": -110,
        "total": 130.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 180,
        "awaySpread": 4.5,
        "awaySpreadOdds": -105,
@@ -8473,7 +8493,7 @@
        "overOdds": -115,
        "total": 130.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8489,11 +8509,11 @@
       "overOdds": -110,
       "total": 145.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 2000,
        "awaySpread": 21.5,
        "awaySpreadOdds": -112,
@@ -8503,10 +8523,10 @@
        "overOdds": -113,
        "total": 145.5,
        "underOdds": -107,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 1600,
        "awaySpread": 20.5,
        "awaySpreadOdds": -104,
@@ -8516,10 +8536,10 @@
        "overOdds": -110,
        "total": 145.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awaySpread": 21.5,
        "awaySpreadOdds": -110,
        "homeSpread": -21.5,
@@ -8527,7 +8547,7 @@
        "overOdds": -110,
        "total": 145.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8536,56 +8556,56 @@
      "date": "2026-12-23T19:00Z",
      "home": "RMU",
      "line": {
-      "awayML": -275,
-      "awaySpread": -6.5,
+      "awayML": -325,
+      "awaySpread": -7.5,
       "awaySpreadOdds": -105,
-      "homeML": 220,
-      "homeSpread": 6.5,
+      "homeML": 250,
+      "homeSpread": 7.5,
       "homeSpreadOdds": -115,
       "overOdds": -115,
       "total": 148.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -265,
        "awaySpread": -6.5,
-       "awaySpreadOdds": -104,
+       "awaySpreadOdds": -110,
        "homeML": 215,
        "homeSpread": 6.5,
-       "homeSpreadOdds": -116,
+       "homeSpreadOdds": -110,
        "overOdds": -110,
        "total": 149.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -245,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -265,
        "awaySpread": -6.5,
-       "awaySpreadOdds": -105,
-       "homeML": 202,
+       "awaySpreadOdds": -110,
+       "homeML": 215,
        "homeSpread": 6.5,
-       "homeSpreadOdds": -115,
+       "homeSpreadOdds": -110,
        "overOdds": -110,
        "total": 149.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -275,
-       "awaySpread": -6.5,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -325,
+       "awaySpread": -7.5,
        "awaySpreadOdds": -105,
-       "homeML": 220,
-       "homeSpread": 6.5,
+       "homeML": 250,
+       "homeSpread": 7.5,
        "homeSpreadOdds": -115,
        "overOdds": -115,
        "total": 148.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     },
@@ -8603,11 +8623,11 @@
       "overOdds": -110,
       "total": 163.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:13Z"
+      "updated": "2026-12-23T16:45:04Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -158,
        "awaySpread": -3.5,
        "awaySpreadOdds": -107,
@@ -8617,23 +8637,23 @@
        "overOdds": -110,
        "total": 163.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:39Z"
+       "updated": "2026-12-23T16:44:57Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -150,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -166,
        "awaySpread": -3.5,
-       "awaySpreadOdds": -104,
-       "homeML": 126,
+       "awaySpreadOdds": -110,
+       "homeML": 136,
        "homeSpread": 3.5,
-       "homeSpreadOdds": -118,
+       "homeSpreadOdds": -110,
        "overOdds": -110,
        "total": 163.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:31Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -180,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -8643,14 +8663,14 @@
        "overOdds": -110,
        "total": 163.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:13Z"
+       "updated": "2026-12-23T16:45:04Z"
       }
      }
     }
    },
    "matched": 9,
-   "pulledAt": "2026-12-23T16:15:24Z",
-   "remainingAfter": 59581,
+   "pulledAt": "2026-12-23T16:45:25Z",
+   "remainingAfter": 59563,
    "unmatched": 0
   },
   "ncaaf": {
@@ -8660,63 +8680,63 @@
     "draftkings"
    ],
    "cost": 3,
-   "events": 16,
+   "events": 17,
    "games": {
     "401874412": {
      "away": "UL",
      "date": "2026-12-23T19:00Z",
      "home": "JXST",
      "line": {
-      "awayML": -190,
+      "awayML": -210,
       "awaySpread": -3.5,
-      "awaySpreadOdds": -115,
-      "homeML": 150,
+      "awaySpreadOdds": -120,
+      "homeML": 165,
       "homeSpread": 3.5,
-      "homeSpreadOdds": -110,
+      "homeSpreadOdds": 100,
       "overOdds": -105,
       "total": 48.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -192,
-       "awaySpread": -4.0,
-       "awaySpreadOdds": -112,
-       "homeML": 160,
-       "homeSpread": 4.0,
-       "homeSpreadOdds": -108,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -218,
+       "awaySpread": -5.5,
+       "awaySpreadOdds": -110,
+       "homeML": 180,
+       "homeSpread": 5.5,
+       "homeSpreadOdds": -110,
        "overOdds": -108,
        "total": 48.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -196,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -205,
+       "awaySpread": -4.5,
+       "awaySpreadOdds": -116,
+       "homeML": 168,
+       "homeSpread": 4.5,
+       "homeSpreadOdds": -104,
+       "overOdds": -105,
+       "total": 48.5,
+       "underOdds": -115,
+       "updated": "2026-12-23T16:44:39Z"
+      },
+      "hardrockbet": {
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -210,
        "awaySpread": -3.5,
        "awaySpreadOdds": -120,
-       "homeML": 162,
+       "homeML": 165,
        "homeSpread": 3.5,
        "homeSpreadOdds": 100,
        "overOdds": -105,
        "total": 48.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:17Z"
-      },
-      "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -190,
-       "awaySpread": -3.5,
-       "awaySpreadOdds": -115,
-       "homeML": 150,
-       "homeSpread": 3.5,
-       "homeSpreadOdds": -110,
-       "overOdds": -105,
-       "total": 48.5,
-       "underOdds": -115,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -8725,20 +8745,20 @@
      "date": "2026-12-23T22:30Z",
      "home": "AFA",
      "line": {
-      "awayML": 275,
-      "awaySpread": 10.5,
-      "awaySpreadOdds": -110,
-      "homeML": -375,
-      "homeSpread": -10.5,
-      "homeSpreadOdds": -110,
+      "awayML": 300,
+      "awaySpread": 9.5,
+      "awaySpreadOdds": -105,
+      "homeML": -400,
+      "homeSpread": -9.5,
+      "homeSpreadOdds": -115,
       "overOdds": -115,
-      "total": 53.5,
+      "total": 52.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 285,
        "awaySpread": 10.0,
        "awaySpreadOdds": -108,
@@ -8748,10 +8768,10 @@
        "overOdds": -108,
        "total": 53.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 290,
        "awaySpread": 9.5,
        "awaySpreadOdds": 104,
@@ -8761,20 +8781,20 @@
        "overOdds": 100,
        "total": 53.5,
        "underOdds": -120,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 275,
-       "awaySpread": 10.5,
-       "awaySpreadOdds": -110,
-       "homeML": -375,
-       "homeSpread": -10.5,
-       "homeSpreadOdds": -110,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 300,
+       "awaySpread": 9.5,
+       "awaySpreadOdds": -105,
+       "homeML": -400,
+       "homeSpread": -9.5,
+       "homeSpreadOdds": -115,
        "overOdds": -115,
-       "total": 53.5,
+       "total": 52.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -8783,20 +8803,20 @@
      "date": "2026-12-24T02:00Z",
      "home": "UNM",
      "line": {
-      "awayML": -185,
+      "awayML": -180,
       "awaySpread": -3.5,
       "awaySpreadOdds": 100,
       "homeML": 150,
       "homeSpread": 3.5,
-      "homeSpreadOdds": -120,
+      "homeSpreadOdds": -125,
       "overOdds": -105,
       "total": 45.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -170,
        "awaySpread": -3.5,
        "awaySpreadOdds": -105,
@@ -8806,10 +8826,10 @@
        "overOdds": -102,
        "total": 45.5,
        "underOdds": -118,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -178,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -8819,20 +8839,20 @@
        "overOdds": -105,
        "total": 45.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -185,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -180,
        "awaySpread": -3.5,
        "awaySpreadOdds": 100,
        "homeML": 150,
        "homeSpread": 3.5,
-       "homeSpreadOdds": -120,
+       "homeSpreadOdds": -125,
        "overOdds": -105,
        "total": 45.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -8850,11 +8870,11 @@
       "overOdds": -110,
       "total": 45.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -122,
        "awaySpread": -1.5,
        "awaySpreadOdds": -110,
@@ -8864,10 +8884,10 @@
        "overOdds": -108,
        "total": 46.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -122,
        "awaySpread": -1.5,
        "awaySpreadOdds": -114,
@@ -8877,10 +8897,10 @@
        "overOdds": -110,
        "total": 46.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -130,
        "awaySpread": -2.5,
        "awaySpreadOdds": 100,
@@ -8890,7 +8910,7 @@
        "overOdds": -110,
        "total": 45.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -8908,37 +8928,37 @@
       "overOdds": -115,
       "total": 50.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 124,
-       "awaySpread": 2.5,
-       "awaySpreadOdds": -102,
+       "awaySpread": 3.0,
+       "awaySpreadOdds": -115,
        "homeML": -148,
-       "homeSpread": -2.5,
-       "homeSpreadOdds": -118,
+       "homeSpread": -3.0,
+       "homeSpreadOdds": -105,
        "overOdds": -118,
        "total": 50.5,
        "underOdds": -102,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 120,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 126,
        "awaySpread": 2.5,
-       "awaySpreadOdds": -104,
-       "homeML": -144,
+       "awaySpreadOdds": 100,
+       "homeML": -152,
        "homeSpread": -2.5,
-       "homeSpreadOdds": -116,
+       "homeSpreadOdds": -120,
        "overOdds": -115,
        "total": 50.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 110,
        "awaySpread": 2.5,
        "awaySpreadOdds": -110,
@@ -8948,7 +8968,7 @@
        "overOdds": -115,
        "total": 50.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -8966,11 +8986,11 @@
       "overOdds": -115,
       "total": 43.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -110,
@@ -8980,23 +9000,23 @@
        "overOdds": -115,
        "total": 42.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 112,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -110,
-       "homeML": -134,
+       "homeML": -137,
        "homeSpread": -2.5,
        "homeSpreadOdds": -110,
        "overOdds": -112,
        "total": 42.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 110,
        "awaySpread": 2.5,
        "awaySpreadOdds": -115,
@@ -9006,7 +9026,7 @@
        "overOdds": -115,
        "total": 43.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9024,11 +9044,11 @@
       "overOdds": -115,
       "total": 51.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -198,
        "awaySpread": -4.5,
        "awaySpreadOdds": -115,
@@ -9038,10 +9058,10 @@
        "overOdds": -108,
        "total": 51.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -200,
        "awaySpread": -4.5,
        "awaySpreadOdds": -115,
@@ -9051,10 +9071,10 @@
        "overOdds": -110,
        "total": 51.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -210,
        "awaySpread": -4.5,
        "awaySpreadOdds": -110,
@@ -9064,7 +9084,7 @@
        "overOdds": -115,
        "total": 51.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9082,11 +9102,11 @@
       "overOdds": -115,
       "total": 47.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 195,
        "awaySpread": 6.5,
        "awaySpreadOdds": -105,
@@ -9096,10 +9116,10 @@
        "overOdds": -115,
        "total": 47.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 202,
        "awaySpread": 6.5,
        "awaySpreadOdds": -105,
@@ -9109,10 +9129,10 @@
        "overOdds": -115,
        "total": 47.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 185,
        "awaySpread": 6.5,
        "awaySpreadOdds": -110,
@@ -9122,7 +9142,7 @@
        "overOdds": -115,
        "total": 47.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9140,11 +9160,11 @@
       "overOdds": -110,
       "total": 46.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -175,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -9154,10 +9174,10 @@
        "overOdds": -112,
        "total": 45.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -166,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -9167,10 +9187,10 @@
        "overOdds": -110,
        "total": 46.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -170,
        "awaySpread": -3.5,
        "awaySpreadOdds": -110,
@@ -9180,7 +9200,7 @@
        "overOdds": -110,
        "total": 46.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9198,11 +9218,11 @@
       "overOdds": -115,
       "total": 41.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 136,
        "awaySpread": 3.0,
        "awaySpreadOdds": -108,
@@ -9212,10 +9232,10 @@
        "overOdds": -112,
        "total": 41.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 130,
        "awaySpread": 2.5,
        "awaySpreadOdds": 104,
@@ -9225,10 +9245,10 @@
        "overOdds": -114,
        "total": 41.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 125,
        "awaySpread": 2.5,
        "awaySpreadOdds": -105,
@@ -9238,7 +9258,7 @@
        "overOdds": -115,
        "total": 41.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9256,11 +9276,11 @@
       "overOdds": -110,
       "total": 49.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 110,
        "awaySpread": 1.5,
        "awaySpreadOdds": -102,
@@ -9270,10 +9290,10 @@
        "overOdds": -105,
        "total": 49.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 116,
        "awaySpread": 2.5,
        "awaySpreadOdds": -108,
@@ -9283,10 +9303,10 @@
        "overOdds": -110,
        "total": 49.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:39Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 120,
        "awaySpread": 2.5,
        "awaySpreadOdds": -105,
@@ -9296,7 +9316,7 @@
        "overOdds": -110,
        "total": 49.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9314,11 +9334,11 @@
       "overOdds": -115,
       "total": 46.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 470,
        "awaySpread": 14.5,
        "awaySpreadOdds": -108,
@@ -9328,10 +9348,10 @@
        "overOdds": -112,
        "total": 46.5,
        "underOdds": -108,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 480,
        "awaySpread": 14.5,
        "awaySpreadOdds": -114,
@@ -9341,10 +9361,10 @@
        "overOdds": -110,
        "total": 46.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 475,
        "awaySpread": 14.5,
        "awaySpreadOdds": -110,
@@ -9354,7 +9374,7 @@
        "overOdds": -115,
        "total": 46.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9372,11 +9392,11 @@
       "overOdds": -110,
       "total": 51.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -112,
@@ -9386,10 +9406,10 @@
        "overOdds": -110,
        "total": 51.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -110,
@@ -9399,10 +9419,10 @@
        "overOdds": -105,
        "total": 51.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:39Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 110,
        "awaySpread": 2.5,
        "awaySpreadOdds": -110,
@@ -9412,7 +9432,7 @@
        "overOdds": -110,
        "total": 51.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9430,11 +9450,11 @@
       "overOdds": -110,
       "total": 56.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 140,
        "awaySpread": 3.5,
        "awaySpreadOdds": -118,
@@ -9444,10 +9464,10 @@
        "overOdds": -115,
        "total": 56.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 134,
        "awaySpread": 3.5,
        "awaySpreadOdds": -116,
@@ -9457,10 +9477,10 @@
        "overOdds": -116,
        "total": 56.5,
        "underOdds": -104,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:39Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 135,
        "awaySpread": 3.5,
        "awaySpreadOdds": -120,
@@ -9470,7 +9490,65 @@
        "overOdds": -110,
        "total": 56.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
+      }
+     }
+    },
+    "401874427": {
+     "away": "LOU",
+     "date": "2026-12-30T16:30Z",
+     "home": "AUB",
+     "line": {
+      "awayML": 220,
+      "awaySpread": 7.5,
+      "awaySpreadOdds": -120,
+      "homeML": -275,
+      "homeSpread": -7.5,
+      "homeSpreadOdds": -105,
+      "overOdds": -110,
+      "total": 49.5,
+      "underOdds": -110,
+      "updated": "2026-12-23T16:45:15Z"
+     },
+     "lines": {
+      "draftkings": {
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 220,
+       "awaySpread": 7.5,
+       "awaySpreadOdds": -115,
+       "homeML": -270,
+       "homeSpread": -7.5,
+       "homeSpreadOdds": -105,
+       "overOdds": -105,
+       "total": 50.5,
+       "underOdds": -115,
+       "updated": "2026-12-23T16:44:45Z"
+      },
+      "fanduel": {
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 235,
+       "awaySpread": 7.5,
+       "awaySpreadOdds": -115,
+       "homeML": -295,
+       "homeSpread": -7.5,
+       "homeSpreadOdds": -105,
+       "overOdds": -110,
+       "total": 49.5,
+       "underOdds": -110,
+       "updated": "2026-12-23T16:44:40Z"
+      },
+      "hardrockbet": {
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 220,
+       "awaySpread": 7.5,
+       "awaySpreadOdds": -120,
+       "homeML": -275,
+       "homeSpread": -7.5,
+       "homeSpreadOdds": -105,
+       "overOdds": -110,
+       "total": 49.5,
+       "underOdds": -110,
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9488,24 +9566,24 @@
       "overOdds": -110,
       "total": 65.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -105,
        "awaySpread": 1.5,
-       "awaySpreadOdds": -112,
+       "awaySpreadOdds": -115,
        "homeML": -115,
        "homeSpread": -1.5,
-       "homeSpreadOdds": -108,
-       "overOdds": -110,
+       "homeSpreadOdds": -105,
+       "overOdds": -115,
        "total": 64.5,
-       "underOdds": -110,
-       "updated": "2026-12-23T16:15:02Z"
+       "underOdds": -105,
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -108,
        "awaySpread": 1.5,
        "awaySpreadOdds": -112,
@@ -9515,10 +9593,10 @@
        "overOdds": -110,
        "total": 64.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 100,
        "awaySpread": 1.5,
        "awaySpreadOdds": -110,
@@ -9528,7 +9606,7 @@
        "overOdds": -110,
        "total": 65.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     },
@@ -9546,11 +9624,11 @@
       "overOdds": -110,
       "total": 51.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:15:06Z"
+      "updated": "2026-12-23T16:45:15Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 170,
        "awaySpread": 5.5,
        "awaySpreadOdds": -115,
@@ -9560,10 +9638,10 @@
        "overOdds": -108,
        "total": 51.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:15:02Z"
+       "updated": "2026-12-23T16:44:45Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 168,
        "awaySpread": 5.5,
        "awaySpreadOdds": -110,
@@ -9573,10 +9651,10 @@
        "overOdds": -105,
        "total": 51.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:17Z"
+       "updated": "2026-12-23T16:44:40Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 165,
        "awaySpread": 5.5,
        "awaySpreadOdds": -110,
@@ -9586,14 +9664,14 @@
        "overOdds": -110,
        "total": 51.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:06Z"
+       "updated": "2026-12-23T16:45:15Z"
       }
      }
     }
    },
-   "matched": 16,
-   "pulledAt": "2026-12-23T16:15:24Z",
-   "remainingAfter": 59584,
+   "matched": 17,
+   "pulledAt": "2026-12-23T16:45:25Z",
+   "remainingAfter": 59566,
    "unmatched": 0
   },
   "nfl": {
@@ -9619,12 +9697,12 @@
       "overOdds": -110,
       "total": 36.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -371,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -372,
        "awaySpread": -7.0,
        "awaySpreadOdds": -112,
        "homeML": 296,
@@ -9633,10 +9711,10 @@
        "overOdds": -108,
        "total": 36.5,
        "underOdds": -111,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -390,
        "awaySpread": -7.0,
        "awaySpreadOdds": -115,
@@ -9646,10 +9724,10 @@
        "overOdds": -110,
        "total": 36.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -375,
        "awaySpread": -7.0,
        "awaySpreadOdds": -115,
@@ -9659,7 +9737,7 @@
        "overOdds": -110,
        "total": 36.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -9677,12 +9755,12 @@
       "overOdds": -115,
       "total": 48.0,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 147,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 148,
        "awaySpread": 3.5,
        "awaySpreadOdds": -119,
        "homeML": -175,
@@ -9691,10 +9769,10 @@
        "overOdds": -104,
        "total": 48.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 150,
        "awaySpread": 3.5,
        "awaySpreadOdds": -115,
@@ -9704,10 +9782,10 @@
        "overOdds": -105,
        "total": 48.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 150,
        "awaySpread": 3.5,
        "awaySpreadOdds": -115,
@@ -9717,7 +9795,7 @@
        "overOdds": -115,
        "total": 48.0,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -9735,11 +9813,11 @@
       "overOdds": -115,
       "total": 52.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -175,
        "awaySpread": -3.0,
        "awaySpreadOdds": -112,
@@ -9749,10 +9827,10 @@
        "overOdds": -108,
        "total": 52.5,
        "underOdds": -111,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -172,
        "awaySpread": -3.0,
        "awaySpreadOdds": -115,
@@ -9762,10 +9840,10 @@
        "overOdds": -110,
        "total": 52.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -175,
        "awaySpread": -3.0,
        "awaySpreadOdds": -110,
@@ -9775,7 +9853,7 @@
        "overOdds": -115,
        "total": 52.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -9793,11 +9871,11 @@
       "overOdds": -110,
       "total": 40.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 160,
        "awaySpread": 3.5,
        "awaySpreadOdds": -113,
@@ -9807,10 +9885,10 @@
        "overOdds": -113,
        "total": 40.5,
        "underOdds": -106,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 168,
        "awaySpread": 3.5,
        "awaySpreadOdds": -110,
@@ -9820,10 +9898,10 @@
        "overOdds": -108,
        "total": 40.5,
        "underOdds": -112,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 160,
        "awaySpread": 3.5,
        "awaySpreadOdds": -110,
@@ -9833,7 +9911,7 @@
        "overOdds": -110,
        "total": 40.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -9851,11 +9929,11 @@
       "overOdds": -115,
       "total": 42.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -151,
        "awaySpread": -3.0,
        "awaySpreadOdds": -107,
@@ -9865,10 +9943,10 @@
        "overOdds": -119,
        "total": 42.5,
        "underOdds": -101,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -164,
        "awaySpread": -3.0,
        "awaySpreadOdds": -110,
@@ -9878,10 +9956,10 @@
        "overOdds": -115,
        "total": 42.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -160,
        "awaySpread": -3.0,
        "awaySpreadOdds": -105,
@@ -9891,7 +9969,7 @@
        "overOdds": -115,
        "total": 42.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -9909,11 +9987,11 @@
       "overOdds": -110,
       "total": 54.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -324,
        "awaySpread": -7.0,
        "awaySpreadOdds": -106,
@@ -9923,10 +10001,10 @@
        "overOdds": -119,
        "total": 53.5,
        "underOdds": -101,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -370,
        "awaySpread": -7.5,
        "awaySpreadOdds": 100,
@@ -9936,10 +10014,10 @@
        "overOdds": -115,
        "total": 53.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -350,
        "awaySpread": -7.0,
        "awaySpreadOdds": -110,
@@ -9949,7 +10027,7 @@
        "overOdds": -110,
        "total": 54.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -9967,11 +10045,11 @@
       "overOdds": -115,
       "total": 42.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -150,
        "awaySpread": -3.0,
        "awaySpreadOdds": -102,
@@ -9981,10 +10059,10 @@
        "overOdds": -115,
        "total": 42.5,
        "underOdds": -104,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -154,
        "awaySpread": -3.0,
        "awaySpreadOdds": -105,
@@ -9994,10 +10072,10 @@
        "overOdds": -115,
        "total": 42.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -155,
        "awaySpread": -3.0,
        "awaySpreadOdds": -105,
@@ -10007,7 +10085,7 @@
        "overOdds": -115,
        "total": 42.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10025,11 +10103,11 @@
       "overOdds": -110,
       "total": 42.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 256,
        "awaySpread": 7.0,
        "awaySpreadOdds": -110,
@@ -10039,10 +10117,10 @@
        "overOdds": -109,
        "total": 42.5,
        "underOdds": -111,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 280,
        "awaySpread": 6.5,
        "awaySpreadOdds": 100,
@@ -10052,10 +10130,10 @@
        "overOdds": -110,
        "total": 42.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 260,
        "awaySpread": 7.0,
        "awaySpreadOdds": -110,
@@ -10065,7 +10143,7 @@
        "overOdds": -110,
        "total": 42.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10083,11 +10161,11 @@
       "overOdds": -110,
       "total": 44.5,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 224,
        "awaySpread": 6.0,
        "awaySpreadOdds": -107,
@@ -10097,10 +10175,10 @@
        "overOdds": -110,
        "total": 44.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 240,
        "awaySpread": 6.5,
        "awaySpreadOdds": -115,
@@ -10110,10 +10188,10 @@
        "overOdds": -110,
        "total": 44.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 230,
        "awaySpread": 6.0,
        "awaySpreadOdds": -105,
@@ -10123,7 +10201,7 @@
        "overOdds": -110,
        "total": 44.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10141,11 +10219,11 @@
       "overOdds": -115,
       "total": 40.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 124,
        "awaySpread": 3.0,
        "awaySpreadOdds": -116,
@@ -10155,10 +10233,10 @@
        "overOdds": -115,
        "total": 40.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 122,
        "awaySpread": 2.5,
        "awaySpreadOdds": -106,
@@ -10168,10 +10246,10 @@
        "overOdds": -105,
        "total": 41.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 125,
        "awaySpread": 2.5,
        "awaySpreadOdds": 100,
@@ -10181,7 +10259,7 @@
        "overOdds": -115,
        "total": 40.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10199,11 +10277,11 @@
       "overOdds": -110,
       "total": 41.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -199,
        "awaySpread": -4.5,
        "awaySpreadOdds": -105,
@@ -10213,23 +10291,23 @@
        "overOdds": -105,
        "total": 41.5,
        "underOdds": -114,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -210,
        "awaySpread": -3.5,
        "awaySpreadOdds": -120,
-       "homeML": 176,
+       "homeML": 180,
        "homeSpread": 3.5,
        "homeSpreadOdds": 100,
        "overOdds": -105,
        "total": 41.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -210,
        "awaySpread": -4.5,
        "awaySpreadOdds": -110,
@@ -10239,7 +10317,7 @@
        "overOdds": -110,
        "total": 41.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10257,11 +10335,11 @@
       "overOdds": -110,
       "total": 41.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 107,
        "awaySpread": 1.5,
        "awaySpreadOdds": -104,
@@ -10271,10 +10349,10 @@
        "overOdds": -115,
        "total": 40.5,
        "underOdds": -104,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 114,
        "awaySpread": 2.5,
        "awaySpreadOdds": -112,
@@ -10284,10 +10362,10 @@
        "overOdds": -115,
        "total": 40.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 110,
        "awaySpread": 2.5,
        "awaySpreadOdds": -110,
@@ -10297,7 +10375,7 @@
        "overOdds": -110,
        "total": 41.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10315,24 +10393,24 @@
       "overOdds": -110,
       "total": 52.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 126,
-       "awaySpread": 2.5,
-       "awaySpreadOdds": 101,
-       "homeML": -149,
-       "homeSpread": -2.5,
-       "homeSpreadOdds": -121,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 127,
+       "awaySpread": 3.0,
+       "awaySpreadOdds": -118,
+       "homeML": -150,
+       "homeSpread": -3.0,
+       "homeSpreadOdds": -101,
        "overOdds": -118,
        "total": 51.5,
        "underOdds": -102,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 128,
        "awaySpread": 2.5,
        "awaySpreadOdds": 100,
@@ -10342,10 +10420,10 @@
        "overOdds": -115,
        "total": 51.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 125,
        "awaySpread": 2.5,
        "awaySpreadOdds": 100,
@@ -10355,7 +10433,7 @@
        "overOdds": -110,
        "total": 52.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10373,11 +10451,11 @@
       "overOdds": -110,
       "total": 47.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -181,
        "awaySpread": -3.0,
        "awaySpreadOdds": -118,
@@ -10387,10 +10465,10 @@
        "overOdds": -119,
        "total": 46.5,
        "underOdds": -101,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -180,
        "awaySpread": -3.0,
        "awaySpreadOdds": -115,
@@ -10400,10 +10478,10 @@
        "overOdds": -104,
        "total": 47.5,
        "underOdds": -116,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -180,
        "awaySpread": -3.0,
        "awaySpreadOdds": -110,
@@ -10413,7 +10491,7 @@
        "overOdds": -110,
        "total": 47.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10431,24 +10509,24 @@
       "overOdds": -110,
       "total": 55.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": -210,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": -206,
        "awaySpread": -3.5,
        "awaySpreadOdds": -114,
-       "homeML": 175,
+       "homeML": 172,
        "homeSpread": 3.5,
        "homeSpreadOdds": -105,
        "overOdds": -114,
        "total": 54.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -220,
        "awaySpread": -3.5,
        "awaySpreadOdds": -115,
@@ -10458,10 +10536,10 @@
        "overOdds": -110,
        "total": 54.5,
        "underOdds": -110,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -210,
        "awaySpread": -3.5,
        "awaySpreadOdds": -115,
@@ -10471,7 +10549,7 @@
        "overOdds": -110,
        "total": 55.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     },
@@ -10489,24 +10567,24 @@
       "overOdds": -110,
       "total": 50.0,
       "underOdds": -110,
-      "updated": "2026-12-23T16:14:23Z"
+      "updated": "2026-12-23T16:44:53Z"
      },
      "lines": {
       "draftkings": {
-       "asOf": "2026-12-23T16:15:24Z",
-       "awayML": 202,
+       "asOf": "2026-12-23T16:45:25Z",
+       "awayML": 204,
        "awaySpread": 5.5,
-       "awaySpreadOdds": -110,
-       "homeML": -245,
+       "awaySpreadOdds": -106,
+       "homeML": -247,
        "homeSpread": -5.5,
-       "homeSpreadOdds": -109,
+       "homeSpreadOdds": -113,
        "overOdds": -104,
        "total": 50.5,
        "underOdds": -116,
-       "updated": "2026-12-23T16:15:22Z"
+       "updated": "2026-12-23T16:44:58Z"
       },
       "fanduel": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 225,
        "awaySpread": 5.5,
        "awaySpreadOdds": -105,
@@ -10516,10 +10594,10 @@
        "overOdds": -115,
        "total": 49.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:15:19Z"
+       "updated": "2026-12-23T16:45:19Z"
       },
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 210,
        "awaySpread": 5.5,
        "awaySpreadOdds": -110,
@@ -10529,14 +10607,14 @@
        "overOdds": -110,
        "total": 50.0,
        "underOdds": -110,
-       "updated": "2026-12-23T16:14:23Z"
+       "updated": "2026-12-23T16:44:53Z"
       }
      }
     }
    },
    "matched": 16,
-   "pulledAt": "2026-12-23T16:15:24Z",
-   "remainingAfter": 59590,
+   "pulledAt": "2026-12-23T16:45:25Z",
+   "remainingAfter": 59572,
    "unmatched": 0
   },
   "nhl": {
@@ -10562,11 +10640,11 @@
       "overOdds": -130,
       "total": 5.5,
       "underOdds": 105,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 105,
        "awaySpread": 1.5,
        "awaySpreadOdds": -250,
@@ -10576,7 +10654,7 @@
        "overOdds": -130,
        "total": 5.5,
        "underOdds": 105,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10594,11 +10672,11 @@
       "overOdds": 115,
       "total": 6.5,
       "underOdds": -145,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 105,
        "awaySpread": 1.5,
        "awaySpreadOdds": -250,
@@ -10608,7 +10686,7 @@
        "overOdds": 115,
        "total": 6.5,
        "underOdds": -145,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10626,11 +10704,11 @@
       "overOdds": -105,
       "total": 6.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -135,
        "awaySpread": -1.5,
        "awaySpreadOdds": 160,
@@ -10640,7 +10718,7 @@
        "overOdds": -105,
        "total": 6.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10658,11 +10736,11 @@
       "overOdds": -105,
       "total": 6.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 135,
        "awaySpread": 1.5,
        "awaySpreadOdds": -185,
@@ -10672,7 +10750,7 @@
        "overOdds": -105,
        "total": 6.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10690,11 +10768,11 @@
       "overOdds": -105,
       "total": 6.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 150,
        "awaySpread": 1.5,
        "awaySpreadOdds": -165,
@@ -10704,7 +10782,7 @@
        "overOdds": -105,
        "total": 6.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10722,11 +10800,11 @@
       "overOdds": -105,
       "total": 6.5,
       "underOdds": -115,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 225,
        "awaySpread": 1.5,
        "awaySpreadOdds": 100,
@@ -10736,7 +10814,7 @@
        "overOdds": -105,
        "total": 6.5,
        "underOdds": -115,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10754,11 +10832,11 @@
       "overOdds": -145,
       "total": 5.5,
       "underOdds": 115,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 120,
        "awaySpread": 1.5,
        "awaySpreadOdds": -210,
@@ -10768,7 +10846,7 @@
        "overOdds": -145,
        "total": 5.5,
        "underOdds": 115,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10786,11 +10864,11 @@
       "overOdds": 115,
       "total": 6.5,
       "underOdds": -145,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 165,
        "awaySpread": 1.5,
        "awaySpreadOdds": -145,
@@ -10800,7 +10878,7 @@
        "overOdds": 115,
        "total": 6.5,
        "underOdds": -145,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10818,11 +10896,11 @@
       "overOdds": 100,
       "total": 6.5,
       "underOdds": -120,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": 135,
        "awaySpread": 1.5,
        "awaySpreadOdds": -185,
@@ -10832,7 +10910,7 @@
        "overOdds": 100,
        "total": 6.5,
        "underOdds": -120,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     },
@@ -10850,11 +10928,11 @@
       "overOdds": -115,
       "total": 6.5,
       "underOdds": -105,
-      "updated": "2026-12-23T16:14:22Z"
+      "updated": "2026-12-23T16:45:31Z"
      },
      "lines": {
       "hardrockbet": {
-       "asOf": "2026-12-23T16:15:24Z",
+       "asOf": "2026-12-23T16:45:25Z",
        "awayML": -160,
        "awaySpread": -1.5,
        "awaySpreadOdds": 130,
@@ -10864,14 +10942,14 @@
        "overOdds": -115,
        "total": 6.5,
        "underOdds": -105,
-       "updated": "2026-12-23T16:14:22Z"
+       "updated": "2026-12-23T16:45:31Z"
       }
      }
     }
    },
    "matched": 10,
-   "pulledAt": "2026-12-23T16:15:24Z",
-   "remainingAfter": 59578,
+   "pulledAt": "2026-12-23T16:45:25Z",
+   "remainingAfter": 59560,
    "unmatched": 0
   },
   "ucl": {
@@ -10890,17 +10968,17 @@
   }
  },
  "quota": {
-  "allowancePerDay": 16917,
+  "allowancePerDay": 17063,
   "cycleEnd": "2026-12-26T00:00:00+00:00",
   "gameInterval": 30,
   "level": "full",
   "props": true,
   "reason": "on pace",
-  "remaining": 59593,
-  "t": "2026-12-23T16:15:24Z",
-  "used": 40407
+  "remaining": 59575,
+  "t": "2026-12-23T16:45:25Z",
+  "used": 40425
  },
- "updated": "2026-12-23T16:15:24Z",
+ "updated": "2026-12-23T16:45:25Z",
  "usage": {
   "cycleEnd": "2026-12-26T00:00:00+00:00",
   "cycleStart": "2026-11-26T00:00:00+00:00",
@@ -10998,17 +11076,17 @@
     401
    ],
    "2026-12-23": [
-    417,
-    533
+    435,
+    646
    ]
   },
   "futures": 207,
-  "games": 23268,
-  "paidRuns": 1084,
-  "props": 16929,
-  "runs": 1147,
-  "t": "2026-12-23T16:15:24Z",
-  "usedAtLastRun": 40425
+  "games": 23286,
+  "paidRuns": 1085,
+  "props": 17042,
+  "runs": 1148,
+  "t": "2026-12-23T16:45:25Z",
+  "usedAtLastRun": 40556
  },
  "v": 1
 }

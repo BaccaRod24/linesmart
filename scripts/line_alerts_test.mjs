@@ -96,6 +96,7 @@ const ctx = (o = {}) => ({ league: "nfl", game: game(), props: PROPS, allowed: C
 // ---------- text
 ok(C.describe(A({ kind: "spread_target", side_label: "GB", target: -2.5 })) === "GB spread reaches -2.5 or better at any of Hard Rock Bet, DraftKings, FanDuel", "describe target");
 ok(C.describe(A({ kind: "total_move", points: 1, books: ["hardrockbet"] })) === "Total moves 1 pt at Hard Rock Bet", "describe move");
+ok(!/DraftKings|FanDuel|\bDK\b|\bFD\b/.test(C.describe(A({ kind: "spread_move", side_label: "PHI", points: 1, books: ["hardrockbet"] }))), "FL Hard Rock Bet alert text names no other book");
 ok(/line moves 2 pts at/.test(C.describe(A({ kind: "prop_move", points: 2, side_label: "Bryce Young", prop_label: "Pass yds" }))), "describe prop");
 eq([C.status({ status: "fired" }, NOW).key, C.status({ status: "active", starts_at: "2026-10-27T17:00:00Z" }, NOW).key, C.status({ status: "active", starts_at: "2026-10-28T00:15:00Z" }, NOW).key], ["fired", "expired", "active"], "status");
 ok(/10 active/.test(C.insertError({ message: "alert_limit" })) && /started/.test(C.insertError({ message: "alert_started" })) && /sign-in expired/.test(C.insertError({ message: "JWT expired" })), "insert errors in plain words");
@@ -264,6 +265,12 @@ fs.rmSync(dir, { recursive: true, force: true });
   ok(/secrets\.VAPID_PRIVATE_KEY/.test(src) && !/BEGIN [A-Z ]*PRIVATE KEY/.test(src), "workflow references the secret and does not embed a private key");
   ok(fs.readFileSync("site/sw.js", "utf8").includes("showNotification") && fs.readFileSync("site/assets/alerts.js", "utf8").includes("requestPermission"), "service worker shows a notification; the page asks only from the button");
   ok(!/Notification\.requestPermission\(\)/.test(fs.readFileSync("site/assets/site.js", "utf8") + fs.readFileSync("site/assets/app.js", "utf8")), "page load does not ask for notification permission");
+  const alertsUi = fs.readFileSync("site/assets/alerts.js", "utf8");
+  ok(!/function pushOffer\(host\) \{\s*if \(!host \|\| flVisitor\(\)/.test(alertsUi), "push offer is not gated on Florida");
+  ok(!/push-resubscribe" \|\| flVisitor\(\)/.test(alertsUi), "push resubscribe is not gated on Florida");
+  ok(!/flVisitor\(\) \|\| !pushOn\(\)/.test(alertsUi), "Account Browser notifications button is not hidden in Florida");
+  ok(/flVisitor\(\) \? `<p class="ac-p">Florida: Hard Rock Bet is the only legal online sportsbook in Florida\./.test(alertsUi), "Florida sign-in sheet still says Hard Rock Bet only");
+  ok(/Also get this as a notification on this device\?/.test(alertsUi) && !/DraftKings|FanDuel|free bet|Florida-based/.test(alertsUi.split("function pushOffer")[1].split("async function save")[0]), "push offer copy names no book and has no banned phrases");
 }
 
 console.log(fails.length ? `\n${fails.length}/${n} FAILED` : `line alerts: ${n}/${n} passed`);

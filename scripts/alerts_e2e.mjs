@@ -51,6 +51,7 @@ async function mock(ctx) {
     if (p === "/auth/v1/token") return json(200, SESSION());
     if (p === "/auth/v1/logout") return route.fulfill({ status: 204, headers: cors });
     if (p === "/rest/v1/user_bets") return m === "GET" ? json(200, []) : json(201);
+    if (p === "/rest/v1/push_subscriptions") return m === "GET" ? json(200, []) : json(201);
     if (p === "/rest/v1/line_alerts") {
       if (!/^Bearer ey/.test(calls.at(-1).auth)) return json(401, { message: "JWT expected" });
       if (m === "GET") return json(200, [...ALERTS.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)));
@@ -75,6 +76,7 @@ async function page({ mobile = false, signedIn = true, state = "FL" } = {}) {
   await c.addInitScript(([s, st, sess]) => { try {
     localStorage.setItem("ls-age-ok", new Date().toISOString()); localStorage.setItem("ls-state", st);
     if (s && !sessionStorage.getItem("seeded")) { localStorage.setItem("ls-sb-auth", JSON.stringify(sess)); sessionStorage.setItem("seeded", "1"); }
+    Object.defineProperty(Notification, "permission", { configurable: true, get: () => "default" });
   } catch (e) {} }, [signedIn, state, SESSION()]);
   const p = await c.newPage();
   p.on("pageerror", e => errors.push(e.message));
@@ -132,8 +134,8 @@ const BANNED = /\block\b|guarantee|can't lose|can.t lose|free money|promo code/i
   seed();
   const p = await page({ state: "FL" });
   await p.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" });
-  await p.waitForSelector(".section-title .al-txt");
-  await p.click(".section-title .al-txt");
+  await p.waitForSelector(".section-title .sl-s0");
+  await p.click(".section-title .sl-s0");
   await p.waitForSelector("#alDlg .al-bks");
   const bks = await p.$$eval("#alDlg input[name=bk]", xs => xs.map(x => x.value));
   check(bks.join() === "hardrockbet", `FL: only Hard Rock Bet offered (${bks.join()})`, "geo");
@@ -158,7 +160,7 @@ const BANNED = /\block\b|guarantee|can't lose|can.t lose|free money|promo code/i
   check(/user@example\.com/.test(await text(p, "#alDlg")), "confirmation names the email it goes to", "insert");
   await p.click("#alDlg [data-x].bt-add");
   // already-met target is refused before sending
-  await p.click(".section-title .al-txt"); await p.waitForSelector("#alDlg .al-bks");
+  await p.click(".section-title .sl-s0"); await p.waitForSelector("#alDlg .al-bks");
   await p.click('#alDlg [data-k="spread_target"]'); await p.click(`#alDlg [data-s="home"]`);
   await p.fill("#alN", String((hr.homeSpread ?? -3.5) - 1)); await p.press("#alN", "Tab"); await p.waitForTimeout(200);
   check(/already there/.test(await text(p, "#alDlg .al-prev")) && await p.$eval('#alDlg button[type=submit]', x => x.disabled), "target already reached: refused, Set alert disabled", "sheet");
@@ -176,7 +178,7 @@ const BANNED = /\block\b|guarantee|can't lose|can.t lose|free money|promo code/i
 {
   const p = await page({ state: "NJ" });
   await p.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" });
-  await p.click(".section-title .al-txt"); await p.waitForSelector("#alDlg .al-bks");
+  await p.click(".section-title .sl-s0"); await p.waitForSelector("#alDlg .al-bks");
   const bks = await p.$$eval("#alDlg input[name=bk]:checked", xs => xs.map(x => x.value));
   check(bks.length === 3, `NJ: Hard Rock Bet, DraftKings, FanDuel offered (${bks.join()})`, "geo");
   await p.uncheck('#alDlg input[value=fanduel]'); await p.waitForTimeout(150);
@@ -213,7 +215,7 @@ for (const mobile of [false, true]) {
   if (mobile) {
     // a mobile sheet as well
     await p.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" });
-    await p.click(".section-title .al-txt"); await p.waitForSelector("#alDlg .al-bks");
+    await p.click(".section-title .sl-s0"); await p.waitForSelector("#alDlg .al-bks");
     await p.click('#alDlg [data-k="ml_target"]'); await p.click(`#alDlg [data-s="away"]`); await p.waitForTimeout(200);
     await p.screenshot({ path: `${OUT}/alert-sheet-mobile.png` });
     await p.keyboard.press("Escape");
@@ -235,6 +237,66 @@ for (const mobile of [false, true]) {
   const w = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   check(w, "mobile: no horizontal scroll with bells", "layout");
   await p.context().close();
+}
+
+// ---------- 6. Browser push: Florida gets the same offer as other states; books stay Hard Rock Bet only
+{
+  const P256 = "B" + "x".repeat(86), AUTH = "a".repeat(22);
+  const flPage = async () => {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await mock(c);
+    await c.addInitScript(([sess]) => { try {
+      localStorage.setItem("ls-age-ok", new Date().toISOString()); localStorage.setItem("ls-state", "FL");
+      localStorage.setItem("ls-sb-auth", JSON.stringify(sess));
+      Object.defineProperty(Notification, "permission", { configurable: true, get: () => "default" });
+    } catch (e) {} }, [SESSION()]);
+    const p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    p.on("dialog", d => d.accept());
+    return p;
+  };
+  seed();
+  const p = await flPage();
+  await p.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" });
+  await p.click(`[data-al="nfl/${GID}"]`);
+  await p.waitForSelector("#alDlg .al-bks");
+  const bks = await p.$$eval("#alDlg input[name=bk]", xs => xs.map(x => x.value));
+  check(bks.join() === "hardrockbet", `FL push sheet: Hard Rock Bet only (${bks.join()})`, "push-fl");
+  await p.click('#alDlg button[type=submit]');
+  await p.waitForSelector("#alDlg h3:has-text('Alert set')");
+  await p.waitForSelector("#alPush", { timeout: 5000 }).catch(() => null);
+  const offer = await text(p, "#alDlg");
+  check(/Also get this as a notification on this device\?/.test(offer), "FL: push offer after Alert set", "push-fl");
+  check(/Hard Rock Bet/.test(offer) && !/DraftKings|FanDuel|\bDK\b|\bFD\b|free bet|Florida-based/i.test(offer), "FL: Alert set copy stays Hard Rock Bet only", "push-fl");
+  await p.keyboard.press("Escape");
+  await p.goto(BASE + "#/account", { waitUntil: "networkidle" });
+  await p.waitForSelector("#acAlerts");
+  await p.waitForTimeout(400);
+  const acct = await text(p, "#acAlerts");
+  check(/Browser notifications/.test(acct), "FL: Account shows Browser notifications", "push-fl");
+  check(/Hard Rock Bet/.test(acct) && !/DraftKings|FanDuel/.test(acct), "FL: Account alerts stay Hard Rock Bet only", "push-fl");
+  const before = calls.filter(c => c.m === "POST" && c.path === "/rest/v1/push_subscriptions").length;
+  await p.evaluate(([p256, auth]) => {
+    navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "push-resubscribe", sub: { endpoint: "https://push.example/fl-resub", keys: { p256dh: p256, auth } } } }));
+  }, [P256, AUTH]);
+  await p.waitForTimeout(500);
+  const posted = calls.filter(c => c.m === "POST" && c.path === "/rest/v1/push_subscriptions");
+  check(posted.length === before + 1 && posted.at(-1).body && posted.at(-1).body.endpoint === "https://push.example/fl-resub", "FL: service-worker resubscribe saves the new subscription", "push-fl");
+  await p.context().close();
+
+  const nj = await page({ state: "NJ" });
+  await nj.goto(BASE + `#/g/nfl/${GID}`, { waitUntil: "networkidle" });
+  await nj.click(`[data-al="nfl/${GID}"]`);
+  await nj.waitForSelector("#alDlg .al-bks");
+  await nj.click('#alDlg button[type=submit]');
+  await nj.waitForSelector("#alDlg h3:has-text('Alert set')");
+  await nj.waitForSelector("#alPush", { timeout: 5000 }).catch(() => null);
+  check(/Also get this as a notification on this device\?/.test(await text(nj, "#alDlg")), "NJ: push offer still shown after Alert set", "push-nj");
+  await nj.goto(BASE + "#/account", { waitUntil: "networkidle" });
+  await nj.waitForSelector("#acAlerts");
+  await nj.waitForTimeout(400);
+  check(/Browser notifications/.test(await text(nj, "#acAlerts")), "NJ: Account still shows Browser notifications", "push-nj");
+  await nj.context().close();
 }
 
 await browser.close();

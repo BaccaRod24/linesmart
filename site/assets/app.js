@@ -694,6 +694,17 @@
     await window.LSFutures.view({ key, home, seg, app });
     if (key !== "golf" && key !== "ufc") wireLeagueSeg(key, home);
   }
+  // #moreOdds is moved into #app after the home slate paints. Any later #app innerHTML
+  // would delete it and the intro / league lists inside it, so park it first.
+  function parkHomeMore() {
+    const more = document.getElementById("moreOdds");
+    if (more && app.contains(more)) parkBelowApp(more);
+  }
+  function setLeagueHTML(html, home) {
+    if (home) parkHomeMore();
+    app.innerHTML = html;
+    if (home) placeHome();
+  }
   async function viewLeague(key, home = false, sub = "") {
     if (key === "golf" || sub === "futures") return viewFutures(key, home);
     rememberLg(key);
@@ -701,11 +712,14 @@
     const L = META.leagues[key];
     // A hub already painted its article in #app. Swapping that for a short skeleton pulls the
     // SEO block below #app up into the viewport and back down when the cards arrive.
-    if (!cache[`data/${key}/index.json`] && !app.querySelector("article.pv")) showSkel(skelLeague());
-    if (!L) return (app.innerHTML = `<div class="empty"><h3>Unknown league</h3></div>`);
+    if (!cache[`data/${key}/index.json`] && !app.querySelector("article.pv")) {
+      if (home) parkHomeMore();
+      showSkel(skelLeague());
+    }
+    if (!L) return setLeagueHTML(`<div class="empty"><h3>Unknown league</h3></div>`, home);
     let data;
     try { data = await getJSON(`data/${key}/index.json`); }
-    catch (e) { return (app.innerHTML = `<div class="page-head"><h1>${esc(L.full)}</h1></div><div class="empty"><h3>No data file for ${esc(L.name)}</h3>Run <code>python3 scripts/build_data.py</code> to refresh.${L.error ? "<br>" + esc(L.error) : ""}</div>`); }
+    catch (e) { return setLeagueHTML(`<div class="page-head"><h1>${esc(L.full)}</h1></div><div class="empty"><h3>No data file for ${esc(L.name)}</h3>Run <code>python3 scripts/build_data.py</code> to refresh.${L.error ? "<br>" + esc(L.error) : ""}</div>`, home); }
     const kind = data.league.kind;
     let filter = sessionStorage.getItem("filter-" + key) || "upcoming";
     if (sub === "standings" && STANDINGS_LGS.has(key)) filter = "standings";
@@ -717,7 +731,7 @@
       if (uf !== "all") uf = "upcoming";
       if (sub === "all") uf = "all";
       if (sub === "rankings") uf = "rankings";
-      app.innerHTML = window.LSUfc.league(data, key, uf);
+      setLeagueHTML(window.LSUfc.league(data, key, uf), home);
       addStale(data.stale, "fights");
       app.querySelectorAll(".seg button").forEach(b => (b.onclick = () => {
         const f = b.dataset.f;
@@ -785,7 +799,7 @@
           html += `</div>`;
         }
       }
-      app.innerHTML = html;
+      setLeagueHTML(html, home);
       wireLeagueSeg(key, home);
       const shown = [...app.querySelectorAll("a.game")].map(a => { const id = (a.getAttribute("href") || "").split("/").pop(); return data.games.find(g => String(g.id) === id); }).filter(Boolean);
       startLive(shown.map(g => liveRef(key, g)));
@@ -795,14 +809,14 @@
       let stDoc = null;
       try { stDoc = await getJSON(`data/${key}/standings.json`); } catch (e) { stDoc = null; }
       html += standingsView(stDoc, data, kind);
-      app.innerHTML = html;
+      setLeagueHTML(html, home);
       wireLeagueSeg(key, home);
       app.querySelectorAll(".st-board table").forEach(wireSort);
       return;
     }
     if (filter === "all") {
       html += weekBoard(key, data);
-      app.innerHTML = html;
+      setLeagueHTML(html, home);
       wireLeagueSeg(key, home);
       const live = ((data.week && data.week.games) || []).filter(g => g.state === "in");
       startLive(live.map(g => liveRef(key, g)));
@@ -818,7 +832,7 @@
       }
     }
     html += STANDINGS_LGS.has(key) ? standingsJump(key) : teamTable(data, kind);
-    app.innerHTML = html;
+    setLeagueHTML(html, home);
     wireLeagueSeg(key, home);
     wireSort(app.querySelector("#teamTbl"));
     const tick = home ? ((META.slate || {}).ticker || []).map(t => ({ lg: t.lg, id: String(t.id), state: t.st, date: t.d })) : [];
@@ -2550,22 +2564,35 @@
   function homeRoute() {
     return (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0] === "";
   }
+  // First visit: the geo lookup finishes while the home route is still loading, and
+  // ls-state-change starts a second route(). Overlapping runs used to park #moreOdds,
+  // let the first run move it back into #app, then let the second run replace #app
+  // and wipe the intro and league lists. Queue route() so each run finishes first.
+  let routeGate = Promise.resolve();
   async function route() {
-    parkHomeSeo();
-    const introEl = document.getElementById("intro");
-    const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
-    if (introEl) introEl.hidden = h0 !== "";
-    const oddsNote = document.getElementById("oddsAsof");
-    if (oddsNote) oddsNote.classList.toggle("is-home", h0 === "");
-    syncMoreOdds();
-    syncSubRoute();
-    if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
-    await routeBody();
-    placeHome();
-    syncMoreOdds();
-    const P = window.LSProApp, Gt = window.LSProGate;
-    if (!P || !P.enhance || !Gt || !Gt.context) return;
-    try { await P.enhance(Gt.context()); } catch (e) { console.warn(e); }
+    const prev = routeGate;
+    let release;
+    routeGate = new Promise(resolve => { release = resolve; });
+    await prev;
+    try {
+      parkHomeSeo();
+      const introEl = document.getElementById("intro");
+      const h0 = (location.hash || "").replace(/^#\/?/, "").split("/")[0].split("?")[0];
+      if (introEl) introEl.hidden = h0 !== "";
+      const oddsNote = document.getElementById("oddsAsof");
+      if (oddsNote) oddsNote.classList.toggle("is-home", h0 === "");
+      syncMoreOdds();
+      syncSubRoute();
+      if (window.LSLoad) { try { await window.LSLoad.prepare(location.hash, PAGE, PAGE_ROUTE); } catch (e) { console.warn(e); } }
+      await routeBody();
+      placeHome();
+      syncMoreOdds();
+      const P = window.LSProApp, Gt = window.LSProGate;
+      if (!P || !P.enhance || !Gt || !Gt.context) return;
+      try { await P.enhance(Gt.context()); } catch (e) { console.warn(e); }
+    } finally {
+      release();
+    }
   }
   function syncMoreOdds() {
     const moreOdds = document.getElementById("moreOdds");

@@ -1940,7 +1940,7 @@ def home_order_tests():
     check('type="application/ld+json"' in src and '"@type":"Organization"' in src and '"@type":"WebSite"' in src, "structured data unchanged")
     check('data-news-signup="home"' not in src and 'data-news-signup="footer"' in src, "empty home newsletter dropped; footer signup stays")
     check('createElement("h2")' in app and 'moreOddsTitle' in app and "More odds today" in app, "More odds today is an H2 created after load")
-    check("sx-pre-h" not in app or ".remove()" not in app.split("placeHome")[1].split("function route")[0], "the reorder does not delete the Odds heading")
+    check("sx-pre-h" not in app or ".remove()" not in app.split("placeHome")[1].split("function route")[0], "the reorder does not delete a leftover Odds heading")
     moved = app.split("function placeHome")[1].split("async function route")[0]
     check("style.display" not in moved and ".hidden =" not in moved and "display:none" not in moved, "placeHome does not hide the moved lists")
     css = (ROOT / "site" / "assets" / "styles.css").read_text()
@@ -2405,6 +2405,7 @@ def main():
             return (site / p / "index.html").read_text()
         for lg, hub in man["l"].items():
             hh = html_of(hub)
+            check('class="sx-pre' not in hh and "sx-pre-h" not in hh and "sx-pre-row" not in hh, f"{lg} hub: no static sx-pre odds list")
             check(f'href="{lg}/results/"' in hh and (site / lg / "results" / "index.html").exists(), f"{lg} hub links /{lg}/results/")
             # A long slate keeps the hub light: overflow games, teams and players live on directory pages the hub links.
             extra = ""
@@ -2767,7 +2768,9 @@ def main():
         check(0 < intro_at < app_at, "built home: #intro stays before the empty #app shell")
         check("Free sports odds comparison, player props and matchups" in ih, "built home: H1 text unchanged")
         check(ih.split('id="intro"', 1)[1].split('id="app"', 1)[0].count("<p") >= 2, "built home: intro paragraphs stay in #intro")
-        check('class="sx-pre-h"' in block and ">Odds</h2>" in block, "built home: Odds stays an H2")
+        check('class="sx-pre' not in ih and "sx-pre-h" not in ih and "sx-pre-row" not in ih, "built home: no static sx-pre odds list")
+        leaked = [str(p.relative_to(site)) for p in site.rglob("*.html") if 'class="sx-pre' in p.read_text()]
+        check(not leaked, f"no generated page prints section.sx-pre ({leaked[:5]})")
         check('id="homeCards"' in block and 'class="sx-discover"' in block, "built home: cards and weekly lists stay in the HTML")
         check("display:none" not in block and "display: none" not in block, "built home: odds lists are not display:none")
         check('id="moreOdds"' not in ih, "built home: More odds today is not baked into the raw HTML")

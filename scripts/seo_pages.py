@@ -5747,7 +5747,9 @@ def _old_sitemap_listed(site, rel):
 def update_sitemap(site: Path, entries, Ls, generated, base_url=BASE_URL):
     """Write sitemap.xml as a sitemap index plus the child urlsets. `entries` is [(rel_path, lastmod)].
 
-    Static tool pages stay in sitemap-core.xml outside the generated block. Nothing is listed twice.
+    Static tool pages stay in sitemap-core.xml outside the generated block. A URL is listed once,
+    except next-72-hour games: they stay in sitemap-upcoming.xml and are also copied into
+    sitemap-live.xml, which Google already downloads.
     A game or fight URL is written only when this build's HTML for it is on disk and is not a redirect
     stub. Past games with no odds, empty prop pages, empty event pages, meta-refresh stubs and
     duplicate/redirect URLs are left out. Hubs, league pages and upcoming games stay.
@@ -5782,6 +5784,16 @@ def update_sitemap(site: Path, entries, Ls, generated, base_url=BASE_URL):
         if rel == BEST_LINES:
             lm = generated   # one evergreen URL: lastmod is this run's data stamp, every build
         groups.setdefault(sitemap_bucket(rel, index), []).append((base_url + rel, lm))
+    # sitemap-upcoming.xml stays the 72-hour list. Copy those same URLs and lastmods into
+    # sitemap-live.xml so Search Console sees them in a sitemap it already reads.
+    soon_rows = list(groups.get("sitemap-upcoming") or [])
+    if soon_rows:
+        live_rows = groups.setdefault("sitemap-live", [])
+        live_locs = {u for u, _lm in live_rows}
+        for row in soon_rows:
+            if row[0] not in live_locs:
+                live_rows.append(row)
+                live_locs.add(row[0])
     tools = _kept_tool_lastmods(site, base_url)
     static = [(base_url, generated)] + [(base_url + rel, lm) for rel, lm in tools.items()]
     static_n = len(static)

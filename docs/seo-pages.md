@@ -50,7 +50,7 @@ App-only sub-routes such as `#/l/nfl/all` stay hash routes.
   - the footer links the hubs.
 - **Discover links** (`nav.sx-discover`): plain `<a href>` links, in the static HTML. The homepage lists every league
   (NCAAF and NCAAB anchors say "odds, lines and spreads"), this week's games (up to 12 per league, topped up to 3 when
-  the week is empty), and player-prop pages that have a number on those games (up to 8 per league). Each league page
+  the week is empty), plus every game kicking off in the next 72 hours even when that league is already at the cap, and player-prop pages that have a number on those games (up to 8 per league). Each league page
   repeats the other leagues under the lead and again outside `#app`. This week's games and prop pages for that sport
   sit in `div.sx-week` below `#app`, under the headings "Games this week" and "Player props this week" (up to 80 games, topped up to 12; up to 24 prop pages), so they stay in the HTML
   after the app replaces `#app` and the odds rows stay on the first phone screen. A hub also prints the first 8 priced odds rows (`section.sx-pre`) above `#app`, from lines already on the games, so the prices are in the HTML before JavaScript. The list wraps on a phone. Caps keep the homepage from growing back toward the old
@@ -169,9 +169,10 @@ Pro pages stay `noindex` the way they already are.
 
 ## Site files
 
-- `sitemap.xml` is a sitemap index. Children, each a urlset under 50,000 URLs and with no URL repeated:
+- `sitemap.xml` is a sitemap index. Children, each a urlset under 50,000 URLs. A URL is listed once, except a game kicking off in the next 72 hours: that URL stays in `sitemap-upcoming.xml` and is also listed in `sitemap-live.xml` with the same lastmod, because Search Console already reads the live sitemap.
+  - `sitemap-upcoming.xml`: game pages for games kicking off in the next 72 hours. The same URLs and lastmods are copied into `sitemap-live.xml`.
   - `sitemap-core.xml`: home, tool pages (about, responsible gambling, privacy, terms, affiliate disclosure), hubs, teams and fighters. Tool pages sit outside the generated block.
-  - `sitemap-live.xml`: upcoming and live games, player-prop pages that still have a line on a game that has not finished, and games that are postponed or canceled. A prop page kept after its last line ("No current lines") stays published and leaves this file.
+  - `sitemap-live.xml`: upcoming and live games, including the next-72-hour games also listed in `sitemap-upcoming.xml`, player-prop pages that still have a line on a game that has not finished, and games that are postponed or canceled. A prop page kept after its last line ("No current lines") stays published and leaves this file.
   - `sitemap-props.xml`: NFL and NBA prop pages that have been published and have no current line. They stay on the site (HTTP 200, with recent results) and are not listed in `sitemap-live.xml` until a line is posted again.
   - `sitemap-games-<lg>-YYYY-MM.xml`: finished games (and finished UFC cards) for that month. A month that would pass 50,000 URLs is split into `…-2.xml`, `…-3.xml`.
   - `sitemap-results.xml`: `/<lg>/results/` and the month pages.

@@ -1442,6 +1442,8 @@ def sitemap_game_guard_tests():
         fin_ym = SP.day_et(pv.parse_dt(past["date"]))[:7]
         check(SP.BASE_URL + ore_path in urls and SP.BASE_URL + fin_path in urls, "lined game and final are in the sitemap")
         check(SP.BASE_URL + ore_path in (site / "sitemap-upcoming.xml").read_text(), "a game inside 72 hours is in sitemap-upcoming, not invented early")
+        live_ore = (site / "sitemap-live.xml").read_text() if (site / "sitemap-live.xml").is_file() else ""
+        check(SP.BASE_URL + ore_path in live_ore, "a game inside 72 hours is also listed in sitemap-live")
         check(SP.BASE_URL + fin_path in (site / f"sitemap-games-ncaaf-{fin_ym}.xml").read_text(), f"final is in sitemap-games-{fin_ym}")
         check("ucla-bruins" not in SP.read_sitemaps(site) and "ucla-bruins" not in (site / "ncaaf" / "index.html").read_text(),
               "no-line game is absent from the sitemap and the hub")
@@ -2605,12 +2607,32 @@ def main():
             check(len(rows) < 50000, f"{name}: under 50k URLs ({len(rows)})")
             locs.extend(rows)
         urls = [u for u, _ in locs]
-        check(len(urls) == len(set(urls)), "sitemap: no duplicate URLs across children")
+        up_file = site / "sitemap-upcoming.xml"
+        live_file = site / "sitemap-live.xml"
+        up_rows = []
+        live_rows = []
+        if up_file.is_file():
+            up_rows = [(u.find(ns + "loc").text, (u.find(ns + "lastmod").text if u.find(ns + "lastmod") is not None else None))
+                       for u in ET.fromstring(up_file.read_text().encode()).findall(ns + "url")]
+        if live_file.is_file():
+            live_rows = [(u.find(ns + "loc").text, (u.find(ns + "lastmod").text if u.find(ns + "lastmod") is not None else None))
+                         for u in ET.fromstring(live_file.read_text().encode()).findall(ns + "url")]
+        up_map = dict(up_rows)
+        live_map = dict(live_rows)
+        counts = {}
+        for u in urls:
+            counts[u] = counts.get(u, 0) + 1
+        unexpected = [u for u, n in counts.items() if n > 1 and not (n == 2 and u in up_map and u in live_map)]
+        check(not unexpected, f"sitemap: duplicates only when an upcoming URL is also in sitemap-live ({unexpected[:3]})")
+        check(SP.BASE_URL + "sitemap-upcoming.xml" in child_locs, "sitemap index still lists sitemap-upcoming.xml")
+        check(bool(up_map) and set(up_map) <= set(live_map), f"every sitemap-upcoming URL is also in sitemap-live ({len(up_map)} upcoming)")
+        check(all(live_map.get(u) == lm for u, lm in up_map.items()), "upcoming URLs keep the same lastmod in sitemap-live")
+        check(len(up_rows) == len(up_map), "sitemap-upcoming lists each URL once")
         check(all(lm and re.match(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?$", lm) for _, lm in locs), "sitemap: every URL has a W3C lastmod")
         sm = st.get("sitemap") or {}
         dropped_paths = {p for paths in (sm.get("dropped_paths") or {}).values() for p in paths}
         check(sm.get("before") == st["pages"] + 1 + len(SP.TOOL_PAGES), f"sitemap before trim counts every page plus home and tools ({sm.get('before')} vs {st['pages'] + 1 + len(SP.TOOL_PAGES)})")
-        check(sm.get("after") == len(urls), f"sitemap after trim matches the written urls ({sm.get('after')} vs {len(urls)})")
+        check(sm.get("after") == len(set(urls)), f"sitemap after trim matches the written urls ({sm.get('after')} vs {len(set(urls))})")
         check(sum((sm.get("dropped") or {}).values()) == sm.get("before", 0) - sm.get("after", 0), f"dropped counts add up ({sm.get('dropped')})")
         check(set(SP.BASE_URL + p for p in real if p not in dropped_paths) <= set(urls), "sitemap lists every page it did not trim")
         check(not any(SP.BASE_URL + p in set(urls) for p in dropped_paths), "sitemap omits the trimmed pages")

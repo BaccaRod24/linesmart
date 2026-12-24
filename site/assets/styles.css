@@ -3506,3 +3506,18 @@ table.books th{font-weight:500;letter-spacing:.05em}
 .pp-bk{border-radius:var(--od-r);background:var(--od-bg);border-color:var(--od-brd)}
 .pp-bk b{font-weight:500}
 
+/* Text-color rework 2026-12-24: brighter secondary/muted text, default Midnight Blue only */
+:root:not([data-theme]){--mute:#d2dbf4;--dim:#c4d0ee}
+/* score strip hard-coded greys follow the new tokens */
+:root:not([data-theme]) .match.sb2 .rec,
+:root:not([data-theme]) .match.sb2 .pd,
+:root:not([data-theme]) .match.sb2 .pz,
+:root:not([data-theme]) .match.sb2 .pc em{color:var(--dim)}
+:root:not([data-theme]) .match.sb2 .play,
+:root:not([data-theme]) .match.sb2 .mrow .meta{color:var(--mute)}
+/* text dimmed by opacity: keep the "off" look but reach AA */
+:root:not([data-theme]) .tab.off,
+:root:not([data-theme]) .lgc.off,
+:root:not([data-theme]) .chip.off{opacity:.72}
+:root:not([data-theme]) .vf-lgs .chip .na{opacity:1}
+

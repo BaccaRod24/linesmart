@@ -582,14 +582,6 @@ def discover_link_tests():
     later = _slate_league("ncaab", [_slate_game("c1", "2026-11-20T23:00:00Z")], now)
     thin = SP.discover_nav({"ncaab": later}, None, games=True, props=False, leagues=False)
     check('href="ncaab/games/c1/"' in thin and '<span class="sx-fold-n">(1)</span>' in thin and "sx-fold-live" not in thin, "an empty week still links the soonest game, collapsed, with no live count")
-    # Homepage cap is 12 per league. A 13th NBA game inside 72 hours still has to be linked.
-    soon = [_slate_game(f"n{i}", f"2026-11-01T{10 + i:02d}:00:00Z") for i in range(13)]
-    nba13 = _slate_league("nba", soon, now)
-    home13 = SP.discover_nav({"nba": nba13}, None, games=True, props=False, leagues=False)
-    missing13 = [g["id"] for g in soon if f'href="nba/games/{g["id"]}/"' not in home13]
-    check(not missing13 and 'Games this week <span class="sx-fold-n">(13)</span>' in home13,
-          f"homepage links every next-72-hour game past the 12-game league cap ({missing13})")
-    check(home13.count("<a ") == home13.lower().count("<a href="), "the extra upcoming links stay plain href anchors")
 
 
 def week_live_tests():
@@ -2779,10 +2771,6 @@ def main():
         disc = disc_m.group(0) if disc_m else ""
         game_hrefs = re.findall(r'href="([^"]*/(?:games|fights)/[^"]*)"', disc)
         check(game_hrefs and all(resolve(site, "", None, x).exists() for x in game_hrefs), f"homepage upcoming links are real game pages ({len(game_hrefs)})")
-        home_hrefs = set(re.findall(r'href="([^"]+)"', ih))
-        missing_home = [u[len(SP.BASE_URL):] for u in up_map if u[len(SP.BASE_URL):] not in home_hrefs]
-        check(not missing_home, f"homepage HTML links every sitemap-upcoming game ({missing_home[:3]})")
-        check(all(f'href="{rel}"' in ih for rel in (u[len(SP.BASE_URL):] for u in up_map)), "upcoming homepage links are plain href anchors")
         check(any(h.startswith("ncaaf/games/") for h in game_hrefs) and any(h.startswith("ncaab/games/") for h in game_hrefs), "homepage links an NCAAF game and an NCAAB game")
         hc_logos = re.findall(r'<img class="hc-logo"[^>]*>', block)
         check(len(hc_logos) >= 2, f"homepage game cards include team logos ({len(hc_logos)})")

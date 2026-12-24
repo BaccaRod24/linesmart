@@ -4009,18 +4009,7 @@ def discover_nav(Ls, focus=None, games=True, props=False, leagues=True):
         if games:
             rows = []
             for lg, L in sources:
-                picked = list(week_game_rows(L, game_limit, game_floor))
-                # Homepage week lists cap at HOME_WEEK_GAMES per league. Every game in the
-                # next-72-hour sitemap window still needs a crawlable <a href> on the homepage.
-                if not focus:
-                    have = {gid for gid, _g in picked}
-                    for gid, g in upcoming(L):
-                        if gid in have or gid not in L.paths:
-                            continue
-                        if SC.upcoming_soon(L.now, g.get("date"), L.is_final(g), abnormal(g)):
-                            picked.append((gid, g))
-                            have.add(gid)
-                for gid, g in picked:
+                for gid, g in week_game_rows(L, game_limit, game_floor):
                     label = L.matchup(g) if focus else f"{SHORT[lg]}: {L.matchup(g)}"
                     rows.append((parse_dt(g["date"]) or L.now, ORDER.index(lg) if lg in ORDER else 99, gid, L.paths[gid], label, g, lg, L.now))
             if not focus:

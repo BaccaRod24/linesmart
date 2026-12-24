@@ -50,7 +50,7 @@ App-only sub-routes such as `#/l/nfl/all` stay hash routes.
   - the footer links the hubs.
 - **Discover links** (`nav.sx-discover`): plain `<a href>` links, in the static HTML. The homepage lists every league
   (NCAAF and NCAAB anchors say "odds, lines and spreads"), this week's games (up to 12 per league, topped up to 3 when
-  the week is empty), plus every game kicking off in the next 72 hours even when that league is already at the cap, and player-prop pages that have a number on those games (up to 8 per league). Each league page
+  the week is empty), and player-prop pages that have a number on those games (up to 8 per league). Each league page
   repeats the other leagues under the lead and again outside `#app`. This week's games and prop pages for that sport
   sit in `div.sx-week` below `#app`, under the headings "Games this week" and "Player props this week" (up to 80 games, topped up to 12; up to 24 prop pages), so they stay in the HTML
   after the app replaces `#app` and the odds rows stay on the first phone screen. A hub also prints the first 8 priced odds rows (`section.sx-pre`) above `#app`, from lines already on the games, so the prices are in the HTML before JavaScript. The list wraps on a phone. Caps keep the homepage from growing back toward the old

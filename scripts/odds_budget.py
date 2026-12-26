@@ -2,8 +2,9 @@
 
 Plan: 100,000 credits per billing month; we budget ODDS_BUDGET (default 80,000) of them and keep a floor in reserve.
 Credits reset on the subscription day of the month (Odds API FAQ), ODDS_BILLING_DAY (default 26: subscribed 2026-10-26).
-A drop in `x-requests-used` between two runs also counts as a reset (see detect_reset), so a wrong billing day only
-makes the pacing a little conservative/optimistic for a few days; it can't overspend the per-run cap.
+The calendar day is only the expected reset. The new cycle starts when `x-requests-used` actually drops
+(see detect_reset). If 00:00 UTC on the billing day arrives and the used counter is still the old cycle's
+count, pacing stays on the previous cycle so that used count is not spread across a fresh month.
 
 Throttle (decided every run from the free /sports quota headers + free /events counts):
   budget_left = min(remaining, budget - used) - floor           credits we may still spend this cycle
@@ -54,14 +55,73 @@ def detect_reset(prev_used, used):
     """True when the used counter went down since the last run (the plan reset)."""
     return isinstance(prev_used, (int, float)) and isinstance(used, (int, float)) and used < prev_used
 
+def _parse_iso(value):
+    if isinstance(value, dt.datetime): return _utc(value)
+    if not value: return None
+    try: return _utc(dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")))
+    except ValueError: return None
+
+def previous_cycle_bounds(now, billing_day=26):
+    """(start, end) of the cycle before the one that contains now."""
+    start, _end = cycle_bounds(now, billing_day)
+    return cycle_bounds(start - dt.timedelta(microseconds=1), billing_day)
+
+# Refresh is about twice an hour. Four capped runs an hour leaves room for a retry
+# without treating a fresh cycle's used count as the previous month's total.
+RESET_WAIT_RUNS_PER_HOUR = 4
+RESET_WAIT_RUN_CAP = 250
+
+def max_spend_since(start, now, run_cap=RESET_WAIT_RUN_CAP):
+    """Upper bound on credits a cycle that started at `start` could have used by `now`."""
+    hours = max((_utc(now) - _utc(start)).total_seconds() / 3600.0, 0.0)
+    return run_cap * (RESET_WAIT_RUNS_PER_HOUR * hours + 1)
+
+def awaiting_used_reset(now, used, *, billing_day=26, prev_used=None, prev_now=None,
+                        awaiting_reset=False, run_cap=RESET_WAIT_RUN_CAP):
+    """True when the calendar cycle has rolled over and the Odds API used count has not dropped.
+
+    The new cycle starts only after that drop. Until then the previous cycle stays in force,
+    including after the previous cycle's calendar end (days_left then floors at 1 hour).
+    """
+    now = _utc(now)
+    if detect_reset(prev_used, used):
+        return False
+    if awaiting_reset and isinstance(used, (int, float)):
+        return True
+    start, _end = cycle_bounds(now, billing_day)
+    prev_t = _parse_iso(prev_now)
+    if prev_t is not None:
+        prev_start, _prev_end = cycle_bounds(prev_t, billing_day)
+        if prev_start < start:
+            return True
+    # No usable previous stamp (first run, or the last check already landed after the
+    # calendar roll). A real reset leaves `used` near the spend since `start`. The old
+    # cycle's used count is far larger than that ceiling for the first days of a month.
+    return isinstance(used, (int, float)) and used > max_spend_since(start, now, run_cap)
+
+def effective_cycle_bounds(now, billing_day=26, used=None, prev_used=None, prev_now=None,
+                           awaiting_reset=False, run_cap=RESET_WAIT_RUN_CAP):
+    """Calendar cycle, unless the used counter shows the billed reset has not happened yet."""
+    awaiting = awaiting_used_reset(now, used, billing_day=billing_day, prev_used=prev_used,
+                                   prev_now=prev_now, awaiting_reset=awaiting_reset, run_cap=run_cap)
+    if awaiting:
+        start, end = previous_cycle_bounds(now, billing_day)
+    else:
+        start, end = cycle_bounds(now, billing_day)
+    return start, end, awaiting
+
 def plan(remaining, used, now, *, billing_day=26, budget=80000, plan_credits=100000, floor=300,
-         games_per_run=0, props_per_run=0):
+         games_per_run=0, props_per_run=0, prev_used=None, prev_now=None, awaiting_reset=False,
+         run_cap=RESET_WAIT_RUN_CAP):
     """Decide this run's level. Returns a dict (all numbers rounded for logs/meta)."""
     now = _utc(now)
-    start, end = cycle_bounds(now, billing_day)
+    start, end, awaiting = effective_cycle_bounds(
+        now, billing_day, used=used, prev_used=prev_used, prev_now=prev_now,
+        awaiting_reset=awaiting_reset, run_cap=run_cap)
     days_left = max((end - now).total_seconds() / 86400, 1 / 24)
     out = dict(level="stop", gameInterval=None, props=False, remaining=remaining, used=used, budget=budget,
-               cycleEnd=end.isoformat(), daysLeft=round(days_left, 2), gamesPerRun=games_per_run, propsPerRun=props_per_run)
+               cycleEnd=end.isoformat(), daysLeft=round(days_left, 2), gamesPerRun=games_per_run, propsPerRun=props_per_run,
+               awaitingReset=awaiting)
     if not isinstance(remaining, (int, float)):
         out.update(reason="credit balance unknown"); return out
     if not isinstance(used, (int, float)): used = max(0, plan_credits - remaining)

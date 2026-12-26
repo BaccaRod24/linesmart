@@ -76,7 +76,7 @@ Two runs a few minutes apart therefore never pay twice. On-time runs about 30 mi
 
 **Credit math** (details in `docs/odds_api_budget.md`): the worst case, with all leagues in season, is about 39.4K for game lines + 15.8K for NBA props + 6.3K for NFL props = **about 61.4K/month**. The budget is 80K, and the plan has 100K.
 
-The budget guard (`scripts/odds_budget.py`) works from the remaining credits and the days left in the cycle. The cycle resets on the 26th.
+The budget guard (`scripts/odds_budget.py`) works from the remaining credits and the days left in the cycle. The cycle is expected to reset on the 26th, and pacing starts the new cycle only after the Odds API used count drops.
 - It pauses props first, then slows game lines (60 → 360 min).
 - It stops at the 300-credit floor.
 - Each run is capped at 250 credits.

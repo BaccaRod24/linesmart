@@ -1126,13 +1126,19 @@ def odds_plan_run(key, want, cache, pcache, run_t):
     games_per_run = sum(l.get("odds_cost", ODDS_COST) for l in live)
     props_per_run = sum(OP.run_credits(k, v, now) for k, v in prop_events.items())
     budget = OB.plan(rem, used, now, billing_day=ODDS_BILLING_DAY, budget=ODDS_BUDGET, plan_credits=ODDS_PLAN_CREDITS,
-                     floor=ODDS_MIN_CREDITS, games_per_run=games_per_run, props_per_run=props_per_run)
+                     floor=ODDS_MIN_CREDITS, games_per_run=games_per_run, props_per_run=props_per_run,
+                     prev_used=q.get("used"), prev_now=q.get("t"), awaiting_reset=bool(q.get("awaitingReset")),
+                     run_cap=ODDS_RUN_MAX)
+    if budget.get("awaitingReset"):
+        log(f"[odds] calendar cycle rolled over, but used is still {used} (was {q.get('used')}); "
+            f"holding the previous cycle until the used count drops")
     log(f"[odds] credits remaining {rem} (used {used}); budget level {budget['level']}: {budget.get('reason')}; "
         f"allowance {budget.get('allowancePerDay')}/day for {budget['daysLeft']} days; game lines every {budget['gameInterval']} min; "
         f"props {'on' if budget['props'] else 'off'}; events in 7d {active}" + (f"; events errors {ev_err}" if ev_err else ""))
     if cache is not None:
         cache["quota"] = dict(t=run_t, remaining=rem, used=used, level=budget["level"], gameInterval=budget["gameInterval"], props=budget["props"],
-                              reason=budget.get("reason"), allowancePerDay=budget.get("allowancePerDay"), cycleEnd=budget.get("cycleEnd"))
+                              reason=budget.get("reason"), allowancePerDay=budget.get("allowancePerDay"), cycleEnd=budget.get("cycleEnd"),
+                              awaitingReset=bool(budget.get("awaitingReset")))
     check = dict(t=run_t, remainingBefore=rem, used=used, level=budget["level"], gameInterval=budget["gameInterval"], props=budget["props"])
     if budget["level"] == "stop":
         log(f"[odds] budget guard: no paid calls this run ({budget.get('reason')})")
@@ -1151,12 +1157,22 @@ def odds_plan_run(key, want, cache, pcache, run_t):
     check.update(action="pull", due=due)
     return pull, check, budget, prop_events
 
-def odds_usage_update(cache, check):
+def odds_usage_update(cache, check, now=None):
     """Per-billing-cycle spend tally (games vs props) next to the authoritative quota headers."""
-    now = dt.datetime.now(dt.timezone.utc)
-    start, end = OB.cycle_bounds(now, ODDS_BILLING_DAY)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    q = cache.get("quota") or {}
+    checks = cache.get("checks") or []
+    prev_check = checks[-2] if len(checks) >= 2 else None
+    prev_used = (cache.get("usage") or {}).get("usedAtLastRun")
+    if prev_used is None and prev_check is not None:
+        prev_used = prev_check.get("usedAfter", prev_check.get("used"))
+    start, end, awaiting = OB.effective_cycle_bounds(
+        now, ODDS_BILLING_DAY, used=check.get("used"), prev_used=prev_used,
+        prev_now=(prev_check or {}).get("t"), awaiting_reset=bool(q.get("awaitingReset")), run_cap=ODDS_RUN_MAX)
     u = cache.get("usage") or {}
-    if u.get("cycleStart") != start.isoformat() or OB.detect_reset(u.get("usedAtLastRun"), check.get("used")):
+    reset = OB.detect_reset(u.get("usedAtLastRun"), check.get("used"))
+    # Keep the previous cycle's tally until the used counter drops. A calendar roll alone is not a reset.
+    if reset or (u.get("cycleStart") != start.isoformat() and not awaiting):
         u = dict(cycleStart=start.isoformat(), cycleEnd=end.isoformat(), games=0, props=0, futures=0, runs=0, paidRuns=0, days={})
     sb = check.get("spentBy") or {}
     u["games"] = u.get("games", 0) + sb.get("games", 0); u["props"] = u.get("props", 0) + sb.get("props", 0)

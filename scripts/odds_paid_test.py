@@ -74,6 +74,50 @@ check(not OB.due("2026-12-14T03:15:30Z", 60, T(2026, 12, 14, 3, 45, 20))
       and not OB.due("2026-12-14T02:48:20Z", 60, T(2026, 12, 14, 3, 45, 20)),
       "stretched 60 min cadence unchanged: 29m50s and the incident gap are not due; 58 min is, 57 min is not", "gate")
 check(OB.detect_reset(70000, 12) and not OB.detect_reset(10, 40) and not OB.detect_reset(None, 5), "reset = used counter went down", "budget")
+# 2026-12-25 evening ET: calendar cycle rolls at 00:00 UTC on the 26th (7:00 PM ET on the 25th)
+# while the Odds API used counter is still the old cycle's total. games_per_run=18, props_per_run=47.3
+# matches the committed 00:45 UTC quota reason (allowance 1145/day < 1432 needed).
+ROLL_GAMES, ROLL_PROPS = 18, 47.3
+before_roll = OB.plan(55781, 44219, T(2026, 12, 25, 23, 45, 20), games_per_run=ROLL_GAMES, props_per_run=ROLL_PROPS,
+                      prev_used=44167, prev_now="2026-12-25T23:15:25Z")
+check(before_roll["level"] == "full" and before_roll["props"] and before_roll["budgetLeft"] == 35481
+      and before_roll["daysLeft"] == round(1 / 24, 2) and not before_roll["awaitingReset"],
+      f"before rollover 23:45Z: {before_roll['level']} budget_left {before_roll['budgetLeft']} days {before_roll['daysLeft']} allowance {before_roll['allowancePerDay']} props {before_roll['props']}", "budget")
+held = OB.plan(55763, 44237, T(2026, 12, 26, 0, 15, 23), games_per_run=ROLL_GAMES, props_per_run=ROLL_PROPS,
+               prev_used=44219, prev_now="2026-12-25T23:45:20Z")
+# Calendar-only pacing (the 00:15Z bug): new cycle end 2027-01-26, 30.99 days, 35463/30.99 = 1144/day.
+_cal_start, _cal_end = OB.cycle_bounds(T(2026, 12, 26, 0, 15, 23), 26)
+_cal_days = (_cal_end - T(2026, 12, 26, 0, 15, 23)).total_seconds() / 86400
+_cal_left = min(55763, 80000 - 44237) - 300
+_cal_allow = _cal_left / _cal_days
+check(_cal_left == 35463 and round(_cal_days, 2) == 30.99 and round(_cal_allow) == 1144
+      and _cal_allow < before_roll["needGamesPerDay"] + before_roll["needPropsPerDay"],
+      f"calendar-only 00:15Z math pauses props: budget_left {_cal_left} days {round(_cal_days, 2)} allowance {round(_cal_allow)}", "budget")
+check(held["level"] == "full" and held["props"] and held["awaitingReset"] and held["budgetLeft"] == 35463
+      and held["daysLeft"] == round(1 / 24, 2) and held["cycleEnd"].startswith("2026-12-26"),
+      f"00:15Z waits for used drop: {held['level']} budget_left {held['budgetLeft']} days {held['daysLeft']} allowance {held['allowancePerDay']} props {held['props']}", "budget")
+held_later = OB.plan(55745, 44255, T(2026, 12, 26, 0, 45, 40), games_per_run=ROLL_GAMES, props_per_run=ROLL_PROPS,
+                     prev_used=44237, prev_now="2026-12-26T00:15:23Z", awaiting_reset=True)
+check(held_later["level"] == "full" and held_later["props"] and held_later["awaitingReset"]
+      and held_later["budgetLeft"] == 35445 and held_later["daysLeft"] == round(1 / 24, 2),
+      f"00:45Z still waiting: {held_later['level']} budget_left {held_later['budgetLeft']} allowance {held_later['allowancePerDay']}", "budget")
+# Recovery with no previous stamp: old used count cannot belong to a cycle that started 15 min ago.
+recovered = OB.plan(55763, 44237, T(2026, 12, 26, 0, 15, 23), games_per_run=ROLL_GAMES, props_per_run=ROLL_PROPS)
+check(recovered["awaitingReset"] and recovered["props"] and recovered["level"] == "full",
+      "used count too high for a fresh cycle -> hold previous cycle even without prev stamp", "budget")
+low = OB.plan(20100, 79900, T(2026, 12, 26, 0, 15, 23), games_per_run=27, props_per_run=40,
+              prev_used=79880, prev_now="2026-12-25T23:45:20Z")
+check(low["level"] == "stop" and not low["props"] and low["awaitingReset"],
+      "credits really low at a delayed reset still stop", "budget")
+low_mid = OB.plan(30000, 70000, T(2026, 11, 10, 16), games_per_run=27, props_per_run=40, floor=300,
+                  prev_used=69980, prev_now="2026-11-10T15:45:00Z")
+check(low_mid["level"] == "slow-games" and low_mid["gameInterval"] == 90 and not low_mid["awaitingReset"],
+      "mid-cycle low credits still slow game lines", "budget")
+after_reset = OB.plan(99970, 30, T(2026, 12, 26, 1, 15, 0), games_per_run=ROLL_GAMES, props_per_run=ROLL_PROPS,
+                      prev_used=44273, prev_now="2026-12-26T00:45:40Z", awaiting_reset=True)
+check(after_reset["level"] == "full" and after_reset["props"] and not after_reset["awaitingReset"]
+      and after_reset["cycleEnd"].startswith("2027-01-26") and after_reset["daysLeft"] > 30,
+      f"used drop starts the new cycle: days {after_reset['daysLeft']} end {after_reset['cycleEnd']}", "budget")
 rows, tot = OB.monthly_estimate(props=[("NBA", 4, 7.2, 18), ("NFL", 5, 16 / 7, 18)])
 check(round(rows[0][1]) == 39398 and 55000 < tot < 80000, f"old 36h props math still sums under 80K ({tot:.0f})", "budget")
 cm = OP.credit_model()
@@ -193,6 +237,19 @@ BD.odds_usage_update(u, dict(t="t2", used=130, usedAfter=133, spent=3, spentBy=d
 check(u["usage"]["games"] == 21 and u["usage"]["props"] == 12 and u["usage"]["runs"] == 2 and u["usage"]["paidRuns"] == 2, "usage tally per cycle", "plan")
 BD.odds_usage_update(u, dict(t="t3", used=5, usedAfter=5, spent=0, spentBy={}))
 check(u["usage"]["games"] == 0 and u["usage"]["runs"] == 1, "usage resets when the used counter drops", "plan")
+held_usage = dict(v=1, leagues={}, checks=[dict(t="2026-12-25T23:45:20Z", used=44219, usedAfter=44237)],
+                  quota=dict(t="2026-12-26T00:15:23Z", used=44237, awaitingReset=True),
+                  usage=dict(cycleStart="2026-11-26T00:00:00+00:00", cycleEnd="2026-12-26T00:00:00+00:00",
+                             games=100, props=50, futures=0, runs=10, paidRuns=10, days={}, usedAtLastRun=44237))
+held_usage["checks"].append(dict(t="2026-12-26T00:15:23Z", used=44237, usedAfter=44255, spent=18, spentBy=dict(games=18)))
+BD.odds_usage_update(held_usage, held_usage["checks"][-1], now=T(2026, 12, 26, 0, 15, 23))
+check(held_usage["usage"]["cycleStart"].startswith("2026-11-26") and held_usage["usage"]["games"] == 118,
+      "usage tally stays on the old cycle until the used count drops", "plan")
+held_usage["quota"]["awaitingReset"] = False
+held_usage["checks"].append(dict(t="2026-12-26T01:15:00Z", used=30, usedAfter=48, spent=18, spentBy=dict(games=18)))
+BD.odds_usage_update(held_usage, held_usage["checks"][-1], now=T(2026, 12, 26, 1, 15, 0))
+check(held_usage["usage"]["cycleStart"].startswith("2026-12-26") and held_usage["usage"]["games"] == 18,
+      "usage tally starts the new cycle after the used count drops", "plan")
 
 # ================================================================ props: parse + pull
 def oc(name, who, price, point=None):

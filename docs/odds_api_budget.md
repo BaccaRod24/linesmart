@@ -96,7 +96,7 @@ Extra guards:
 
 - **Per-run cap:** `ODDS_RUN_MAX_CREDITS=250`.
 - **Floor:** a league or event is skipped if its cost would cross the 300 floor.
-- **Cycle reset:** a reset is detected at the billing day, or when `x-requests-used` drops.
+- **Cycle reset:** the billing day (00:00 UTC on the 26th) is the expected reset. The new cycle starts only when `x-requests-used` drops. If the calendar day arrives and the used count is still the old cycle's total, pacing stays on the previous cycle so that total is not spread across a fresh month.
 - **`ODDS_PAUSE`:** set the repo variable `ODDS_PAUSE=1` as a kill switch. The workflow then never exposes the key.
 - **`pull_odds=true`:** a manual dispatch input that forces a pull. It ignores the interval gate, but the budget level still applies.
 

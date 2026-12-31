@@ -1,0 +1,119 @@
+{
+ "v": 1,
+ "runId": "53031646619",
+ "at": "2026-12-31T20:16:33Z",
+ "generated": "2026-12-31T20:16:30.155484+00:00",
+ "checkedAt": "2026-12-31T20:15:21Z",
+ "level": "full",
+ "gameInterval": 30,
+ "staleAfterMin": 90,
+ "notVerified": "Prices are not compared to the sportsbook's own site.",
+ "counts": {
+  "findings": 3,
+  "errors": 0,
+  "warnings": 3,
+  "keptLastGood": 0,
+  "staleLeagues": 0
+ },
+ "leagues": {
+  "nfl": {
+   "pulledAt": "2026-12-31T20:15:21Z",
+   "ageMin": 1,
+   "upcoming": 16,
+   "inWindow": true,
+   "stale": false
+  },
+  "epl": {
+   "pulledAt": "2026-12-31T20:15:21Z",
+   "ageMin": 1,
+   "upcoming": 20,
+   "inWindow": true,
+   "stale": false
+  },
+  "nba": {
+   "pulledAt": "2026-12-31T20:15:21Z",
+   "ageMin": 1,
+   "upcoming": 75,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaaf": {
+   "pulledAt": "2026-12-31T20:15:21Z",
+   "ageMin": 1,
+   "upcoming": 9,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaab": {
+   "pulledAt": "2026-12-31T20:15:21Z",
+   "ageMin": 1,
+   "upcoming": 536,
+   "inWindow": true,
+   "stale": false
+  },
+  "nhl": {
+   "pulledAt": "2026-12-31T20:15:21Z",
+   "ageMin": 1,
+   "upcoming": 75,
+   "inWindow": true,
+   "stale": false
+  },
+  "mlb": {
+   "pulledAt": "2026-10-29T03:15:20Z",
+   "ageMin": 91741,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "mls": {
+   "pulledAt": "2026-12-19T04:15:36Z",
+   "ageMin": 18240,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "ucl": {
+   "pulledAt": "2026-12-09T21:45:21Z",
+   "ageMin": 31591,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "ufc": {
+   "pulledAt": null,
+   "ageMin": null,
+   "upcoming": 49,
+   "inWindow": null,
+   "stale": false
+  }
+ },
+ "findings": [
+  {
+   "level": "warn",
+   "code": "invalid_odds",
+   "game": "401910226",
+   "book": "fanduel",
+   "detail": "awayML=-50000",
+   "league": "nba"
+  },
+  {
+   "level": "warn",
+   "code": "invalid_odds",
+   "game": "401893035",
+   "book": "draftkings",
+   "detail": "homeML=-100000",
+   "league": "nhl"
+  },
+  {
+   "level": "warn",
+   "code": "books_by_state_stale",
+   "detail": "data/books-by-state.json asOf 2026-10-26 is 66 days old (limit 30). Re-verify the state list and update asOf. Pages still build. Public copy stays last verified October 26, 2026."
+  }
+ ],
+ "booksByState": {
+  "asOf": "2026-10-26",
+  "ageDays": 66,
+  "limitDays": 30,
+  "stale": true
+ }
+}

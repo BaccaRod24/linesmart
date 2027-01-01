@@ -1,0 +1,103 @@
+{
+ "v": 1,
+ "runId": "53186316142",
+ "at": "2027-01-01T19:16:24Z",
+ "generated": "2027-01-01T19:16:22.158314+00:00",
+ "checkedAt": "2027-01-01T19:15:22Z",
+ "level": "full",
+ "gameInterval": 30,
+ "staleAfterMin": 90,
+ "notVerified": "Prices are not compared to the sportsbook's own site.",
+ "counts": {
+  "findings": 1,
+  "errors": 0,
+  "warnings": 1,
+  "keptLastGood": 0,
+  "staleLeagues": 0
+ },
+ "leagues": {
+  "nfl": {
+   "pulledAt": "2027-01-01T19:15:22Z",
+   "ageMin": 1,
+   "upcoming": 31,
+   "inWindow": true,
+   "stale": false
+  },
+  "epl": {
+   "pulledAt": "2027-01-01T19:15:22Z",
+   "ageMin": 1,
+   "upcoming": 20,
+   "inWindow": true,
+   "stale": false
+  },
+  "nba": {
+   "pulledAt": "2027-01-01T19:15:22Z",
+   "ageMin": 1,
+   "upcoming": 78,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaaf": {
+   "pulledAt": "2027-01-01T19:15:22Z",
+   "ageMin": 1,
+   "upcoming": 6,
+   "inWindow": true,
+   "stale": false
+  },
+  "ncaab": {
+   "pulledAt": "2027-01-01T19:15:22Z",
+   "ageMin": 1,
+   "upcoming": 523,
+   "inWindow": true,
+   "stale": false
+  },
+  "nhl": {
+   "pulledAt": "2027-01-01T19:15:22Z",
+   "ageMin": 1,
+   "upcoming": 74,
+   "inWindow": true,
+   "stale": false
+  },
+  "mlb": {
+   "pulledAt": "2026-10-29T03:15:20Z",
+   "ageMin": 93121,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "mls": {
+   "pulledAt": "2026-12-19T04:15:36Z",
+   "ageMin": 19620,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "ucl": {
+   "pulledAt": "2026-12-09T21:45:21Z",
+   "ageMin": 32971,
+   "upcoming": 0,
+   "inWindow": false,
+   "stale": false
+  },
+  "ufc": {
+   "pulledAt": null,
+   "ageMin": null,
+   "upcoming": 49,
+   "inWindow": null,
+   "stale": false
+  }
+ },
+ "findings": [
+  {
+   "level": "warn",
+   "code": "books_by_state_stale",
+   "detail": "data/books-by-state.json asOf 2026-10-26 is 67 days old (limit 30). Re-verify the state list and update asOf. Pages still build. Public copy stays last verified October 26, 2026."
+  }
+ ],
+ "booksByState": {
+  "asOf": "2026-10-26",
+  "ageDays": 67,
+  "limitDays": 30,
+  "stale": true
+ }
+}
